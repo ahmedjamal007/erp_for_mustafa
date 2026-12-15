@@ -1,6 +1,6 @@
 # Plan: Products & Inventory (build step 3)
 
-Status: **approved 2026-12-15 (including the proposals in §9); implemented 2026-12-15, awaiting the client's test**
+Status: **approved 2026-12-15 (including the proposals in §9); implemented and **tested by the client 2026-12-15**
 (migration `AddInventory`; tests in `tests/MedicalTrading.Tests/Inventory`).
 
 Implementation notes (decided during build):

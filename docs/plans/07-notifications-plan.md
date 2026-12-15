@@ -1,6 +1,6 @@
 # Plan: Notifications (R11)
 
-Status: **approved 2026-12-15 (including the proposals in §8); implemented 2026-12-15, awaiting the client's test**
+Status: **approved 2026-12-15 (including the proposals in §8); implemented and **tested by the client 2026-12-15** (instant delivery confirmed)**
 (migration `AddNotifications`; tests in `tests/MedicalTrading.Tests/Notifications`).
 
 Implementation notes:
