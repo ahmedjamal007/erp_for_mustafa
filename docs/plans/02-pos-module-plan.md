@@ -40,7 +40,7 @@ POS cannot be confirmed end-to-end without at least:
 4. **Customers** (R6)
 5. **Treasury**: cash boxes, banks list, bank accounts (R2), cheques, Notifications
 6. **POS** (R4 + R7 + videos)
-7. Suppliers & purchases → 8. Reports
+7. Suppliers & purchases → 8. Expenses → 9. Reports → 10. **Slack integration (R9), last** ([plan 05](05-slack-integration-plan.md))
 
 Alternative: build POS earlier with *minimal* versions of 3–5, and complete those modules later. This is faster to demo, but
 those modules would then be designed around POS instead of their own requirements. **→ Decision D1.**

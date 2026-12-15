@@ -101,7 +101,11 @@ Application services, never through another module's tables directly.
 - Logs: API → `C:\MedicalTrading\Logs\Api\api-YYYYMMDD.log` (90 days); desktop → `%LOCALAPPDATA%\MedicalTrading\logs` (30 days).
 - `GET /health` reports API + database status; the desktop status bar shows connection state.
 
-## 7. Future mobile / Telegram interface
+## 7. Future mobile / Telegram / Slack interface
+
+The Slack integration (R9) is planned as the last phase: [plans/05-slack-integration-plan.md](plans/05-slack-integration-plan.md).
+Modules built before it follow the constraints in that plan's §5 (shared print templates, everything behind API endpoints, idempotent changes).
+
 
 Already in place: versioned routes (`/api/v1`), DTOs in a dependency-free `Contracts` library, token auth that works for any
 client, permission checks on the server, and problem-details errors. A Telegram bot would run as a small service on the Main
