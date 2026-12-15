@@ -1,4 +1,5 @@
 using MedicalTrading.Application.Abstractions;
+using MedicalTrading.Application.Administration;
 using MedicalTrading.Application.Backup;
 using MedicalTrading.Application.Identity;
 using MedicalTrading.Application.Inventory;
@@ -20,6 +21,11 @@ public static class DependencyInjection
         services.AddScoped<IExchangeRateService, ExchangeRateService>();
 
         services.AddScoped<IPermissionChecker, PermissionChecker>();
+
+        // Users & Permissions + Audit log (plan 08)
+        services.AddScoped<IUserAdminService, UserAdminService>();
+        services.AddScoped<IRoleAdminService, RoleAdminService>();
+        services.AddScoped<IAuditQueryService, AuditQueryService>();
 
         // Notifications (plan 07): other modules raise them through INotificationSink inside their own transaction.
         services.AddScoped<NotificationService>();

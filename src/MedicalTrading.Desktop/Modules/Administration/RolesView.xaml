@@ -1,0 +1,70 @@
+<UserControl x:Class="MedicalTrading.Desktop.Modules.Administration.RolesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:adm="clr-namespace:MedicalTrading.Desktop.Modules.Administration"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=adm:RolesViewModel}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="380" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <DockPanel>
+            <Button DockPanel.Dock="Top" Command="{Binding NewCommand}" Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}"
+                    Content="{DynamicResource Admin.NewRole}" HorizontalAlignment="Left" Padding="12,5" Margin="0,0,0,8" />
+            <DataGrid ItemsSource="{Binding Roles}" SelectedItem="{Binding Selected}" AutoGenerateColumns="False" IsReadOnly="True"
+                      CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" SelectionMode="Single">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{DynamicResource Admin.RoleName}" Width="*" Binding="{Binding Name}" />
+                    <DataGridTextColumn Header="{DynamicResource Admin.Users}" Width="70" Binding="{Binding UserCount}" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+
+        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel Visibility="{Binding HasRole, Converter={StaticResource BoolToVisibility}}" Margin="0,0,8,16">
+                <TextBlock Text="{DynamicResource Admin.SystemRoleNote}" Style="{StaticResource Text.Muted}" Margin="0,0,0,8"
+                           Visibility="{Binding IsSystem, Converter={StaticResource BoolToVisibility}}" />
+                <StackPanel IsEnabled="{Binding CanEdit}">
+                    <TextBlock Text="{DynamicResource Admin.RoleName}" Style="{StaticResource Text.FieldLabel}" />
+                    <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="64" MaxWidth="400" HorizontalAlignment="Left" Width="400" />
+                    <TextBlock Text="{DynamicResource Admin.Description}" Style="{StaticResource Text.FieldLabel}" />
+                    <TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" TextWrapping="Wrap" />
+                    <TextBlock Text="{DynamicResource Admin.Permissions}" Style="{StaticResource Text.FieldLabel}" FontWeight="SemiBold" />
+                    <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type adm:PermissionGroupRow}">
+                                <Border BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="0,0,10,10" Width="300">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                        <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type adm:PermissionItem}">
+                                                    <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Text}" ToolTip="{Binding Code}" Margin="0,2" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Command="{Binding SaveCommand}" Content="{DynamicResource Common.Save}" Style="{DynamicResource AccentButtonStyle}" Padding="20,6" />
+                        <Button Command="{Binding DeleteCommand}" Content="{DynamicResource Admin.DeleteRole}" Padding="14,6" Margin="8,0,0,0" />
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}"
+                           Visibility="{Binding ErrorMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+                <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource Brush.Online}" Margin="0,8,0,0"
+                           Visibility="{Binding StatusMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

@@ -65,6 +65,21 @@ public static class ApiRoutes
         public const string Settings = Prefix + "/settings";
     }
 
+    /// <summary>Users, roles and the audit log (plan 08). Templates contain {id}: build URLs with <see cref="WithId"/>.</summary>
+    public static class Administration
+    {
+        public const string Users = Base + "/users";
+        public const string User = Users + "/{id}";
+        public const string UserPassword = User + "/password";
+        public const string UserUnlock = User + "/unlock";
+        /// <summary>Role names for the user editor (needs only users.view).</summary>
+        public const string UserRoleOptions = Users + "/role-options";
+        public const string Roles = Base + "/roles";
+        public const string Role = Roles + "/{id}";
+        public const string Audit = Base + "/audit";
+        public const string AuditEntityTypes = Audit + "/entity-types";
+    }
+
     /// <summary>Notifications of the current user (plan 07). GET Prefix = list (?unreadOnly&amp;take&amp;afterId).</summary>
     public static class Notifications
     {

@@ -56,6 +56,12 @@ public sealed class InventoryMySqlIntegrationTests
         {
             await setup.Db.Database.EnsureDeletedAsync(Ct);
             await setup.Db.Database.MigrateAsync(Ct);
+
+            // The ready-made roles of plan 08 §3 are created by the migration, with their permissions.
+            var roles = await setup.Db.Roles.Include(r => r.Permissions).ToListAsync(Ct);
+            Assert.Equal(["Accountant", "Cashier", "Manager", "Storekeeper"], roles.Select(r => r.Name).Order(StringComparer.Ordinal));
+            Assert.Contains(roles.Single(r => r.Name == "Manager").Permissions, p => p.Permission == "inventory.adjustments.approve");
+            Assert.DoesNotContain(roles.Single(r => r.Name == "Storekeeper").Permissions, p => p.Permission == "inventory.adjustments.approve");
         }
         try
         {

@@ -10,7 +10,9 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
     {
         builder.Property(u => u.UserName).HasMaxLength(64).IsRequired();
         builder.Property(u => u.NormalizedUserName).HasMaxLength(64).IsRequired();
-        builder.Property(u => u.FullName).HasMaxLength(150).IsRequired();
+        builder.Property(u => u.FullName).HasMaxLength(User.FullNameMaxLength).IsRequired();
+        builder.Property(u => u.Phone).HasMaxLength(User.PhoneMaxLength);
+        builder.Property(u => u.Notes).HasMaxLength(User.NotesMaxLength);
         builder.Property(u => u.PasswordHash).HasMaxLength(512).IsRequired();
         builder.Property(u => u.SecurityStamp).HasMaxLength(64).IsRequired();
         builder.HasIndex(u => u.NormalizedUserName).IsUnique();

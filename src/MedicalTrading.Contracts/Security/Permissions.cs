@@ -57,6 +57,14 @@ public static class Permissions
         public const string Manage = "rates.manage";
     }
 
+    /// <summary>The codes grouped by module (the nested class names above), for permission checkboxes.</summary>
+    public static IReadOnlyList<PermissionGroup> Groups { get; } = typeof(Permissions)
+        .GetNestedTypes(BindingFlags.Public | BindingFlags.Static)
+        .Select(t => new PermissionGroup(t.Name, [.. t.GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(f => f.IsLiteral && f.FieldType == typeof(string))
+            .Select(f => (string)f.GetRawConstantValue()!)]))
+        .ToArray();
+
     /// <summary>Every permission code defined above (discovered by reflection).</summary>
     public static IReadOnlyList<string> All { get; } = typeof(Permissions)
         .GetNestedTypes(BindingFlags.Public | BindingFlags.Static)
@@ -65,3 +73,6 @@ public static class Permissions
         .Select(f => (string)f.GetRawConstantValue()!)
         .ToArray();
 }
+
+/// <param name="Name">The module, e.g. "Inventory" (UI text key: PermGroup.{Name}).</param>
+public sealed record PermissionGroup(string Name, IReadOnlyList<string> Codes);

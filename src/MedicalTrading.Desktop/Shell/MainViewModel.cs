@@ -27,6 +27,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     private readonly CancellationTokenSource _monitor = new();
     private readonly NavigationItem? _settingsItem;
     private readonly NavigationItem? _inventoryItem;
+    private readonly NavigationItem? _administrationItem;
     private readonly NotificationsHubClient _hub;
 
     public MainViewModel(SystemApi systemApi, CompanyApi companyApi, ExchangeRatesApi ratesApi, BackupApi backupApi, AuthSession session,
@@ -51,6 +52,8 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
 
         if (session.Has(Permissions.Inventory.View))
             _inventoryItem = new(loc["Nav.Inventory"], "", Permissions.Inventory.View, () => services.GetRequiredService<InventoryPageViewModel>());
+        if (Modules.Administration.AdministrationPageViewModel.IsAvailableTo(session))
+            _administrationItem = new(loc["Nav.Administration"], "", null, () => services.GetRequiredService<Modules.Administration.AdministrationPageViewModel>());
         if (SettingsPageViewModel.IsAvailableTo(session))
             _settingsItem = new(loc["Nav.Settings"], "", null, () => services.GetRequiredService<SettingsPageViewModel>());
 
@@ -65,7 +68,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
             Placeholder("Nav.Suppliers", ""),
             Placeholder("Nav.Treasury", ""),
             Placeholder("Nav.Reports", ""),
-            Placeholder("Nav.Administration", ""),
+            _administrationItem,
             _settingsItem,
         ];
         NavigationItems = [.. items.OfType<NavigationItem>().Where(i => i.RequiredPermission is null || session.Has(i.RequiredPermission))];

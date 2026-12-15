@@ -43,3 +43,23 @@ public sealed class UtcToLocalTextConverter : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();
 }
+
+/// <summary>Visible when true (ConverterParameter=Invert: visible when false).</summary>
+public sealed class BoolToVisibilityConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        (value is true) != (parameter as string == "Invert") ? Visibility.Visible : Visibility.Collapsed;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is Visibility.Visible != (parameter as string == "Invert");
+}
+
+/// <summary>A list shown as "a, b, c".</summary>
+public sealed class JoinListConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is System.Collections.IEnumerable items and not string ? string.Join(", ", items.Cast<object>()) : value ?? "";
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}

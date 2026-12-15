@@ -10,6 +10,18 @@ public class User : AuditableEntity, ISoftDeletable
     public required string NormalizedUserName { get; set; }
     public required string FullName { get; set; }
 
+    public const int UserNameMinLength = 3;
+    public const int UserNameMaxLength = 64;
+    public const int FullNameMaxLength = 150;
+    public const int PhoneMaxLength = 30;
+    public const int NotesMaxLength = 500;
+
+    /// <summary>Optional contact phone (plan 08 U5).</summary>
+    public string? Phone { get; set; }
+
+    /// <summary>Optional notes (plan 08 U5).</summary>
+    public string? Notes { get; set; }
+
     [NotAudited]
     public string PasswordHash { get; set; } = string.Empty;
 

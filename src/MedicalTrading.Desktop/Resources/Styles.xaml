@@ -2,7 +2,8 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:core="clr-namespace:MedicalTrading.Desktop.Core">
     <!-- App-wide look on top of the built-in Fluent theme. Keep colors and sizes here, not in views. -->
-    <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    <core:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+    <core:JoinListConverter x:Key="JoinList" />
     <core:NotEmptyToVisibilityConverter x:Key="NotEmptyToVisibility" />
     <core:NotZeroToVisibilityConverter x:Key="NotZeroToVisibility" />
     <core:EnumTextConverter x:Key="EnumText" />

@@ -1,0 +1,50 @@
+<UserControl x:Class="MedicalTrading.Desktop.Modules.Administration.AuditView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:adm="clr-namespace:MedicalTrading.Desktop.Modules.Administration"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=adm:AuditViewModel}">
+    <DockPanel>
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <TextBlock Text="{DynamicResource Rates.From}" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <DatePicker SelectedDate="{Binding FromDate}" Width="135" />
+            <TextBlock Text="{DynamicResource Rates.To}" VerticalAlignment="Center" Margin="10,0,6,0" />
+            <DatePicker SelectedDate="{Binding ToDate}" Width="135" />
+            <TextBlock Text="{DynamicResource Admin.Col.Action}" VerticalAlignment="Center" Margin="10,0,6,0" />
+            <ComboBox ItemsSource="{Binding Actions}" SelectedItem="{Binding Action}" Width="150" />
+            <TextBlock Text="{DynamicResource Admin.Col.Record}" VerticalAlignment="Center" Margin="10,0,6,0" />
+            <ComboBox ItemsSource="{Binding EntityTypes}" SelectedItem="{Binding EntityType}" Width="170" />
+            <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="180" Margin="10,0,0,0" ToolTip="{DynamicResource Admin.AuditSearchHint}">
+                <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding FindCommand}" /></TextBox.InputBindings>
+            </TextBox>
+            <Button Command="{Binding FindCommand}" Content="{DynamicResource Rates.Search}" Padding="12,5" Margin="8,0,0,0" />
+            <Button Command="{Binding ExportCommand}" Content="{DynamicResource Rates.Export}" Padding="12,5" Margin="8,0,0,0" />
+        </WrapPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <Button DockPanel.Dock="Right" Command="{Binding LoadMoreCommand}" Content="{DynamicResource Admin.LoadMore}" Padding="12,4" />
+            <TextBlock Text="{Binding TotalText}" Style="{StaticResource Text.Muted}" VerticalAlignment="Center" />
+        </DockPanel>
+        <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" CornerRadius="4" Padding="10,6" Margin="0,8,0,0"
+                MinHeight="70" MaxHeight="160" Visibility="{Binding Selected, Converter={StaticResource NotEmptyToVisibility}}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <TextBlock Text="{Binding Selected.Details}" TextWrapping="Wrap" FontFamily="Consolas, Segoe UI" />
+            </ScrollViewer>
+        </Border>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" Margin="0,0,0,8"
+                   Visibility="{Binding ErrorMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+        <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" SelectionMode="Single">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="{DynamicResource Inv.Col.When}" Width="150" Binding="{Binding When}" />
+                <DataGridTextColumn Header="{DynamicResource Inv.Col.User}" Width="120" Binding="{Binding User}" />
+                <DataGridTextColumn Header="{DynamicResource Admin.Col.Action}" Width="140" Binding="{Binding Action}" />
+                <DataGridTextColumn Header="{DynamicResource Admin.Col.Record}" Width="150" Binding="{Binding Type}" />
+                <DataGridTextColumn Header="{DynamicResource Admin.Col.RecordId}" Width="80" Binding="{Binding RecordId}" />
+                <DataGridTextColumn Header="{DynamicResource Admin.Col.Machine}" Width="110" Binding="{Binding Machine}" />
+                <DataGridTextColumn Header="{DynamicResource Admin.Col.Details}" Width="*" Binding="{Binding Details}" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>
