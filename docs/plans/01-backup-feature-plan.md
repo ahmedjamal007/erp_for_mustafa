@@ -1,6 +1,16 @@
 # Plan: Automatic Daily Database Backup (R5)
 
-Status: **proposal, awaiting answers to the questions in §9**. No code has been written for this feature.
+Status: **approved, implemented and tested by the client 2026-12-15** (Q6 `.bak` and Q7 database only accepted; tested: automatic backup, restore, restore of the safety backup).
+
+Implementation notes (decided during build):
+- Backup Now and Restore run in the background on the API; the desktop follows them by polling the status, so long
+  operations never hit the HTTP timeout.
+- Row counts for the test restore are taken from the dump file itself (§4), so users working during the backup cannot cause a false failure.
+- Only an in-process lock is used (§2 step 1): the API is the only program that runs backups; the emergency scripts are used when it is stopped.
+- A restore also refuses a backup made by a newer program version (unknown migrations).
+- After a successful restore every session ends (tokens issued before the restore are rejected), as §7 requires.
+- The emergency `restore-database.ps1` was updated to accept the program's `.bak` files.
+Build step 2 (after Settings + Exchange rates, which are done: plan 03).
 
 ## 1. Review of what exists
 
@@ -8,7 +18,7 @@ Status: **proposal, awaiting answers to the questions in §9**. No code has been
 |---|---|---|
 | Database engine | MySQL 9.7 (InnoDB), database `medical_trading`, accessed only by the API on the Main Computer | Native backup = `mysqldump --single-transaction` (consistent snapshot, no table locks, users keep working) |
 | Program on the Main Computer | The **API runs as a Windows service** (`MedicalTradingApi`), always on, even when nobody has the desktop app open | The scheduler belongs **inside the API** as a background service. "When the program starts" = when the service starts (e.g. after the PC boots) |
-| Settings screen | **Does not exist yet.** The requirement refers to an existing screen with shop name, phones and details | We build the Settings screen now: company/agency details section (fields to be agreed) + Backup section |
+| Settings screen | **Exists** (plan 03): Company and Exchange rates tabs, guarded by permission | Backup becomes a third tab, guarded by `admin.backup` |
 | Foundation scripts | `deploy/backup/*.ps1` + an optional Task Scheduler job | The in-app feature replaces the scheduled job. The scripts stay for emergencies (API won't start) and use the same file naming |
 
 ## 2. How it works
@@ -25,7 +35,9 @@ Desktop (admin, on Main Computer)  ──HTTPS──►  API /api/v1/backup/*  �
 3. `mysqldump --single-transaction --routines --triggers --events` → gzip → `Backup_2026-12-15_2000.tmp`.
 4. **Verify** (see §4). On failure: delete the `.tmp`, keep the previous backup, log, warn.
 5. Rename `.tmp` → `Backup_2026-12-15_2000.bak`.
-6. Delete **only** other files matching `^Backup_\d{4}-\d{2}-\d{2}_\d{4}\.bak$`. Nothing else is ever deleted (safety backups are named `BeforeRestore_*`).
+6. Retention (Q2): keep the backups of the last **N days** (setting, default **1** = only the newest backup, exactly as requested).
+   Within one day only the newest backup is kept. The new backup is never deleted. Only files matching
+   `^Backup_\d{4}-\d{2}-\d{2}_\d{4}\.bak$` are considered; nothing else is ever deleted (safety backups are named `BeforeRestore_*`).
 7. Write the log entry (§6).
 
 **Schedule:** the scheduler computes the next run from *Daily Backup Time* in the **Main Computer's local time**, sleeps until then, and
@@ -43,9 +55,9 @@ It can be restored by the app or by `deploy/backup/restore-database.ps1`.
 MySQL has no built-in command that verifies a dump file, so I propose two levels:
 
 1. **Always:** mysqldump exit code 0, file size > 0, a full gzip read succeeds (detects corruption), and the `-- Dump completed` end marker is present (detects truncation).
-2. **Test restore (recommended):** restore the file into a scratch database `medical_trading_verify`, compare row counts of every table
+2. **Test restore (every backup, Q3):** restore the file into a scratch database `medical_trading_verify`, compare row counts of every table
    with the snapshot, then drop it. This is the only real proof that the file restores. For a database of this size it takes seconds to a minute.
-   It needs one extra MySQL grant (`medical_trading_verify.*`). → **Question Q3.**
+   It needs one extra MySQL grant (`medical_trading_verify.*`): `deploy/mysql/setup-database.ps1` is updated to grant it.
 
 ## 5. Folder problems → automation stops
 
@@ -69,7 +81,8 @@ and old/new value for setting changes.
 
 1. The admin opens Settings → Backup → **Restore**. A list shows the backup in the folder (name, date, time, size) plus **Browse…** for another file on the Main Computer.
 2. The file is verified (§4). If it is invalid: stop, nothing changes.
-3. Warning: "All current data will be replaced". The admin types a confirmation word (to agree on).
+3. Warning: "All current data will be replaced". The admin types the confirmation word shown on screen (Q5):
+   `RESTORE` or `استعادة` (either is accepted, whatever the UI language). The Restore button stays disabled until it matches.
 4. The API enters **maintenance mode**: all other users get "System under maintenance" and are signed out; new sign-ins are refused.
 5. **Safety backup** `BeforeRestore_2026-12-15_1430.bak` is created (never deleted by the automation).
 6. The dump is restored into `medical_trading` (each table is dropped and recreated from the dump), then **pending migrations are applied**.
@@ -84,7 +97,26 @@ Start-up warning (admins on the Main Computer) if the automation is stopped, the
 
 New permission: `admin.backup` (already reserved in the foundation).
 
+**Main Computer only (Q1).** Changing the folder, the time or the retention, **Backup Now** and **Restore** work only when the desktop app runs on
+the Main Computer; the folder picker then shows the Main Computer's own folders. Admins on other PCs see the status, the last backup and the
+log, with the note "Backup settings can be changed only on the Main Computer". The API enforces this too: those endpoints accept only
+requests that come from the Main Computer itself (the caller's address is loopback or one of the server's own addresses), otherwise 403.
+
 ## 9. Questions
+
+| # | Question | My recommendation |
+|---|---|---|
+| # | Answer (2026-12-15) |
+|---|---|
+| Q1 | **Main Computer only**, enforced by the API as well (§8). |
+| Q2 | **Setting "keep last N days", default 1** (§2 step 6). Recommend an external/USB drive as the folder. |
+| Q3 | **Test-restore every backup** (§4). |
+| Q4 | Settled by plan 03 (Company tab: name, phones, locations, logo, additional data; one company per database). |
+| Q5 | **Type a confirmation word**: `RESTORE` / `استعادة` (§7). |
+| Q6 | Proposed: **yes**, `.bak` for the compressed SQL file. *Confirm with the plan approval.* |
+| Q7 | Proposed: **database only**, no application logs. *Confirm with the plan approval.* |
+
+Original questions:
 
 | # | Question | My recommendation |
 |---|---|---|

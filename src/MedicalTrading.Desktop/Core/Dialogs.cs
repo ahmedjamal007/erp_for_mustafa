@@ -24,6 +24,15 @@ public sealed class Dialogs(LocalizationService loc)
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
 
+    /// <returns>The chosen folder, or null if the user cancelled.</returns>
+    public string? PickFolder(string? initialFolder)
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Multiselect = false };
+        if (!string.IsNullOrWhiteSpace(initialFolder) && System.IO.Directory.Exists(initialFolder))
+            dialog.InitialDirectory = initialFolder;
+        return dialog.ShowDialog() == true ? dialog.FolderName : null;
+    }
+
     /// <returns>The chosen path, or null if the user cancelled.</returns>
     public string? SaveFile(string filter, string suggestedName)
     {

@@ -20,6 +20,9 @@ public interface IUserAccessService
 
     /// <summary>Call after changing a user's roles, status or password so it applies immediately.</summary>
     void Invalidate(long userId);
+
+    /// <summary>Forgets every cached user (e.g. after a database restore replaced the users table).</summary>
+    void InvalidateAll();
 }
 
 /// <summary>
@@ -32,7 +35,10 @@ internal sealed class UserAccessService(
     IMemoryCache cache,
     IOptions<SecurityOptions> options) : IUserAccessService
 {
-    private static string Key(long userId) => $"user-access:{userId}";
+    private const string GenerationKey = "user-access:generation";
+
+    // Every key includes a generation number: InvalidateAll bumps it, so all older entries are ignored and expire.
+    private string Key(long userId) => $"user-access:{cache.Get<int>(GenerationKey)}:{userId}";
 
     public async Task<UserAccess?> GetAsync(long userId, CancellationToken cancellationToken = default)
     {
@@ -73,4 +79,6 @@ internal sealed class UserAccessService(
     }
 
     public void Invalidate(long userId) => cache.Remove(Key(userId));
+
+    public void InvalidateAll() => cache.Set(GenerationKey, cache.Get<int>(GenerationKey) + 1);
 }

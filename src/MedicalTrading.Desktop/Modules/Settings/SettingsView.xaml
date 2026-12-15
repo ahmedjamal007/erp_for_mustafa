@@ -13,6 +13,9 @@
         <DataTemplate DataType="{x:Type settings:ExchangeRatesViewModel}">
             <settings:ExchangeRatesView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type settings:BackupViewModel}">
+            <settings:BackupView />
+        </DataTemplate>
     </UserControl.Resources>
 
     <DockPanel Margin="24,16">

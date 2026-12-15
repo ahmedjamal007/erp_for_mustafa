@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
 using MedicalTrading.Api;
+using MedicalTrading.Api.Backup;
 using MedicalTrading.Api.Errors;
 using MedicalTrading.Api.Security;
 using MedicalTrading.Application;
@@ -51,6 +52,7 @@ try
         .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
     builder.Services.AddProblemDetails();
     builder.Services.AddExceptionHandler<AppExceptionHandler>();
+    builder.Services.AddHostedService<BackupScheduler>();
     builder.Services.AddOpenApi();
     builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
 
@@ -58,6 +60,7 @@ try
 
     app.UseExceptionHandler();
     app.UseSerilogRequestLogging();
+    app.UseMiddleware<MaintenanceMiddleware>(); // a restore in progress refuses requests (plan 01 §7)
     app.UseRateLimiter();
     app.UseAuthentication();
     app.UseAuthorization();

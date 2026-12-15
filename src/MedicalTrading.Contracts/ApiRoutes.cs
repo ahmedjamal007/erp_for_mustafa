@@ -36,5 +36,18 @@ public static class ApiRoutes
         public const string Current = Prefix + "/current";
     }
 
+    /// <summary>Database backup and restore (admin.backup). Changes are accepted only from the Main Computer.</summary>
+    public static class Backup
+    {
+        public const string Prefix = Base + "/backup";
+        public const string Status = Prefix + "/status";
+        public const string Settings = Prefix + "/settings";
+        public const string Run = Prefix + "/run";
+        public const string Files = Prefix + "/files";
+        public const string Restore = Prefix + "/restore";
+        /// <summary>?count=N (newest first).</summary>
+        public const string Log = Prefix + "/log";
+    }
+
     public const string Health = "health";
 }

@@ -24,23 +24,28 @@ public sealed partial class SettingsPageViewModel : ObservableObject
 {
     private readonly HashSet<ISettingsTab> _loaded = [];
 
-    public SettingsPageViewModel(AuthSession session, CompanyProfileViewModel company, ExchangeRatesViewModel rates)
+    public SettingsPageViewModel(AuthSession session, CompanyProfileViewModel company, ExchangeRatesViewModel rates, BackupViewModel backup)
     {
         var tabs = new List<ISettingsTab>();
         if (session.Has(Permissions.Administration.Settings)) tabs.Add(company);
         if (session.Has(Permissions.Rates.View)) tabs.Add(rates);
+        if (session.Has(Permissions.Administration.Backup)) tabs.Add(backup);
         Tabs = tabs;
         Rates = rates;
+        Backup = backup;
         SelectedTab = tabs.FirstOrDefault();
     }
 
     /// <summary>Whether the current user can open any Settings tab (otherwise the page is hidden).</summary>
     public static bool IsAvailableTo(AuthSession session) =>
-        session.Has(Permissions.Administration.Settings) || session.Has(Permissions.Rates.View);
+        session.Has(Permissions.Administration.Settings) || session.Has(Permissions.Rates.View)
+        || session.Has(Permissions.Administration.Backup);
 
     public IReadOnlyList<ISettingsTab> Tabs { get; }
 
     public ExchangeRatesViewModel Rates { get; }
+
+    public BackupViewModel Backup { get; }
 
     [ObservableProperty]
     public partial ISettingsTab? SelectedTab { get; set; }
@@ -48,6 +53,11 @@ public sealed partial class SettingsPageViewModel : ObservableObject
     public void ShowRates()
     {
         if (Tabs.Contains(Rates)) SelectedTab = Rates;
+    }
+
+    public void ShowBackup()
+    {
+        if (Tabs.Contains(Backup)) SelectedTab = Backup;
     }
 
     partial void OnSelectedTabChanged(ISettingsTab? value)

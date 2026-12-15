@@ -27,6 +27,7 @@ public static class DependencyInjection
         services.AddTransient<SystemApi>();
         services.AddTransient<CompanyApi>();
         services.AddTransient<ExchangeRatesApi>();
+        services.AddTransient<BackupApi>();
         return services;
     }
 

@@ -4,6 +4,8 @@
 
 .DESCRIPTION
   - mt_app    : used by the API only. Full rights on medical_trading, nothing else. Local connections only.
+                Also full rights on medical_trading_verify: the scratch database where every backup is
+                test-restored and checked, then dropped (plan 01 §4).
   - mt_backup : read-only rights needed by mysqldump. Local connections only.
   Passwords are generated randomly and never printed.
 
@@ -49,6 +51,7 @@ ALTER USER 'mt_app'@'127.0.0.1' IDENTIFIED BY '$appPassword';
 GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES, CREATE TEMPORARY TABLES,
       LOCK TABLES, EXECUTE, CREATE VIEW, SHOW VIEW, CREATE ROUTINE, ALTER ROUTINE, TRIGGER
   ON ``$Database``.* TO 'mt_app'@'localhost', 'mt_app'@'127.0.0.1';
+GRANT ALL PRIVILEGES ON ``${Database}_verify``.* TO 'mt_app'@'localhost', 'mt_app'@'127.0.0.1';
 
 CREATE USER IF NOT EXISTS 'mt_backup'@'localhost' IDENTIFIED BY '$backupPassword';
 CREATE USER IF NOT EXISTS 'mt_backup'@'127.0.0.1' IDENTIFIED BY '$backupPassword';

@@ -81,6 +81,7 @@ public partial class App
         builder.Services.AddSingleton<ClientSettingsStore>();
         builder.Services.AddSingleton<LocalizationService>();
         builder.Services.AddSingleton<Dialogs>();
+        builder.Services.AddSingleton<SessionNotice>();
         builder.Services.AddMedicalTradingApiClient(options =>
         {
             options.BaseUrl = ApiEndpoint.TryParse(settings.ApiBaseUrl, out var uri) ? uri!.ToString() : "http://localhost:5080/";
@@ -97,6 +98,8 @@ public partial class App
         // Modules
         builder.Services.AddTransient<CompanyProfileViewModel>();
         builder.Services.AddTransient<ExchangeRatesViewModel>();
+        builder.Services.AddTransient<BackupViewModel>();
+        builder.Services.AddTransient<RestoreViewModel>().AddTransient<RestoreWindow>();
         builder.Services.AddTransient<SettingsPageViewModel>();
 
         return builder.Build();
@@ -157,7 +160,8 @@ public partial class App
     private void OnSessionExpired()
     {
         if (_mainWindow is null) return; // already on the sign-in screen
-        Services.GetRequiredService<Dialogs>().Info(Services.GetRequiredService<LocalizationService>()["Session.Expired"]);
+        var notice = Services.GetRequiredService<SessionNotice>().Take();
+        Services.GetRequiredService<Dialogs>().Info(notice ?? Services.GetRequiredService<LocalizationService>()["Session.Expired"]);
         ReturnToLogin();
     }
 

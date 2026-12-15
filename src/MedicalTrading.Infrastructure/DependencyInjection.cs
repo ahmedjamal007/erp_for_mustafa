@@ -1,4 +1,6 @@
 using MedicalTrading.Application.Abstractions;
+using MedicalTrading.Application.Backup;
+using MedicalTrading.Infrastructure.Backup;
 using MedicalTrading.Infrastructure.Identity;
 using MedicalTrading.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -30,6 +32,10 @@ public static class DependencyInjection
         services.AddScoped<DatabaseInitializer>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton(TimeProvider.System);
+
+        services.Configure<BackupOptions>(configuration.GetSection(BackupOptions.SectionName));
+        services.AddSingleton<IBackupStore, FileBackupStore>();
+        services.AddSingleton<IBackupEngine, MySqlBackupEngine>();
 
         return services;
     }

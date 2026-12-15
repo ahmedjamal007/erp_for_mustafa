@@ -1,4 +1,5 @@
 using MedicalTrading.Application.Abstractions;
+using MedicalTrading.Application.Backup;
 using MedicalTrading.Application.Identity;
 using MedicalTrading.Contracts.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -49,7 +50,18 @@ internal static class SecurityServiceCollectionExtensions
                             : await context.HttpContext.RequestServices.GetRequiredService<IUserAccessService>()
                                 .GetAsync(userId.Value, context.HttpContext.RequestAborted);
                         if (access is null || !access.IsActive || access.SecurityStamp != stamp)
+                        {
                             context.Fail("The session is no longer valid. Please sign in again.");
+                            return;
+                        }
+
+                        // After a database restore every earlier session ends: the data is from another point in time.
+                        var epoch = context.HttpContext.RequestServices.GetRequiredService<IMaintenanceState>().SessionEpochUtc;
+                        var issuedAt = long.TryParse(context.Principal?.FindFirst("iat")?.Value, out var iat)
+                            ? DateTimeOffset.FromUnixTimeSeconds(iat).UtcDateTime
+                            : DateTime.MinValue;
+                        if (epoch is not null && issuedAt < epoch.Value.AddSeconds(-1))
+                            context.Fail("The database was restored. Please sign in again.");
                     },
                 };
             });

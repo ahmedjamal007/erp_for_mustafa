@@ -18,6 +18,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     private readonly SystemApi _systemApi;
     private readonly CompanyApi _companyApi;
     private readonly ExchangeRatesApi _ratesApi;
+    private readonly BackupApi _backupApi;
     private readonly AuthSession _session;
     private readonly ApiEndpoint _endpoint;
     private readonly Dialogs _dialogs;
@@ -25,12 +26,13 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     private readonly CancellationTokenSource _monitor = new();
     private readonly NavigationItem? _settingsItem;
 
-    public MainViewModel(SystemApi systemApi, CompanyApi companyApi, ExchangeRatesApi ratesApi, AuthSession session,
+    public MainViewModel(SystemApi systemApi, CompanyApi companyApi, ExchangeRatesApi ratesApi, BackupApi backupApi, AuthSession session,
         ApiEndpoint endpoint, ClientSettings settings, LocalizationService loc, Dialogs dialogs, IServiceProvider services)
     {
         _systemApi = systemApi;
         _companyApi = companyApi;
         _ratesApi = ratesApi;
+        _backupApi = backupApi;
         _session = session;
         _endpoint = endpoint;
         _dialogs = dialogs;
@@ -94,6 +96,10 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     public partial string? RateText { get; set; }
 
+    /// <summary>Status bar: a database restore is running on the Main Computer.</summary>
+    [ObservableProperty]
+    public partial bool IsUnderMaintenance { get; set; }
+
     /// <summary>Status bar warning: the rate changes daily and none has been entered today.</summary>
     [ObservableProperty]
     public partial bool IsRateMissingToday { get; set; }
@@ -101,14 +107,17 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     partial void OnSelectedItemChanged(NavigationItem? value) => CurrentPage = value?.CreatePage();
 
     /// <summary>
-    /// Called once the main window is visible: loads the company name and, for users who set rates,
-    /// offers to set today's rate if it is missing (plan 03 §2). Sales are never blocked.
+    /// Called once the main window is visible: loads the company name, warns administrators on the Main Computer
+    /// when the backup needs attention (plan 01 §8) and, for users who set rates, offers to set today's rate if it
+    /// is missing (plan 03 §2). Sales are never blocked.
     /// </summary>
     public async Task OnShownAsync()
     {
         try
         {
             ApplyCompany(await _companyApi.GetAsync());
+            if (await CheckBackupAsync())
+                return;
             var current = await _ratesApi.GetCurrentAsync();
             ApplyRate(current);
             if (!current.IsSetToday && _session.Has(Permissions.Rates.Manage) && _settingsItem is not null
@@ -122,6 +131,21 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         {
             // The status bar shows the connection state; the next server check retries.
         }
+    }
+
+    /// <returns>True when the user chose to open the Backup tab.</returns>
+    private async Task<bool> CheckBackupAsync()
+    {
+        if (!_session.Has(Permissions.Administration.Backup) || _settingsItem is null)
+            return false;
+        var status = await _backupApi.GetStatusAsync();
+        if (!status.NeedsAttention || !status.CanManageFromThisComputer || BackupTexts.Problem(status, _loc) is not { } problem)
+            return false;
+        if (!_dialogs.Confirm(problem + Environment.NewLine + Environment.NewLine + _loc["Backup.OpenNow"]))
+            return false;
+        SelectedItem = _settingsItem;
+        (CurrentPage as SettingsPageViewModel)?.ShowBackup();
+        return true;
     }
 
     [RelayCommand]
@@ -157,7 +181,8 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
             try
             {
                 var info = await _systemApi.GetInfoAsync(ct);
-                IsServerOnline = info.DatabaseOnline;
+                IsServerOnline = info.DatabaseOnline || info.UnderMaintenance; // reachable, just busy restoring
+                IsUnderMaintenance = info.UnderMaintenance;
                 if (info.DatabaseOnline && _session.IsSignedIn)
                     ApplyRate(await _ratesApi.GetCurrentAsync(ct)); // the rate may be changed from another PC
             }

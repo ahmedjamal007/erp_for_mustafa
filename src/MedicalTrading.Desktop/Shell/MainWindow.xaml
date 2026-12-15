@@ -120,6 +120,8 @@
                         </TextBlock.Style>
                     </TextBlock>
                     <TextBlock Text="{Binding ServerAddress}" FontSize="12" Foreground="{StaticResource Brush.Muted}" Margin="12,0,0,0" FlowDirection="LeftToRight" />
+                    <TextBlock Text="{DynamicResource Status.Maintenance}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Brush.Warning}"
+                               Margin="12,0,0,0" Visibility="{Binding IsUnderMaintenance, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
                     <!-- Exchange rate in effect now, with a warning when today's rate has not been entered. -->
