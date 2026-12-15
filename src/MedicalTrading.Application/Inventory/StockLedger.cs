@@ -56,7 +56,7 @@ internal sealed class StockLedger(IApplicationDbContext db, ICurrentUser user, T
     {
         if (batch.QuantityOnHand + change < 0)
             throw new BusinessRuleException(
-                $"Not enough stock of {productName} (batch {DisplayBatch(batch)}, expiry {batch.ExpiryDate:yyyy-MM-dd}): " +
+                $"Not enough stock of {productName} (batch {DisplayBatch(batch)}{(batch.HasExpiry ? $", expiry {batch.ExpiryDate:yyyy-MM-dd}" : "")}): " +
                 $"available {batch.QuantityOnHand}, requested {-change}.");
         batch.QuantityOnHand += change;
         return new PendingMovement(batch, change, batch.UnitCostSdg, type, batch.QuantityOnHand);

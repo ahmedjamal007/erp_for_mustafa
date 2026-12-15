@@ -391,6 +391,10 @@ namespace MedicalTrading.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
 
+                    b.Property<bool>("HasExpiry")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("has_expiry");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("tinyint(1)")
                         .HasColumnName("is_active");

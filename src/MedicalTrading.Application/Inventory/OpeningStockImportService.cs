@@ -33,7 +33,7 @@ internal sealed class OpeningStockImportService(
     /// <summary>A checked row. <see cref="ProductId"/> is null for a new product, identified by <see cref="NewProductKey"/>.</summary>
     private sealed record ParsedRow(
         int RowNumber, long? ProductId, string? NewProductKey, string? Barcode, string? NameAr, string? NameEn, string? Category,
-        decimal RetailPrice, string BatchNo, DateOnly Expiry, int Quantity, decimal UnitCost);
+        decimal RetailPrice, string BatchNo, DateOnly? Expiry, int Quantity, decimal UnitCost);
 
     public async Task<OpeningStockImportResult> ValidateAsync(IReadOnlyList<OpeningStockRow> rows, CancellationToken cancellationToken = default)
     {
@@ -78,6 +78,8 @@ internal sealed class OpeningStockImportService(
                 NameEn = row.NameEn,
                 Category = category,
                 RetailPriceSdg = row.RetailPrice,
+                // A new product has an expiry date when its rows give one (all its rows must agree).
+                HasExpiry = row.Expiry is not null,
             };
             db.Products.Add(product);
             created[row.NewProductKey!] = product;
@@ -115,10 +117,11 @@ internal sealed class OpeningStockImportService(
         var codes = rows.Select(r => Text.Clean(r.ProductCode)).OfType<string>().Distinct().ToList();
         var barcodes = rows.Select(r => Text.Clean(r.Barcode)).OfType<string>().Distinct().ToList();
         var byCode = await db.Products.AsNoTracking().Where(p => codes.Contains(p.Code))
-            .Select(p => new { p.Id, p.Code, p.IsActive }).ToDictionaryAsync(p => p.Code, StringComparer.OrdinalIgnoreCase, cancellationToken);
+            .Select(p => new { p.Id, p.Code, p.IsActive, p.HasExpiry }).ToDictionaryAsync(p => p.Code, StringComparer.OrdinalIgnoreCase, cancellationToken);
         var byBarcode = await db.Products.AsNoTracking().Where(p => p.Barcode != null && barcodes.Contains(p.Barcode))
-            .Select(p => new { p.Id, Barcode = p.Barcode!, p.IsActive }).ToDictionaryAsync(p => p.Barcode, StringComparer.OrdinalIgnoreCase, cancellationToken);
-        var seen = new HashSet<(string, string, DateOnly)>();
+            .Select(p => new { p.Id, Barcode = p.Barcode!, p.IsActive, p.HasExpiry }).ToDictionaryAsync(p => p.Barcode, StringComparer.OrdinalIgnoreCase, cancellationToken);
+        var seen = new HashSet<(string, string, DateOnly?)>();
+        var newProductHasExpiry = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var row in rows)
         {
@@ -129,15 +132,17 @@ internal sealed class OpeningStockImportService(
             long? productId = null;
             string? newKey = null;
             decimal retail = 0;
+            bool? hasExpiry = null; // known for existing products
 
             if (code is not null)
             {
-                if (byCode.TryGetValue(code, out var p)) { productId = p.Id; if (!p.IsActive) problems.Add($"product {code} is disabled"); }
+                if (byCode.TryGetValue(code, out var p)) { productId = p.Id; hasExpiry = p.HasExpiry; if (!p.IsActive) problems.Add($"product {code} is disabled"); }
                 else problems.Add($"no product has the code {code}");
             }
             else if (barcode is not null && byBarcode.TryGetValue(barcode, out var b))
             {
                 productId = b.Id;
+                hasExpiry = b.HasExpiry;
                 if (!b.IsActive) problems.Add($"the product with barcode {barcode} is disabled");
             }
             else
@@ -153,8 +158,27 @@ internal sealed class OpeningStockImportService(
 
             var batchNo = Text.Clean(row.BatchNo) ?? "";
             if (batchNo.Length > StockBatch.BatchNoMaxLength) problems.Add("the batch number is too long");
-            if (!DateOnly.TryParseExact(Text.Clean(row.ExpiryDate) ?? "", DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var expiry))
-                problems.Add("enter the expiry date (for example 2027-06-30)");
+            DateOnly? expiry = null;
+            if (Text.Clean(row.ExpiryDate) is { } expiryText)
+            {
+                if (DateOnly.TryParseExact(expiryText, DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedExpiry))
+                    expiry = parsedExpiry;
+                else
+                    problems.Add("the expiry date is not a date (for example 2027-06-30; leave it empty for items without expiry)");
+            }
+            else if (hasExpiry == true)
+            {
+                problems.Add("enter the expiry date: this product has an expiry date");
+            }
+            if (hasExpiry == false && expiry is not null)
+                problems.Add("this product has no expiry date: leave the expiry empty");
+            if (newKey is not null && Text.Clean(row.ExpiryDate) is var given && (given is null || expiry is not null))
+            {
+                // Every row of the same new product must agree on whether it has an expiry date.
+                if (newProductHasExpiry.TryGetValue(newKey, out var first) && first != (expiry is not null))
+                    problems.Add("rows of the same new product must all have an expiry date, or all leave it empty");
+                else newProductHasExpiry.TryAdd(newKey, expiry is not null);
+            }
             if (!int.TryParse(Text.Clean(row.Quantity), NumberStyles.Integer | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out var quantity)
                 || quantity <= 0 || quantity > StockService.MaxQuantity)
                 problems.Add("enter a whole quantity greater than zero");

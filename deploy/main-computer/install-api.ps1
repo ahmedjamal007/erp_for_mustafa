@@ -78,8 +78,8 @@ if (-not $existing) {
     if (-not $MySqlServiceName) {
         $MySqlServiceName = Get-Service 'MySQL*' | Where-Object Status -eq 'Running' | Select-Object -First 1 -ExpandProperty Name
     }
-    New-Service -Name $ServiceName -BinaryPathName "`"$exe`"" -DisplayName 'Medical Trading API' `
-        -Description 'Medical Trading Management System - API server for desktop clients' -StartupType Automatic | Out-Null
+    New-Service -Name $ServiceName -BinaryPathName "`"$exe`"" -DisplayName 'TAWKEELI API' `
+        -Description 'TAWKEELI (توكيلي) - API server for desktop clients' -StartupType Automatic | Out-Null
     if ($MySqlServiceName) { & sc.exe config $ServiceName depend= $MySqlServiceName | Out-Null }
     & sc.exe config $ServiceName start= delayed-auto | Out-Null
     & sc.exe failure $ServiceName reset= 86400 actions= restart/10000/restart/30000/restart/60000 | Out-Null

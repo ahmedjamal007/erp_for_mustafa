@@ -8,7 +8,9 @@
     <core:EnumTextConverter x:Key="EnumText" />
     <core:UtcToLocalTextConverter x:Key="UtcToLocal" />
 
-    <SolidColorBrush x:Key="Brush.Brand" Color="#0F4C81" />
+    <!-- TAWKEELI brand colours (from docs/brand/app_logo.png). -->
+    <SolidColorBrush x:Key="Brush.Brand" Color="#1E3A5F" />
+    <SolidColorBrush x:Key="Brush.BrandTeal" Color="#2DD4BF" />
     <SolidColorBrush x:Key="Brush.BrandForeground" Color="White" />
     <SolidColorBrush x:Key="Brush.Online" Color="#2E7D32" />
     <SolidColorBrush x:Key="Brush.Offline" Color="#C62828" />

@@ -23,6 +23,14 @@
                         <TextBlock Text="{DynamicResource Inv.NewProduct}" />
                     </StackPanel>
                 </Button>
+                <Button DockPanel.Dock="Right" Command="{Binding StartDeleteCommand}" CommandParameter="{Binding SelectedItems, ElementName=ProductsGrid}"
+                        Visibility="{Binding IsAdministrator, Converter={StaticResource BoolToVisibility}}" Padding="12,5" Margin="8,0,0,0"
+                        ToolTip="{DynamicResource Inv.DeleteSelectedHint}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE74D;" Style="{StaticResource Text.Icon}" FontSize="12" Margin="0,0,6,0" Foreground="{StaticResource Brush.Error}" />
+                        <TextBlock Text="{DynamicResource Inv.DeleteSelected}" />
+                    </StackPanel>
+                </Button>
                 <CheckBox DockPanel.Dock="Right" IsChecked="{Binding IncludeInactive}" Content="{DynamicResource Inv.ShowDisabled}" Margin="8,0,0,0"
                           VerticalAlignment="Center" Command="{Binding FindCommand}" />
                 <Button DockPanel.Dock="Right" Command="{Binding FindCommand}" Content="{DynamicResource Inv.Find}" Padding="12,5" Margin="8,0,0,0" />
@@ -33,8 +41,30 @@
                 </TextBox>
             </DockPanel>
             <TextBlock DockPanel.Dock="Bottom" Text="{Binding TotalText}" Style="{StaticResource Text.Muted}" FontSize="12" Margin="0,4,0,0" />
-            <DataGrid ItemsSource="{Binding Products}" SelectedItem="{Binding SelectedProduct}" AutoGenerateColumns="False" IsReadOnly="True"
-                      CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" SelectionMode="Single">
+            <!-- Delete selected: explain, type the word, confirm -->
+            <Border DockPanel.Dock="Top" Background="#FDECEA" BorderBrush="{StaticResource Brush.Error}" BorderThickness="1" CornerRadius="6"
+                    Padding="12,10" Margin="0,0,0,8" Visibility="{Binding ShowDeletePanel, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel>
+                    <TextBlock Text="{Binding DeleteQuestion}" Foreground="{StaticResource Brush.Error}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="{DynamicResource Inv.DeleteWarning}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock VerticalAlignment="Center" Margin="0,0,6,0">
+                            <Run Text="{DynamicResource Restore.TypeWord}" />
+                            <Run Text="{Binding DeleteWord, Mode=OneWay}" FontWeight="Bold" />
+                        </TextBlock>
+                        <TextBox Text="{Binding DeleteConfirmationText, UpdateSourceTrigger=PropertyChanged}" Width="120" />
+                        <Button Command="{Binding ConfirmDeleteCommand}" Content="{DynamicResource Inv.Delete}" Background="{StaticResource Brush.Error}"
+                                Foreground="White" Padding="14,5" Margin="8,0,0,0" />
+                        <Button Command="{Binding CancelDeleteCommand}" Content="{DynamicResource Common.Cancel}" Padding="12,5" Margin="8,0,0,0" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <TextBlock DockPanel.Dock="Top" Text="{Binding StatusMessage}" Foreground="{StaticResource Brush.Online}" TextWrapping="Wrap" Margin="0,0,0,8"
+                       Visibility="{Binding StatusMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+            <TextBlock DockPanel.Dock="Top" Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" Margin="0,0,0,8"
+                       Visibility="{Binding ErrorMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+            <DataGrid x:Name="ProductsGrid" ItemsSource="{Binding Products}" SelectedItem="{Binding SelectedProduct}" AutoGenerateColumns="False" IsReadOnly="True"
+                      CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" SelectionMode="Extended">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="{DynamicResource Inv.Col.Code}" Width="90" Binding="{Binding Code}" />
                     <DataGridTextColumn Header="{DynamicResource Inv.Col.Name}" Width="*" Binding="{Binding NameAr}" />
@@ -113,7 +143,8 @@
                     </StackPanel>
                     <TextBlock Text="{DynamicResource Inv.Notes}" Style="{StaticResource Text.FieldLabel}" />
                     <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" MaxLength="1000" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="50" />
-                    <CheckBox IsChecked="{Binding IsActive}" Content="{DynamicResource Inv.Active}" Margin="0,10,0,0" />
+                    <CheckBox IsChecked="{Binding HasExpiry}" Content="{DynamicResource Inv.HasExpiry}" Margin="0,10,0,0" />
+                    <CheckBox IsChecked="{Binding IsActive}" Content="{DynamicResource Inv.Active}" Margin="0,6,0,0" />
                     <Button Command="{Binding SaveCommand}" Content="{DynamicResource Common.Save}" Style="{DynamicResource AccentButtonStyle}"
                             HorizontalAlignment="Left" Padding="20,6" Margin="0,12,0,0"
                             Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}" />

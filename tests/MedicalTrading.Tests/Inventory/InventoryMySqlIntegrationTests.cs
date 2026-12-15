@@ -99,6 +99,17 @@ public sealed class InventoryMySqlIntegrationTests
             var batches = await check.Db.StockBatches.AsNoTracking().Where(b => b.ProductId == productId).OrderBy(b => b.Id).ToListAsync(Ct);
             Assert.Equal([2, 30], batches.Select(b => b.QuantityOnHand));
             Assert.Equal(32, await check.Db.StockMovements.Where(m => m.ProductId == productId).SumAsync(m => m.Quantity, Ct));
+
+            // 3. Reset all inventory data on MySQL (foreign keys enforced): everything goes, numbering restarts.
+            var user = new TestUser(1, "u1");
+            var locks = new DbLocks(check.Db);
+            var purge = new InventoryPurgeService(check.Db, locks, new FakePermissions { IsAdministrator = true }, user, new FakeBackupCheck(), TimeProvider.System);
+            var reset = await purge.ResetAsync(new ResetInventoryRequest("DELETE"), Ct);
+            Assert.Equal(1, reset.Products);
+            Assert.False(await check.Db.StockBatches.AnyAsync(Ct));
+            Assert.False(await check.Db.StockReceipts.AnyAsync(Ct));
+            Assert.Equal("P000001", (await check.Catalog().CreateProductAsync(
+                new SaveProductRequest(null, "Again", null, null, null, 1m, 0, null, true, 0), Ct)).Code);
         }
         finally
         {

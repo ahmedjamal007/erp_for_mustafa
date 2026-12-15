@@ -8,6 +8,8 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <AssemblyName>MedicalTrading.Desktop</AssemblyName>
+    <!-- TAWKEELI app icon (exe, taskbar). Cut from docs/brand/app_logo.png. -->
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <!-- WPF0001: Fluent ThemeMode is flagged experimental; it is the supported way to get the Windows 11 look. -->
     <!-- CA1822: WPF binds to instance properties, so "make it static" is wrong advice for view models. -->
     <NoWarn>$(NoWarn);WPF0001;CA1822</NoWarn>
@@ -26,5 +28,8 @@
   </ItemGroup>
   <ItemGroup>
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\app-icon.png" />
+    <Resource Include="Assets\logo-full.png" />
   </ItemGroup>
 </Project>

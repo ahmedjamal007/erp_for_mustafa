@@ -59,7 +59,7 @@ public sealed partial class MovementCardViewModel : ViewModelBase, IInventoryTab
         Movements.Clear();
         foreach (var m in card.Movements)
             Movements.Add(new MovementRow(m.OccurredAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
-                _loc[$"Inv.Movement.{m.Type}"], InvTexts.Batch(m.BatchNo), InvTexts.Date(m.ExpiryDate), m.Quantity, m.ProductBalanceAfter,
+                _loc[$"Inv.Movement.{m.Type}"], InvTexts.Batch(m.BatchNo), InvTexts.ExpiryText(m.ExpiryDate), m.Quantity, m.ProductBalanceAfter,
                 m.DocumentNumber, m.UserName));
     }, _loc);
 
@@ -227,7 +227,7 @@ public sealed partial class OpeningImportViewModel(InventoryApi api, Localizatio
     private static readonly (string Key, string Arabic)[] Columns =
     [
         ("Code", "الكود"), ("Barcode", "الباركود"), ("NameAr", "الاسم بالعربي"), ("NameEn", "الاسم بالإنجليزي"), ("Category", "الفئة"),
-        ("RetailPrice", "سعر البيع"), ("BatchNo", "رقم التشغيلة"), ("ExpiryDate", "تاريخ الانتهاء"), ("Quantity", "الكمية"), ("BuyingPrice", "سعر الشراء"),
+        ("RetailPrice", "سعر البيع"), ("BatchNo", "رقم التشغيلة"), ("ExpiryDate", "تاريخ الانتهاء - فارغ إذا لم يكن له صلاحية"), ("Quantity", "الكمية"), ("BuyingPrice", "سعر الشراء"),
     ];
 
     private List<OpeningStockRow> _rows = [];

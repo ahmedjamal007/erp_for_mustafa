@@ -43,7 +43,7 @@
                     <DataGridTextColumn Header="{DynamicResource Inv.Col.Code}" Width="90" Binding="{Binding ProductCode}" />
                     <DataGridTextColumn Header="{DynamicResource Inv.Col.Name}" Width="*" Binding="{Binding ProductName}" />
                     <DataGridTextColumn Header="{DynamicResource Inv.Col.Batch}" Width="110" Binding="{Binding BatchNo}" />
-                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Expiry}" Width="100" Binding="{Binding ExpiryDate, StringFormat=yyyy-MM-dd}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Expiry}" Width="100" Binding="{Binding ExpiryDate, StringFormat=yyyy-MM-dd, TargetNullValue='-'}" />
                     <DataGridTextColumn Header="{DynamicResource Inv.Col.Quantity}" Width="80" Binding="{Binding Quantity, StringFormat=#\,##0}" />
                     <DataGridTextColumn Header="{DynamicResource Inv.Col.Cost}" Width="90" Binding="{Binding UnitCostSdg, StringFormat=#\,##0.####}" />
                 </DataGrid.Columns>
@@ -99,7 +99,8 @@
                     <DataGridTemplateColumn Header="{DynamicResource Inv.Col.Expiry}" Width="150">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate DataType="{x:Type inv:ReceiptLineRow}">
-                                <DatePicker SelectedDate="{Binding Expiry, UpdateSourceTrigger=PropertyChanged}" BorderThickness="0" />
+                                <DatePicker SelectedDate="{Binding Expiry, UpdateSourceTrigger=PropertyChanged}" BorderThickness="0"
+                                            IsEnabled="{Binding HasExpiry}" ToolTip="{DynamicResource Inv.HasExpiry}" />
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>

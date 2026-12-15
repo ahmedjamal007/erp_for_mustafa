@@ -52,6 +52,9 @@ public static class InvTexts
 
     public static string Batch(string batchNo) => batchNo.Length == 0 ? "-" : batchNo;
 
+    /// <summary>An expiry date, or "-" for products without one.</summary>
+    public static string ExpiryText(DateOnly? date) => date is null ? "-" : Date(date);
+
     public static string Expiry(ExpiryStateDto state, LocalizationService loc) => state == ExpiryStateDto.Ok ? "" : loc[$"Inv.Expiry.{state}"];
 
     public static DateOnly? ToDate(DateTime? value) => value is { } d ? DateOnly.FromDateTime(d) : null;

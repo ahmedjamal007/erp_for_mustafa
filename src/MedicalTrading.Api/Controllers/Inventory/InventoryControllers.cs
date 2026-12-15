@@ -42,6 +42,18 @@ public sealed class CatalogController(ICatalogService catalog) : ApiControllerBa
     [HttpGet(ApiRoutes.Inventory.ProductPriceHistory)]
     public Task<IReadOnlyList<PriceChangeDto>> PriceHistory(long id, CancellationToken ct) => catalog.GetPriceHistoryAsync(id, ct);
 
+    /// <summary>Deletes the selected products with all their stock and history (administrators; needs a recent backup).</summary>
+    [HasPermission(Permissions.Administration.Settings)]
+    [HttpPost(ApiRoutes.Inventory.ProductsDelete)]
+    public Task<PurgeResultDto> DeleteProducts(DeleteProductsRequest request, [FromServices] IInventoryPurgeService purge, CancellationToken ct) =>
+        purge.DeleteProductsAsync(request, ct);
+
+    /// <summary>Deletes all inventory data; numbering restarts (administrators; needs a recent backup).</summary>
+    [HasPermission(Permissions.Administration.Settings)]
+    [HttpPost(ApiRoutes.Inventory.Reset)]
+    public Task<PurgeResultDto> Reset(ResetInventoryRequest request, [FromServices] IInventoryPurgeService purge, CancellationToken ct) =>
+        purge.ResetAsync(request, ct);
+
     /// <summary>Batches with stock (<paramref name="includeEmpty"/> adds the empty ones). Buying prices only with inventory.costs.view.</summary>
     [HttpGet(ApiRoutes.Inventory.ProductBatches)]
     public Task<IReadOnlyList<BatchDto>> Batches(long id, [FromQuery] bool includeEmpty, CancellationToken ct) =>

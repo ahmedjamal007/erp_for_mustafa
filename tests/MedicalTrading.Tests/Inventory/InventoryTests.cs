@@ -413,3 +413,128 @@ public sealed class OpeningStockImportTests : IDisposable
         Assert.Equal(1, await _t.Db.Products.CountAsync(Ct));
     }
 }
+
+public sealed class OptionalExpiryTests : IDisposable
+{
+    private readonly InventoryTestContext _t = new();
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public void Dispose() => _t.Dispose();
+
+    private Task<ProductDto> NoExpiryProductAsync(string name = "Digital thermometer") =>
+        _t.Catalog.CreateProductAsync(new SaveProductRequest(null, name, null, null, null, 3500m, 0, null, true, 0, HasExpiry: false), Ct);
+
+    private Task<StockReceiptDto> ReceiveAsync(long productId, DateOnly? expiry, int qty = 5, string? batch = null) =>
+        _t.Stock.CreateReceiptAsync(new CreateStockReceiptRequest(_t.Today, null, [new(productId, batch, expiry, qty, 100m)], Guid.NewGuid()), Ct);
+
+    [Fact]
+    public async Task A_product_without_expiry_is_received_without_a_date_and_never_expires()
+    {
+        var p = await NoExpiryProductAsync();
+        await ReceiveAsync(p.Id, null);
+        await ReceiveAsync(p.Id, null); // same (empty) batch: merged
+
+        var batch = Assert.Single(await _t.Catalog.GetBatchesAsync(p.Id, false, Ct));
+        Assert.Null(batch.ExpiryDate);
+        Assert.Equal(10, batch.QuantityOnHand);
+        Assert.Equal(ExpiryStateDto.Ok, batch.ExpiryState);
+        var listed = Assert.Single((await _t.Catalog.SearchProductsAsync(new ProductQuery(), Ct)).Items);
+        Assert.False(listed.HasExpiry);
+        Assert.Null(listed.NearestExpiry);
+        Assert.Empty(await _t.Reports.GetExpiringAsync(730, Ct));
+    }
+
+    [Fact]
+    public async Task The_product_setting_decides_whether_an_expiry_date_is_required()
+    {
+        var withExpiry = await _t.ProductAsync("Insulin syringe");
+        var without = await NoExpiryProductAsync();
+
+        var missing = await Assert.ThrowsAsync<ValidationException>(() => ReceiveAsync(withExpiry.Id, null));
+        Assert.Contains("enter the expiry date", missing.Errors["Lines"][0], StringComparison.Ordinal);
+        var extra = await Assert.ThrowsAsync<ValidationException>(() => ReceiveAsync(without.Id, _t.Today.AddYears(1)));
+        Assert.Contains("has no expiry date", extra.Errors["Lines"][0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Import_creates_new_products_without_expiry_from_rows_without_a_date()
+    {
+        OpeningStockRow Row(int n, string name, string? expiry) => new(n, null, null, name, null, null, "100", null, expiry, "5", "50");
+
+        var mixed = await _t.Import.ValidateAsync([Row(2, "Thermometer", null), Row(3, "Thermometer", "2028-01-31")], Ct);
+        Assert.Contains(mixed.Errors, e => e.RowNumber == 3 && e.Message.Contains("must all have", StringComparison.Ordinal));
+
+        var result = await _t.Import.ImportAsync(new OpeningStockImportRequest(
+            [Row(2, "Thermometer", null), Row(3, "Gauze", "2028-01-31")], Guid.NewGuid()), Ct);
+        Assert.True(result.IsValid);
+        Assert.False((await _t.Db.Products.SingleAsync(p => p.NameAr == "Thermometer", Ct)).HasExpiry);
+        Assert.True((await _t.Db.Products.SingleAsync(p => p.NameAr == "Gauze", Ct)).HasExpiry);
+
+        // An existing product with an expiry date still needs one.
+        var gauze = await _t.Db.Products.SingleAsync(p => p.NameAr == "Gauze", Ct);
+        var check = await _t.Import.ValidateAsync([new OpeningStockRow(2, gauze.Code, null, null, null, null, null, null, null, "5", "50")], Ct);
+        Assert.Contains("enter the expiry date", Assert.Single(check.Errors).Message, StringComparison.Ordinal);
+    }
+}
+
+public sealed class PurgeTests : IDisposable
+{
+    private readonly InventoryTestContext _t = new();
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public PurgeTests() => _t.Permissions.IsAdministrator = true;
+
+    public void Dispose() => _t.Dispose();
+
+    [Fact]
+    public async Task Deleting_selected_products_removes_their_stock_and_history_only()
+    {
+        var gone = await _t.ProductAsync("Gloves");
+        var kept = await _t.ProductAsync("Masks");
+        await _t.Stock.CreateReceiptAsync(new CreateStockReceiptRequest(_t.Today, null,
+            [new(gone.Id, null, _t.Today.AddYears(1), 10, 1m), new(kept.Id, null, _t.Today.AddYears(1), 10, 1m)], Guid.NewGuid()), Ct); // shared receipt
+        await _t.ReceiveAsync(gone.Id, 5, 1m, _t.Today.AddYears(2)); // receipt with only the deleted product
+        await _t.Catalog.UpdateProductAsync(gone.Id, new SaveProductRequest(null, "Gloves", null, null, null, 120m, 0, null, true, 1), Ct);
+
+        var result = await _t.Purge.DeleteProductsAsync(new DeleteProductsRequest([gone.Id], "DELETE"), Ct);
+
+        Assert.Equal((1, 2, 1, 2), (result.Products, result.Batches, result.Receipts, result.Movements));
+        Assert.Equal([kept.Id], await _t.Db.Products.Select(p => p.Id).ToListAsync(Ct));
+        Assert.Equal(1, await _t.Db.StockReceipts.CountAsync(Ct)); // the shared receipt stays with its other line
+        Assert.All(await _t.Db.StockReceiptLines.ToListAsync(Ct), l => Assert.Equal(kept.Id, l.ProductId));
+        Assert.Empty(await _t.Db.ProductPriceChanges.ToListAsync(Ct));
+        Assert.Contains(await _t.Db.AuditLogs.ToListAsync(Ct), a => a.EntityType == "Inventory.DeleteProducts");
+    }
+
+    [Fact]
+    public async Task Reset_clears_everything_and_numbering_restarts()
+    {
+        var p = await _t.ProductAsync("Gloves");
+        await _t.Catalog.CreateCategoryAsync(new SaveCategoryRequest("Old", null, true, 0), Ct);
+        await _t.ReceiveAsync(p.Id, 10, 1m, _t.Today.AddYears(1));
+
+        var result = await _t.Purge.ResetAsync(new ResetInventoryRequest("حذف"), Ct);
+
+        Assert.Equal((1, 1), (result.Products, result.Categories));
+        Assert.Empty(await _t.Db.Products.ToListAsync(Ct));
+        Assert.Empty(await _t.Db.StockMovements.ToListAsync(Ct));
+        Assert.Equal("P000001", (await _t.ProductAsync("Fresh start")).Code);
+        Assert.Equal("SR-000001", (await _t.ReceiveAsync((await _t.Db.Products.SingleAsync(Ct)).Id, 1, 1m, _t.Today.AddYears(1))).Number);
+    }
+
+    [Fact]
+    public async Task Deleting_needs_an_administrator_the_word_and_a_recent_backup()
+    {
+        var p = await _t.ProductAsync();
+
+        await Assert.ThrowsAsync<ValidationException>(() => _t.Purge.DeleteProductsAsync(new DeleteProductsRequest([p.Id], "yes"), Ct));
+        _t.Backup.HasRecent = false;
+        var noBackup = await Assert.ThrowsAsync<BusinessRuleException>(() => _t.Purge.ResetAsync(new ResetInventoryRequest("DELETE"), Ct));
+        Assert.Contains("Backup Now", noBackup.Message, StringComparison.Ordinal);
+        _t.Backup.HasRecent = true;
+        _t.Permissions.IsAdministrator = false;
+        await Assert.ThrowsAsync<ForbiddenException>(() => _t.Purge.ResetAsync(new ResetInventoryRequest("DELETE"), Ct));
+
+        Assert.Single(await _t.Db.Products.ToListAsync(Ct));
+    }
+}

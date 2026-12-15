@@ -20,6 +20,6 @@ public sealed class SystemController(AppDbContext db, TimeProvider clock, IMaint
         catch (Exception) { databaseOnline = false; }
 
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0";
-        return new ServerInfoDto("Medical Trading API", version, clock.GetUtcNow().UtcDateTime, databaseOnline, maintenance.IsActive);
+        return new ServerInfoDto("TAWKEELI API", version, clock.GetUtcNow().UtcDateTime, databaseOnline, maintenance.IsActive);
     }
 }

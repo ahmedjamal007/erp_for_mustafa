@@ -39,6 +39,12 @@ public sealed class InventoryApi(ApiConnection api)
     public Task<ProductMovementCardDto> GetMovementCardAsync(long productId, DateOnly? from, DateOnly? to, CancellationToken ct = default) =>
         api.GetAsync<ProductMovementCardDto>(ApiRoutes.WithId(ApiRoutes.Inventory.ProductMovements, productId) + DateRange(from, to), ct);
 
+    public Task<PurgeResultDto> DeleteProductsAsync(IReadOnlyList<long> productIds, string confirmation, CancellationToken ct = default) =>
+        api.PostAsync<DeleteProductsRequest, PurgeResultDto>(ApiRoutes.Inventory.ProductsDelete, new DeleteProductsRequest(productIds, confirmation), ct);
+
+    public Task<PurgeResultDto> ResetAsync(string confirmation, CancellationToken ct = default) =>
+        api.PostAsync<ResetInventoryRequest, PurgeResultDto>(ApiRoutes.Inventory.Reset, new ResetInventoryRequest(confirmation), ct);
+
     // receipts
     public Task<StockReceiptDto> CreateReceiptAsync(CreateStockReceiptRequest request, CancellationToken ct = default) =>
         api.PostAsync<CreateStockReceiptRequest, StockReceiptDto>(ApiRoutes.Inventory.Receipts, request, ct);

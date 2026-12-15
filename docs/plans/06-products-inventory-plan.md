@@ -23,7 +23,7 @@ Implementation notes (decided during build):
 | I6 | Two prices per product: the **buying price (cost)**, which the client called "wholesale price", kept to calculate **profit**; and the **retail selling price**, the price POS uses. No separate wholesale selling price. |
 | I7 | Prices in **SDG**. |
 | I9 | **Batch and expiry are tracked**; the **cashier chooses the batch** on each invoice line. |
-| I9b | **Expiry date required** on every stock receipt; **batch number optional**. |
+| I9b | ~~Expiry date required on every receipt~~ **Changed 2026-12-15:** some items have no expiry. Each product has **"Has expiry date"** (default on): required on its receipts when on, never asked when off. In the import, a new product without a date has no expiry (all its rows must agree). Batch number optional. |
 | I9c | Expired batch at the point of sale: **warn only**, the sale is allowed. |
 | I9d | The expiry warning period is a **setting in the app**. |
 | I12 | Opening stock: **Excel import** for the bulk **and** a form for corrections. |
@@ -136,6 +136,6 @@ barcode/code uniqueness; disabled products hidden from new documents but kept in
 | I19 | Please send the current product list (Excel) if there is one, and the approximate number of products. |
 | I20 | Reports now: stock list with value, movement card, expiring soon, low stock. Slow-moving items after POS exists (needs sales). |
 | I21 | Permissions as in §7; tell us which roles get which. |
-| I22 | Products are **never deleted** once used, only disabled. |
+| I22 | ~~Never deleted once used~~ **Changed 2026-12-15:** administrators can delete **selected products with all their stock and history**, and **reset all inventory data** (numbering restarts), to clear test data. Guards: Administrator role, typed confirmation (`DELETE` / `حذف`), a successful backup in the last 15 minutes, audited. Once POS exists, products on a sale cannot be deleted. Disabling stays the normal way to retire a product. |
 | I23 | Same product + batch number + expiry received at a different buying price → one batch with **weighted average cost** (§2). |
 | I24 | Adjustment reasons: count difference, damaged, expired, lost, sample/gift, other (with note). |

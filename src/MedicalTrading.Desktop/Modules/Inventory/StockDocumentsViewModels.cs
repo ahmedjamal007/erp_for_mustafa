@@ -16,6 +16,9 @@ public sealed partial class ReceiptLineRow : ObservableObject
     public long ProductId { get; init; }
     public required string Product { get; init; }
 
+    /// <summary>False for products without an expiry date: the date is not asked.</summary>
+    public bool HasExpiry { get; init; } = true;
+
     [ObservableProperty] public partial string? BatchNo { get; set; }
     [ObservableProperty] public partial DateTime? Expiry { get; set; }
     [ObservableProperty] public partial string? QuantityText { get; set; }
@@ -38,7 +41,10 @@ public sealed partial class ReceiptsViewModel : ViewModelBase, IInventoryTab
         CanCreate = session.Has(Permissions.Inventory.ReceiptsCreate);
         SeeCosts = session.Has(Permissions.Inventory.CostsView);
         Picker = new ProductPicker(api, loc);
-        Picker.Chosen += (_, p) => Lines.Add(new ReceiptLineRow { ProductId = p.Id, Product = $"{p.Code}  {p.NameAr}", QuantityText = "1", CostText = "0" });
+        Picker.Chosen += (_, p) => Lines.Add(new ReceiptLineRow
+        {
+            ProductId = p.Id, Product = $"{p.Code}  {p.NameAr}", HasExpiry = p.HasExpiry, QuantityText = "1", CostText = "0",
+        });
     }
 
     public string Title => _loc["Inv.Tab.Receipts"];
@@ -102,14 +108,14 @@ public sealed partial class ReceiptsViewModel : ViewModelBase, IInventoryTab
         for (var i = 0; i < Lines.Count; i++)
         {
             var l = Lines[i];
-            if (l.Expiry is null
+            if ((l.HasExpiry && l.Expiry is null)
                 || !int.TryParse(l.QuantityText?.Trim().Replace(",", "", StringComparison.Ordinal), NumberStyles.Integer, CultureInfo.InvariantCulture, out var qty)
                 || !Numbers.TryParseDecimal(l.CostText, out var cost))
             {
                 ErrorMessage = string.Format(CultureInfo.CurrentCulture, _loc["Inv.LineIncomplete"], i + 1);
                 return Task.CompletedTask;
             }
-            input.Add(new StockReceiptLineInput(l.ProductId, l.BatchNo, DateOnly.FromDateTime(l.Expiry.Value), qty, cost));
+            input.Add(new StockReceiptLineInput(l.ProductId, l.BatchNo, l.HasExpiry ? InvTexts.ToDate(l.Expiry) : null, qty, cost));
         }
         if (input.Count == 0)
         {
@@ -262,7 +268,7 @@ public sealed partial class AdjustmentsViewModel : ViewModelBase, IInventoryTab
             ErrorMessage = _loc["Inv.BatchAlreadyAdded"];
             return;
         }
-        Lines.Add(new AdjustmentLineRow(batch.Id, ChosenProduct ?? "", InvTexts.Batch(batch.BatchNo), InvTexts.Date(batch.ExpiryDate), batch.QuantityOnHand, change));
+        Lines.Add(new AdjustmentLineRow(batch.Id, ChosenProduct ?? "", InvTexts.Batch(batch.BatchNo), InvTexts.ExpiryText(batch.ExpiryDate), batch.QuantityOnHand, change));
         ChangeText = null;
     }
 

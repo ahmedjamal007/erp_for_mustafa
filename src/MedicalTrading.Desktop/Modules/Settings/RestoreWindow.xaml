@@ -6,6 +6,7 @@
         xmlns:settings="clr-namespace:MedicalTrading.Desktop.Modules.Settings"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=settings:RestoreViewModel}"
+        Icon="/Assets/app.ico"
         Title="{DynamicResource Restore.Title}"
         FlowDirection="{DynamicResource App.FlowDirection}"
         Width="760" Height="600" MinWidth="600" MinHeight="480"

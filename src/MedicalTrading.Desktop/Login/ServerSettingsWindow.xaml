@@ -6,6 +6,7 @@
         xmlns:login="clr-namespace:MedicalTrading.Desktop.Login"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=login:ServerSettingsViewModel}"
+        Icon="/Assets/app.ico"
         Title="{DynamicResource Server.Title}"
         FlowDirection="{DynamicResource App.FlowDirection}"
         Width="520" SizeToContent="Height" ResizeMode="NoResize"

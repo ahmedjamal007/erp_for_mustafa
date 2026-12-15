@@ -24,6 +24,45 @@ public sealed partial class ProductsViewModel(InventoryApi api, AuthSession sess
     public string Title => loc["Inv.Tab.Products"];
     public bool CanManage => session.Has(Permissions.Inventory.ProductsManage);
     public bool SeeCosts => session.Has(Permissions.Inventory.CostsView);
+    public bool IsAdministrator => session.User?.Roles.Contains(SystemRoles.Administrator) == true;
+    public string DeleteWord => loc.IsRightToLeft ? DeleteConfirmation.Arabic : DeleteConfirmation.English;
+
+    private List<ProductListItemDto> _toDelete = [];
+
+    // Delete selected products (administrators; client, 2026-12-15).
+    [ObservableProperty] public partial bool ShowDeletePanel { get; set; }
+    [ObservableProperty] public partial string? DeleteQuestion { get; set; }
+    [ObservableProperty] public partial string? DeleteConfirmationText { get; set; }
+
+    [RelayCommand]
+    private void StartDelete(System.Collections.IList? selected)
+    {
+        _toDelete = selected?.OfType<ProductListItemDto>().ToList() ?? [];
+        if (_toDelete.Count == 0)
+        {
+            ErrorMessage = loc["Inv.SelectToDelete"];
+            return;
+        }
+        ErrorMessage = StatusMessage = null;
+        DeleteConfirmationText = null;
+        var names = string.Join("، ", _toDelete.Take(5).Select(p => p.NameAr)) + (_toDelete.Count > 5 ? " …" : "");
+        DeleteQuestion = string.Format(CultureInfo.CurrentCulture, loc["Inv.DeleteQuestion"], _toDelete.Count, names);
+        ShowDeletePanel = true;
+    }
+
+    [RelayCommand]
+    private void CancelDelete() => ShowDeletePanel = false;
+
+    [RelayCommand]
+    private Task ConfirmDeleteAsync() => RunAsync(async () =>
+    {
+        var result = await api.DeleteProductsAsync([.. _toDelete.Select(p => p.Id)], DeleteConfirmationText ?? "");
+        ShowDeletePanel = false;
+        HasProduct = false;
+        SelectedProduct = null;
+        await SearchCoreAsync();
+        StatusMessage = string.Format(CultureInfo.CurrentCulture, loc["Inv.Deleted"], result.Products, result.Batches, result.Movements);
+    }, loc);
 
     public ObservableCollection<ProductListItemDto> Products { get; } = [];
     public ObservableCollection<CategoryDto> Categories { get; } = [];
@@ -47,6 +86,7 @@ public sealed partial class ProductsViewModel(InventoryApi api, AuthSession sess
     [ObservableProperty] public partial string? MinStockText { get; set; }
     [ObservableProperty] public partial string? Notes { get; set; }
     [ObservableProperty] public partial bool IsActive { get; set; } = true;
+    [ObservableProperty] public partial bool HasExpiry { get; set; } = true;
     [ObservableProperty] public partial string? PriceChangeReason { get; set; }
     [ObservableProperty] public partial string? QuantityText { get; set; }
     [ObservableProperty] public partial string? StatusMessage { get; set; }
@@ -82,6 +122,7 @@ public sealed partial class ProductsViewModel(InventoryApi api, AuthSession sess
         Category = null;
         RetailPriceText = MinStockText = "0";
         IsActive = true;
+        HasExpiry = true;
         QuantityText = null;
         Batches.Clear();
         PriceHistory.Clear();
@@ -107,7 +148,7 @@ public sealed partial class ProductsViewModel(InventoryApi api, AuthSession sess
         return RunAsync(async () =>
         {
             var saved = await api.SaveProductAsync(_editId, new SaveProductRequest(Barcode, NameAr ?? "", NameEn, Category?.Id, Manufacturer,
-                price, minStock, Notes, IsActive, _version, PriceChangeReason));
+                price, minStock, Notes, IsActive, _version, PriceChangeReason, HasExpiry));
             await SearchCoreAsync();
             await ShowAsync(saved.Id);
             StatusMessage = string.Format(CultureInfo.CurrentCulture, loc["Inv.ProductSaved"], saved.Code);
@@ -145,6 +186,7 @@ public sealed partial class ProductsViewModel(InventoryApi api, AuthSession sess
         MinStockText = p.MinStockQty.ToString(CultureInfo.InvariantCulture);
         Notes = p.Notes;
         IsActive = p.IsActive;
+        HasExpiry = p.HasExpiry;
         PriceChangeReason = null;
         QuantityText = p.QuantityOnHand.ToString("#,##0", CultureInfo.InvariantCulture);
         HasProduct = true;
@@ -152,7 +194,7 @@ public sealed partial class ProductsViewModel(InventoryApi api, AuthSession sess
 
         Batches.Clear();
         foreach (var b in await api.GetBatchesAsync(id, includeEmpty: false))
-            Batches.Add(new BatchRow(InvTexts.Batch(b.BatchNo), InvTexts.Date(b.ExpiryDate), b.QuantityOnHand,
+            Batches.Add(new BatchRow(InvTexts.Batch(b.BatchNo), InvTexts.ExpiryText(b.ExpiryDate), b.QuantityOnHand,
                 b.UnitCostSdg is { } c ? Numbers.Money(c) : null, InvTexts.Expiry(b.ExpiryState, loc), b.ExpiryState));
         PriceHistory.Clear();
         foreach (var h in await api.GetPriceHistoryAsync(id))

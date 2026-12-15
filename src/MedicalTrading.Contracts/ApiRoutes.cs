@@ -47,6 +47,10 @@ public static class ApiRoutes
         public const string ProductBatches = Product + "/batches";
         public const string ProductMovements = Product + "/movements";
         public const string ProductPriceHistory = Product + "/price-history";
+        /// <summary>POST: delete the selected products with all their stock (administrators).</summary>
+        public const string ProductsDelete = Products + "/delete";
+        /// <summary>POST: delete all inventory data (administrators).</summary>
+        public const string Reset = Prefix + "/reset";
         public const string Receipts = Prefix + "/receipts";
         public const string Receipt = Receipts + "/{id}";
         public const string Adjustments = Prefix + "/adjustments";

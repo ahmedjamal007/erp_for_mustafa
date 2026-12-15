@@ -112,7 +112,7 @@ internal sealed class StockService(
 
         var productIds = input.Select(l => l.ProductId).Distinct().ToList();
         var products = await db.Products.AsNoTracking().Where(p => productIds.Contains(p.Id))
-            .Select(p => new { p.Id, p.NameAr, p.IsActive }).ToDictionaryAsync(p => p.Id, cancellationToken);
+            .Select(p => new { p.Id, p.NameAr, p.IsActive, p.HasExpiry }).ToDictionaryAsync(p => p.Id, cancellationToken);
 
         var lines = new List<ReceiptLine>();
         for (var i = 0; i < input.Count; i++)
@@ -123,11 +123,14 @@ internal sealed class StockService(
             if (!product.IsActive) errors.Add("Lines", $"{at}: {product.NameAr} is disabled.");
             var batchNo = Text.Clean(l.BatchNo) ?? "";
             if (batchNo.Length > StockBatch.BatchNoMaxLength) errors.Add("Lines", $"{at}: the batch number must be at most {StockBatch.BatchNoMaxLength} characters.");
-            if (l.ExpiryDate == default) errors.Add("Lines", $"{at}: enter the expiry date.");
+            // Expiry is required for products that have one and refused for products that do not (client, 2026-12-15).
+            if (product.HasExpiry && l.ExpiryDate is null) errors.Add("Lines", $"{at}: enter the expiry date of {product.NameAr}.");
+            if (!product.HasExpiry && l.ExpiryDate is not null)
+                errors.Add("Lines", $"{at}: {product.NameAr} has no expiry date (change the product if it should have one).");
             if (l.Quantity is <= 0 or > MaxQuantity) errors.Add("Lines", $"{at}: enter a quantity greater than zero.");
             if (l.UnitCostSdg < 0 || l.UnitCostSdg > Product.MaxPrice) errors.Add("Lines", $"{at}: enter a valid buying price.");
             else if (decimal.Round(l.UnitCostSdg, 4) != l.UnitCostSdg) errors.Add("Lines", $"{at}: the buying price can have at most 4 decimal places.");
-            lines.Add(new ReceiptLine(l.ProductId, batchNo, l.ExpiryDate, l.Quantity, l.UnitCostSdg));
+            lines.Add(new ReceiptLine(l.ProductId, batchNo, l.ExpiryDate ?? StockBatch.NoExpiry, l.Quantity, l.UnitCostSdg));
         }
         errors.ThrowIfAny();
         return lines;
@@ -179,7 +182,7 @@ internal sealed class StockService(
             where ids.Contains(l.StockReceiptId)
             join p in db.Products.AsNoTracking() on l.ProductId equals p.Id
             orderby l.LineNo
-            select new { l.StockReceiptId, Dto = new StockReceiptLineDto(l.LineNo, l.ProductId, p.Code, p.NameAr, l.BatchNo, l.ExpiryDate, l.Quantity, l.UnitCostSdg) })
+            select new { l.StockReceiptId, Dto = new StockReceiptLineDto(l.LineNo, l.ProductId, p.Code, p.NameAr, l.BatchNo, StockBatch.Shown(l.ExpiryDate), l.Quantity, l.UnitCostSdg) })
             .ToListAsync(cancellationToken);
 
         return [.. headers.Select(h => new StockReceiptDto(h.Id, h.Number, (StockReceiptKindDto)h.Kind, h.ReceiptDate, h.Notes, h.CreatedAtUtc,
@@ -341,7 +344,7 @@ internal sealed class StockService(
                            select new
                            {
                                l.StockAdjustmentId,
-                               Dto = new StockAdjustmentLineDto(l.LineNo, l.BatchId, l.ProductId, p.Code, p.NameAr, b.BatchNo, b.ExpiryDate,
+                               Dto = new StockAdjustmentLineDto(l.LineNo, l.BatchId, l.ProductId, p.Code, p.NameAr, b.BatchNo, StockBatch.Shown(b.ExpiryDate),
                                    l.QuantityChange, b.QuantityOnHand),
                            }).ToListAsync(cancellationToken);
         return [.. headers.Select(h => new StockAdjustmentDto(h.Id, h.Number, (AdjustmentReasonDto)h.Reason, (AdjustmentStatusDto)h.Status,
@@ -385,7 +388,7 @@ internal sealed class StockService(
         var result = rows.Select(r =>
         {
             balance += r.Quantity;
-            return new StockMovementDto(r.OccurredAtUtc, (StockMovementTypeDto)r.Type, r.BatchNo, r.ExpiryDate, r.Quantity, balance,
+            return new StockMovementDto(r.OccurredAtUtc, (StockMovementTypeDto)r.Type, r.BatchNo, StockBatch.Shown(r.ExpiryDate), r.Quantity, balance,
                 r.DocumentNumber, r.UserName, seeCosts ? r.UnitCostSdg : null);
         }).ToList();
         return new ProductMovementCardDto(product.Id, product.Code, product.NameAr, from, to, opening, balance, result);

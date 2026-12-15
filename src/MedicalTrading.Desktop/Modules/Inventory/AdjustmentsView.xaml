@@ -45,7 +45,7 @@
                         <DataGridTextColumn Header="{DynamicResource Inv.Col.Code}" Width="90" Binding="{Binding ProductCode}" />
                         <DataGridTextColumn Header="{DynamicResource Inv.Col.Name}" Width="*" Binding="{Binding ProductName}" />
                         <DataGridTextColumn Header="{DynamicResource Inv.Col.Batch}" Width="110" Binding="{Binding BatchNo}" />
-                        <DataGridTextColumn Header="{DynamicResource Inv.Col.Expiry}" Width="100" Binding="{Binding ExpiryDate, StringFormat=yyyy-MM-dd}" />
+                        <DataGridTextColumn Header="{DynamicResource Inv.Col.Expiry}" Width="100" Binding="{Binding ExpiryDate, StringFormat=yyyy-MM-dd, TargetNullValue='-'}" />
                         <DataGridTextColumn Header="{DynamicResource Inv.Col.Change}" Width="80" Binding="{Binding QuantityChange, StringFormat=+#\,##0;-#\,##0}" />
                         <DataGridTextColumn Header="{DynamicResource Inv.Col.CurrentQty}" Width="90" Binding="{Binding CurrentQuantity, StringFormat=#\,##0}" />
                     </DataGrid.Columns>
@@ -100,7 +100,7 @@
                             <ComboBox.ItemTemplate>
                                 <DataTemplate>
                                     <TextBlock>
-                                        <Run Text="{Binding ExpiryDate, Mode=OneWay, StringFormat=yyyy-MM-dd}" />
+                                        <Run Text="{Binding ExpiryDate, Mode=OneWay, StringFormat=yyyy-MM-dd, TargetNullValue='-'}" />
                                         <Run Text="{Binding BatchNo, Mode=OneWay}" Foreground="{StaticResource Brush.Muted}" />
                                         <Run Text="{Binding QuantityOnHand, Mode=OneWay, StringFormat=' ({0:#,##0})'}" />
                                     </TextBlock>

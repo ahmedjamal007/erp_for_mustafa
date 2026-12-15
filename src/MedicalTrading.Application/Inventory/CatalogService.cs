@@ -117,14 +117,16 @@ internal sealed class CatalogService(
                 CategoryName = p.Category == null ? null : p.Category.NameAr,
                 p.RetailPriceSdg, p.MinStockQty, p.IsActive,
                 Quantity = p.Batches.Sum(b => (int?)b.QuantityOnHand) ?? 0,
-                NearestExpiry = p.Batches.Where(b => b.QuantityOnHand > 0).Min(b => (DateOnly?)b.ExpiryDate),
+                p.HasExpiry,
+                NearestExpiry = p.Batches.Where(b => b.QuantityOnHand > 0 && b.ExpiryDate != StockBatch.NoExpiry).Min(b => (DateOnly?)b.ExpiryDate),
             })
             .ToListAsync(cancellationToken);
 
         return new PagedResult<ProductListItemDto>(
             [.. rows.Select(r => new ProductListItemDto(r.Id, r.Code, r.Barcode, r.NameAr, r.NameEn, r.CategoryId, r.CategoryName,
                 r.RetailPriceSdg, r.Quantity, r.MinStockQty, r.IsActive, r.NearestExpiry,
-                r.NearestExpiry is not { } e ? ExpiryStateDto.Ok : e < date ? ExpiryStateDto.Expired : e <= soonLimit ? ExpiryStateDto.ExpiringSoon : ExpiryStateDto.Ok))],
+                r.NearestExpiry is not { } e ? ExpiryStateDto.Ok : e < date ? ExpiryStateDto.Expired : e <= soonLimit ? ExpiryStateDto.ExpiringSoon : ExpiryStateDto.Ok,
+                r.HasExpiry))],
             query.Page, query.Take, total);
     }
 
@@ -151,6 +153,7 @@ internal sealed class CatalogService(
             MinStockQty = request.MinStockQty,
             Notes = input.Notes,
             IsActive = request.IsActive,
+            HasExpiry = request.HasExpiry,
         };
         db.Products.Add(product);
         await db.SaveChangesAsync(cancellationToken);
@@ -187,6 +190,7 @@ internal sealed class CatalogService(
         product.MinStockQty = request.MinStockQty;
         product.Notes = input.Notes;
         product.IsActive = request.IsActive;
+        product.HasExpiry = request.HasExpiry;
         await db.SaveChangesAsync(cancellationToken);
         return await ToDtoAsync(product, cancellationToken);
     }
@@ -211,7 +215,7 @@ internal sealed class CatalogService(
             .Where(b => b.ProductId == productId && (includeEmpty || b.QuantityOnHand > 0))
             .OrderBy(b => b.ExpiryDate).ThenBy(b => b.BatchNo)
             .ToListAsync(cancellationToken);
-        return [.. batches.Select(b => new BatchDto(b.Id, b.ProductId, b.BatchNo, b.ExpiryDate, b.QuantityOnHand,
+        return [.. batches.Select(b => new BatchDto(b.Id, b.ProductId, b.BatchNo, StockBatch.Shown(b.ExpiryDate), b.QuantityOnHand,
             seeCosts ? b.UnitCostSdg : null, (ExpiryStateDto)b.StateOn(date, warningDays)))];
     }
 
@@ -255,7 +259,7 @@ internal sealed class CatalogService(
     {
         var quantity = await db.StockBatches.Where(b => b.ProductId == p.Id).SumAsync(b => (int?)b.QuantityOnHand, cancellationToken) ?? 0;
         return new ProductDto(p.Id, p.Code, p.Barcode, p.NameAr, p.NameEn, p.CategoryId, p.Manufacturer, p.RetailPriceSdg,
-            p.MinStockQty, p.Notes, p.IsActive, quantity, p.Version);
+            p.MinStockQty, p.Notes, p.IsActive, quantity, p.Version, p.HasExpiry);
     }
 
     private static void CheckVersion(AuditableEntity entity, int version, string what)

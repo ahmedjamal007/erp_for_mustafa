@@ -29,11 +29,13 @@ public static class DependencyInjection
         services.AddScoped<IStockService>(sp => sp.GetRequiredService<StockService>());
         services.AddScoped<IInventoryReportService, InventoryReportService>();
         services.AddScoped<IOpeningStockImportService, OpeningStockImportService>();
+        services.AddScoped<IInventoryPurgeService, InventoryPurgeService>();
 
         // Backup (plan 01): one coordinator and one maintenance state for the whole API process.
         services.AddSingleton<MaintenanceState>();
         services.AddSingleton<IMaintenanceState>(sp => sp.GetRequiredService<MaintenanceState>());
         services.AddSingleton<BackupCoordinator>();
+        services.AddSingleton<IRecentBackupCheck>(sp => sp.GetRequiredService<BackupCoordinator>());
         return services;
     }
 }

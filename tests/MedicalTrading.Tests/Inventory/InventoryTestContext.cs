@@ -1,4 +1,5 @@
 using MedicalTrading.Application.Abstractions;
+using MedicalTrading.Application.Backup;
 using MedicalTrading.Application.Inventory;
 using MedicalTrading.Contracts.Inventory;
 using MedicalTrading.Contracts.Security;
@@ -26,6 +27,8 @@ internal sealed class InventoryTestContext : IDisposable
     public StockService Stock { get; private set; } = null!;
     public InventoryReportService Reports { get; private set; } = null!;
     public OpeningStockImportService Import { get; private set; } = null!;
+    public InventoryPurgeService Purge { get; private set; } = null!;
+    public FakeBackupCheck Backup { get; } = new();
 
     public DateOnly Today => DateOnly.FromDateTime(Clock.UtcNow);
 
@@ -42,6 +45,7 @@ internal sealed class InventoryTestContext : IDisposable
         Stock = new StockService(Db, locks, new StockLedger(Db, user, Clock), sequences, Permissions, user, clock);
         Reports = new InventoryReportService(Db, Permissions, clock);
         Import = new OpeningStockImportService(Db, locks, sequences, Stock, Permissions, clock);
+        Purge = new InventoryPurgeService(Db, locks, Permissions, user, Backup, Clock);
     }
 
     public void Dispose() => Db.Dispose();
@@ -53,6 +57,12 @@ internal sealed class InventoryTestContext : IDisposable
     public async Task<StockReceiptDto> ReceiveAsync(long productId, int quantity, decimal cost, DateOnly expiry, string? batch = null) =>
         await Stock.CreateReceiptAsync(new CreateStockReceiptRequest(Today, null,
             [new StockReceiptLineInput(productId, batch, expiry, quantity, cost)], Guid.NewGuid()), TestContext.Current.CancellationToken);
+}
+
+internal sealed class FakeBackupCheck : IRecentBackupCheck
+{
+    public bool HasRecent { get; set; } = true;
+    public bool HasRecentSuccessfulBackup(TimeSpan within) => HasRecent;
 }
 
 internal sealed class FakePermissions : IPermissionChecker

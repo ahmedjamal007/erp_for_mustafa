@@ -11,13 +11,25 @@ public class StockBatch : AuditableEntity
 {
     public const int BatchNoMaxLength = 50;
 
+    /// <summary>
+    /// Stored for products without an expiry date. A real value (not NULL) keeps the unique key product + batch + expiry
+    /// working in MySQL; it sorts after every real date and is never "expired" or "expiring soon".
+    /// </summary>
+    public static readonly DateOnly NoExpiry = DateOnly.MaxValue;
+
     public long ProductId { get; set; }
     public Product? Product { get; set; }
 
     /// <summary>Empty when the item has no batch number (kept non-null so the unique key works in MySQL).</summary>
     public string BatchNo { get; set; } = "";
 
+    /// <summary><see cref="NoExpiry"/> for products without an expiry date.</summary>
     public DateOnly ExpiryDate { get; set; }
+
+    public bool HasExpiry => ExpiryDate != NoExpiry;
+
+    /// <summary>The expiry date for display and DTOs: null when the product has none.</summary>
+    public static DateOnly? Shown(DateOnly stored) => stored == NoExpiry ? null : stored;
 
     /// <summary>Buying price per piece in SDG (weighted average of what was received into this batch).</summary>
     public decimal UnitCostSdg { get; set; }
@@ -32,7 +44,8 @@ public class StockBatch : AuditableEntity
     public DateTime FirstReceivedAtUtc { get; set; }
 
     public ExpiryState StateOn(DateOnly today, int warningDays) =>
-        ExpiryDate < today ? ExpiryState.Expired
+        !HasExpiry ? ExpiryState.Ok
+        : ExpiryDate < today ? ExpiryState.Expired
         : ExpiryDate <= today.AddDays(warningDays) ? ExpiryState.ExpiringSoon
         : ExpiryState.Ok;
 }

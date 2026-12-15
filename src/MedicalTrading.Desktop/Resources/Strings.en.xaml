@@ -3,7 +3,8 @@
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
     <!-- UI text (en). Every key must exist in BOTH Strings.en.xaml and Strings.ar.xaml. -->
     <FlowDirection x:Key="App.FlowDirection">LeftToRight</FlowDirection>
-    <sys:String x:Key="App.Title">Medical Trading Management System</sys:String>
+    <sys:String x:Key="App.Title">TAWKEELI</sys:String>
+    <sys:String x:Key="App.TitleOther">توكيلي</sys:String>
     <sys:String x:Key="Common.Error">Error</sys:String>
     <sys:String x:Key="Common.Save">Save</sys:String>
     <sys:String x:Key="Common.Cancel">Cancel</sys:String>
@@ -323,4 +324,17 @@
     <sys:String x:Key="Inv.Col.MinStock">Minimum</sys:String>
     <sys:String x:Key="Inv.Col.Row">Row</sys:String>
     <sys:String x:Key="Inv.Col.Problem">Problem</sys:String>
+    <sys:String x:Key="Inv.HasExpiry">Has an expiry date (asked on every receipt)</sys:String>
+    <sys:String x:Key="Inv.DeleteSelected">Delete selected</sys:String>
+    <sys:String x:Key="Inv.DeleteSelectedHint">Administrators: delete the selected products with all their stock and history (select several with Ctrl or Shift)</sys:String>
+    <sys:String x:Key="Inv.SelectToDelete">Select the products to delete first.</sys:String>
+    <sys:String x:Key="Inv.DeleteQuestion">Delete {0} product(s): {1}?</sys:String>
+    <sys:String x:Key="Inv.DeleteWarning">Their batches, stock, receipt and adjustment lines, movements and price history are deleted permanently. This needs a backup from the last 15 minutes (Settings → Backup → Backup Now).</sys:String>
+    <sys:String x:Key="Inv.Delete">Delete</sys:String>
+    <sys:String x:Key="Inv.Deleted">Deleted: {0} products, {1} batches, {2} movements.</sys:String>
+    <sys:String x:Key="Inv.ResetTitle">Delete all inventory data</sys:String>
+    <sys:String x:Key="Inv.ResetWarning">For clearing test data before going live. Deletes every product, category, batch, stock receipt, adjustment and movement; numbering starts again at P000001. Needs a backup from the last 15 minutes.</sys:String>
+    <sys:String x:Key="Inv.ResetButton">Delete all</sys:String>
+    <sys:String x:Key="Inv.ResetQuestion">Delete ALL inventory data now? This cannot be undone except by restoring a backup.</sys:String>
+    <sys:String x:Key="Inv.ResetDone">Deleted: {0} products, {1} batches, {2} receipts, {3} adjustments, {4} categories.</sys:String>
 </ResourceDictionary>

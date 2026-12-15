@@ -46,6 +46,12 @@ public class Product : AuditableEntity
     public string? Notes { get; set; }
     public bool IsActive { get; set; } = true;
 
+    /// <summary>
+    /// Whether stock of this product carries an expiry date (client, 2026-12-15). When true an expiry date is required on
+    /// every receipt; when false it is never asked and its batches have <see cref="StockBatch.NoExpiry"/>.
+    /// </summary>
+    public bool HasExpiry { get; set; } = true;
+
     public ICollection<StockBatch> Batches { get; set; } = [];
 
     public static string FormatCode(long number) => "P" + number.ToString("D6", System.Globalization.CultureInfo.InvariantCulture);

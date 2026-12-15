@@ -1,4 +1,7 @@
-# Medical Trading Management System
+# TAWKEELI (توكيلي): Medical Trading Management System
+
+Brand assets: [docs/brand/app_logo.png](docs/brand/app_logo.png) (logo sheet); the app's icon and logo images are cut from it into
+`src/MedicalTrading.Desktop/Assets`.
 
 Desktop management system for a medical supplies & equipment trading company:
 inventory, suppliers & purchases, point of sale, customers & debts, cash/cheques/banks,

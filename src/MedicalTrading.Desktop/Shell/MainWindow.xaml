@@ -8,6 +8,7 @@
         xmlns:inv="clr-namespace:MedicalTrading.Desktop.Modules.Inventory"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=shell:MainViewModel}"
+        Icon="/Assets/app.ico"
         Title="{DynamicResource App.Title}"
         FlowDirection="{DynamicResource App.FlowDirection}"
         Width="1280" Height="800" MinWidth="1000" MinHeight="600"
@@ -54,9 +55,15 @@
         <!-- Top bar -->
         <Border Grid.ColumnSpan="2" Background="{StaticResource Brush.Brand}">
             <DockPanel Margin="16,0">
-                <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
-                    <TextBlock Text="{DynamicResource App.Title}" Foreground="{StaticResource Brush.BrandForeground}" FontSize="16" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding CompanyName}" Foreground="#CFE3F5" FontSize="12" />
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Image Source="/Assets/app-icon.png" Width="38" Height="38" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.BrandForeground}">
+                            <Run Text="{DynamicResource App.Title}" />
+                            <Run Text="{DynamicResource App.TitleOther}" Foreground="{StaticResource Brush.BrandTeal}" FontSize="12" FontWeight="Normal" />
+                        </TextBlock>
+                        <TextBlock Text="{Binding CompanyName}" Foreground="#CFE3F5" FontSize="12" />
+                    </StackPanel>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
                     <TextBlock Text="&#xE77B;" Style="{StaticResource Text.Icon}" Foreground="White" Margin="0,0,8,0" />

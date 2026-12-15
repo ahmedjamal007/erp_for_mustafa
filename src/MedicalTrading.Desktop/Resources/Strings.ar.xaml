@@ -3,7 +3,8 @@
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
     <!-- UI text (ar). Every key must exist in BOTH Strings.en.xaml and Strings.ar.xaml. -->
     <FlowDirection x:Key="App.FlowDirection">RightToLeft</FlowDirection>
-    <sys:String x:Key="App.Title">نظام إدارة تجارة المستلزمات الطبية</sys:String>
+    <sys:String x:Key="App.Title">توكيلي</sys:String>
+    <sys:String x:Key="App.TitleOther">TAWKEELI</sys:String>
     <sys:String x:Key="Common.Error">خطأ</sys:String>
     <sys:String x:Key="Common.Save">حفظ</sys:String>
     <sys:String x:Key="Common.Cancel">إلغاء</sys:String>
@@ -323,4 +324,17 @@
     <sys:String x:Key="Inv.Col.MinStock">الحد الأدنى</sys:String>
     <sys:String x:Key="Inv.Col.Row">السطر</sys:String>
     <sys:String x:Key="Inv.Col.Problem">المشكلة</sys:String>
+    <sys:String x:Key="Inv.HasExpiry">له تاريخ انتهاء (يُطلب عند كل استلام)</sys:String>
+    <sys:String x:Key="Inv.DeleteSelected">حذف المحدد</sys:String>
+    <sys:String x:Key="Inv.DeleteSelectedHint">للمدير: حذف الأصناف المحددة مع كل مخزونها وسجلها (حدد عدة أصناف بـ Ctrl أو Shift)</sys:String>
+    <sys:String x:Key="Inv.SelectToDelete">حدد الأصناف المراد حذفها أولاً.</sys:String>
+    <sys:String x:Key="Inv.DeleteQuestion">حذف {0} صنف: {1}؟</sys:String>
+    <sys:String x:Key="Inv.DeleteWarning">سيتم حذف تشغيلاتها ومخزونها وأسطر الاستلام والتسويات والحركات وسجل الأسعار نهائياً. يتطلب ذلك نسخة احتياطية خلال آخر 15 دقيقة (الإعدادات ← النسخ الاحتياطي ← نسخ احتياطي الآن).</sys:String>
+    <sys:String x:Key="Inv.Delete">حذف</sys:String>
+    <sys:String x:Key="Inv.Deleted">تم الحذف: {0} صنف، {1} تشغيلة، {2} حركة.</sys:String>
+    <sys:String x:Key="Inv.ResetTitle">حذف جميع بيانات المخزون</sys:String>
+    <sys:String x:Key="Inv.ResetWarning">لمسح بيانات التجربة قبل بدء التشغيل الفعلي. يحذف جميع الأصناف والفئات والتشغيلات واستلامات المخزون والتسويات والحركات؛ ويبدأ الترقيم من P000001 من جديد. يتطلب نسخة احتياطية خلال آخر 15 دقيقة.</sys:String>
+    <sys:String x:Key="Inv.ResetButton">حذف الكل</sys:String>
+    <sys:String x:Key="Inv.ResetQuestion">هل تريد حذف جميع بيانات المخزون الآن؟ لا يمكن التراجع إلا باستعادة نسخة احتياطية.</sys:String>
+    <sys:String x:Key="Inv.ResetDone">تم الحذف: {0} صنف، {1} تشغيلة، {2} استلام، {3} تسوية، {4} فئة.</sys:String>
 </ResourceDictionary>

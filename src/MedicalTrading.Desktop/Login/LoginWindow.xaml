@@ -6,12 +6,14 @@
         xmlns:login="clr-namespace:MedicalTrading.Desktop.Login"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=login:LoginViewModel}"
+        Icon="/Assets/app.ico"
         Title="{DynamicResource App.Title}"
         FlowDirection="{DynamicResource App.FlowDirection}"
         Width="440" SizeToContent="Height"
         ResizeMode="NoResize" WindowStartupLocation="CenterScreen">
     <StackPanel Margin="36,28">
-        <TextBlock Text="{DynamicResource App.Title}" Style="{StaticResource Text.PageTitle}" />
+        <Image Source="/Assets/logo-full.png" Height="96" HorizontalAlignment="Center" Margin="0,0,0,12" RenderOptions.BitmapScalingMode="HighQuality"
+               FlowDirection="LeftToRight" />
         <TextBlock Text="{Binding CompanyName}" Style="{StaticResource Text.Muted}" Margin="0,-6,0,8" />
 
         <TextBlock Text="{DynamicResource Login.UserName}" Style="{StaticResource Text.FieldLabel}" />
