@@ -1010,6 +1010,108 @@ namespace MedicalTrading.Infrastructure.Persistence.Migrations
                     b.ToTable("stock_receipt_lines");
                 });
 
+            modelBuilder.Entity("MedicalTrading.Domain.Notifications.Notification", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("ClosedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("closed_at_utc");
+
+                    b.Property<long?>("ClosedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("closed_by_user_id");
+
+                    b.Property<string>("ClosedNote")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("closed_note");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("DedupKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("dedup_key");
+
+                    b.Property<long?>("EntityId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("entity_id");
+
+                    b.Property<string>("EntityType")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("entity_type");
+
+                    b.Property<string>("RequiredPermission")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("required_permission");
+
+                    b.Property<int>("Severity")
+                        .HasColumnType("int")
+                        .HasColumnName("severity");
+
+                    b.Property<long?>("TargetUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("target_user_id");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int")
+                        .HasColumnName("type");
+
+                    b.Property<string>("ValuesJson")
+                        .HasMaxLength(4000)
+                        .HasColumnType("varchar(4000)")
+                        .HasColumnName("values_json");
+
+                    b.HasKey("Id")
+                        .HasName("pk_notifications");
+
+                    b.HasIndex("DedupKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_notifications_dedup_key");
+
+                    b.HasIndex("RequiredPermission")
+                        .HasDatabaseName("ix_notifications_required_permission");
+
+                    b.HasIndex("TargetUserId")
+                        .HasDatabaseName("ix_notifications_target_user_id");
+
+                    b.HasIndex("EntityType", "EntityId")
+                        .HasDatabaseName("ix_notifications_entity_type_entity_id");
+
+                    b.HasIndex("Type", "ClosedAtUtc")
+                        .HasDatabaseName("ix_notifications_type_closed_at_utc");
+
+                    b.ToTable("notifications");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Notifications.NotificationRead", b =>
+                {
+                    b.Property<long>("NotificationId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("notification_id");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTime>("ReadAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("read_at_utc");
+
+                    b.HasKey("NotificationId", "UserId")
+                        .HasName("pk_notification_reads");
+
+                    b.ToTable("notification_reads");
+                });
+
             modelBuilder.Entity("MedicalTrading.Domain.Settings.CompanyLocation", b =>
                 {
                     b.Property<long>("Id")
@@ -1411,6 +1513,16 @@ namespace MedicalTrading.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_stock_receipt_lines_stock_receipts_stock_receipt_id");
 
                     b.Navigation("Batch");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Notifications.NotificationRead", b =>
+                {
+                    b.HasOne("MedicalTrading.Domain.Notifications.Notification", null)
+                        .WithMany()
+                        .HasForeignKey("NotificationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_notification_reads_notifications_notification_id");
                 });
 
             modelBuilder.Entity("MedicalTrading.Domain.Settings.CompanyLocation", b =>

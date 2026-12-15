@@ -1,0 +1,23 @@
+<Window x:Class="MedicalTrading.Desktop.Shell.ToastWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
+        Topmost="True" ShowInTaskbar="False" ShowActivated="False" SizeToContent="Height" Width="380"
+        FlowDirection="{DynamicResource App.FlowDirection}" Cursor="Hand">
+    <!-- Plan 07 §6, N5: the app's own pop-up (no Windows registration needed). Click opens the item; it closes by itself. -->
+    <Border Background="White" BorderBrush="{StaticResource Brush.Brand}" BorderThickness="1" CornerRadius="8" Margin="8" Padding="14,12">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="14" ShadowDepth="2" Opacity="0.3" />
+        </Border.Effect>
+        <DockPanel>
+            <Image DockPanel.Dock="Left" Source="/Assets/app-icon.png" Width="36" Height="36" VerticalAlignment="Top" Margin="0,0,12,0" />
+            <Button DockPanel.Dock="Right" Click="OnClose" VerticalAlignment="Top" Padding="4,0" Background="Transparent" BorderThickness="0">
+                <TextBlock Text="&#xE711;" Style="{StaticResource Text.Icon}" FontSize="11" />
+            </Button>
+            <StackPanel>
+                <TextBlock x:Name="TitleText" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock x:Name="BodyText" TextWrapping="Wrap" Foreground="{StaticResource Brush.Muted}" Margin="0,4,0,0" MaxHeight="60" />
+            </StackPanel>
+        </DockPanel>
+    </Border>
+</Window>

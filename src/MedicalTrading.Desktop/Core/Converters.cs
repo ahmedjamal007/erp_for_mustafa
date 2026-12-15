@@ -18,7 +18,7 @@ public sealed class NotEmptyToVisibilityConverter : IValueConverter
 public sealed class NotZeroToVisibilityConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is int n && n != 0 ? Visibility.Visible : Visibility.Collapsed;
+        (value is int n && n != 0) != (parameter as string == "Invert") ? Visibility.Visible : Visibility.Collapsed;
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();

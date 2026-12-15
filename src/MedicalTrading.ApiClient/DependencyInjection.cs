@@ -29,22 +29,30 @@ public static class DependencyInjection
         services.AddTransient<ExchangeRatesApi>();
         services.AddTransient<BackupApi>();
         services.AddTransient<InventoryApi>();
+        services.AddTransient<NotificationsApi>();
+        services.AddTransient<NotificationsHubClient>();
         return services;
     }
 
     private static SocketsHttpHandler CreatePrimaryHandler(ApiClientOptions options)
     {
         var handler = new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) };
-        // Read the pinned thumbprint at validation time so a change in the settings screen applies immediately.
-        handler.SslOptions.RemoteCertificateValidationCallback = (_, certificate, _, errors) =>
-        {
-            if (errors == System.Net.Security.SslPolicyErrors.None)
-                return true;
-            var pinned = options.CertificateThumbprint?.Replace(" ", "", StringComparison.Ordinal).Replace(":", "", StringComparison.Ordinal);
-            return !string.IsNullOrWhiteSpace(pinned) && certificate is not null
-                && (string.Equals(certificate.GetCertHashString(HashAlgorithmName.SHA256), pinned, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(certificate.GetCertHashString(), pinned, StringComparison.OrdinalIgnoreCase));
-        };
+        handler.SslOptions.RemoteCertificateValidationCallback = (_, certificate, _, errors) => IsTrusted(options, certificate, errors);
         return handler;
+    }
+
+    /// <summary>
+    /// Accepts a valid certificate, or the self-signed one whose thumbprint is pinned in the settings. The thumbprint is read at
+    /// validation time so a change in the settings screen applies immediately. Used by HTTP calls and the notifications socket.
+    /// </summary>
+    internal static bool IsTrusted(ApiClientOptions options, System.Security.Cryptography.X509Certificates.X509Certificate? certificate,
+        System.Net.Security.SslPolicyErrors errors)
+    {
+        if (errors == System.Net.Security.SslPolicyErrors.None)
+            return true;
+        var pinned = options.CertificateThumbprint?.Replace(" ", "", StringComparison.Ordinal).Replace(":", "", StringComparison.Ordinal);
+        return !string.IsNullOrWhiteSpace(pinned) && certificate is not null
+            && (string.Equals(certificate.GetCertHashString(HashAlgorithmName.SHA256), pinned, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(certificate.GetCertHashString(), pinned, StringComparison.OrdinalIgnoreCase));
     }
 }

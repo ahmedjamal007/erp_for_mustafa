@@ -27,13 +27,33 @@ public sealed partial class InventoryPageViewModel : ObservableObject
         ReceiptsViewModel receipts, AdjustmentsViewModel adjustments, MovementCardViewModel movements,
         InventoryReportsViewModel reports, OpeningImportViewModel import)
     {
+        _adjustments = adjustments;
+        _reports = reports;
         List<IInventoryTab> tabs = [products, categories, receipts, adjustments, movements, reports];
         if (session.Has(Permissions.Inventory.ReceiptsCreate)) tabs.Add(import);
         Tabs = tabs;
         SelectedTab = tabs[0];
     }
 
+    private readonly AdjustmentsViewModel _adjustments;
+    private readonly InventoryReportsViewModel _reports;
+
     public IReadOnlyList<IInventoryTab> Tabs { get; }
+
+    /// <summary>Opens an adjustment (from a notification).</summary>
+    public async Task ShowAdjustmentAsync(long id)
+    {
+        _loaded.Add(_adjustments); // FocusAsync loads it
+        SelectedTab = _adjustments;
+        await _adjustments.FocusAsync(id);
+    }
+
+    /// <summary>Opens a report (from a notification).</summary>
+    public void ShowReport(InventoryReportKind kind)
+    {
+        SelectedTab = _reports;
+        _reports.Kind = _reports.Kinds.First(k => k.Value == kind);
+    }
 
     [ObservableProperty]
     public partial IInventoryTab? SelectedTab { get; set; }

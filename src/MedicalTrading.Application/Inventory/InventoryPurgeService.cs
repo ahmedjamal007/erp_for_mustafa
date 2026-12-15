@@ -29,7 +29,8 @@ internal sealed class InventoryPurgeService(
     IPermissionChecker permissions,
     ICurrentUser user,
     IRecentBackupCheck backups,
-    TimeProvider clock) : IInventoryPurgeService
+    TimeProvider clock,
+    Notifications.INotificationSink? notifications = null) : IInventoryPurgeService
 {
     public static readonly TimeSpan BackupWindow = TimeSpan.FromMinutes(15);
 
@@ -117,7 +118,15 @@ internal sealed class InventoryPurgeService(
         {
             var lines = adjustment.Lines.Where(l => ids.Contains(l.ProductId)).ToList();
             db.StockAdjustmentLines.RemoveRange(lines);
-            if (lines.Count == adjustment.Lines.Count) { db.StockAdjustments.Remove(adjustment); adjustmentsDeleted++; }
+            if (lines.Count == adjustment.Lines.Count)
+            {
+                db.StockAdjustments.Remove(adjustment);
+                adjustmentsDeleted++;
+                // Nothing is left to approve.
+                if (notifications is not null)
+                    await notifications.CloseForEntityAsync(Domain.Notifications.NotificationType.AdjustmentPendingApproval,
+                        nameof(StockAdjustment), adjustment.Id, "Deleted", cancellationToken);
+            }
         }
         db.ProductPriceChanges.RemoveRange(prices);
         db.StockBatches.RemoveRange(batches);

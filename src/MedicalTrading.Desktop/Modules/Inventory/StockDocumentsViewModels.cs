@@ -201,6 +201,17 @@ public sealed partial class AdjustmentsViewModel : ViewModelBase, IInventoryTab
 
     public Task LoadAsync() => RunAsync(LoadListAsync, _loc);
 
+    /// <summary>Shows one adjustment whatever its status (opened from a notification).</summary>
+    public async Task FocusAsync(long id)
+    {
+        IsEditing = false;
+        _focusId = id; // selected when the list has loaded
+        if (StatusFilter.Value is not null) StatusFilter = StatusFilters[^1]; // "All": reloads the list
+        else await RunAsync(LoadListAsync, _loc);
+    }
+
+    private long? _focusId;
+
     [RelayCommand]
     private Task RefreshAsync() => RunAsync(LoadListAsync, _loc);
 
@@ -304,6 +315,11 @@ public sealed partial class AdjustmentsViewModel : ViewModelBase, IInventoryTab
         var page = await _api.GetAdjustmentsAsync(StatusFilter.Value);
         Adjustments.Clear();
         foreach (var a in page.Items) Adjustments.Add(a);
+        if (_focusId is { } focus)
+        {
+            Selected = Adjustments.FirstOrDefault(a => a.Id == focus);
+            _focusId = null;
+        }
         OnPropertyChanged(nameof(CanDecideSelected));
     }
 }

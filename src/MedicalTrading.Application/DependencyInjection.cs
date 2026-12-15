@@ -2,6 +2,7 @@ using MedicalTrading.Application.Abstractions;
 using MedicalTrading.Application.Backup;
 using MedicalTrading.Application.Identity;
 using MedicalTrading.Application.Inventory;
+using MedicalTrading.Application.Notifications;
 using MedicalTrading.Application.Settings;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -19,6 +20,12 @@ public static class DependencyInjection
         services.AddScoped<IExchangeRateService, ExchangeRateService>();
 
         services.AddScoped<IPermissionChecker, PermissionChecker>();
+
+        // Notifications (plan 07): other modules raise them through INotificationSink inside their own transaction.
+        services.AddScoped<NotificationService>();
+        services.AddScoped<INotificationSink>(sp => sp.GetRequiredService<NotificationService>());
+        services.AddScoped<INotificationService>(sp => sp.GetRequiredService<NotificationService>());
+        services.AddScoped<IDailyAlerts, DailyAlerts>();
 
         // Inventory (plan 06). StockLedger is the one place where stock quantities change; POS and purchases will use it too.
         services.AddScoped<InventoryClock>();

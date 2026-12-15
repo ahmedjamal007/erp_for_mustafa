@@ -24,6 +24,15 @@ public interface IDbLocks
     Task LockSequenceAsync(string name, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Tells connected clients that notifications changed, so they check at once instead of at their next 30-second check.
+/// Called after the change is committed; carries no content (each client then reads what it may see).
+/// </summary>
+public interface INotificationSignal
+{
+    void Changed();
+}
+
 /// <summary>Permission checks inside application services (e.g. whether to include buying prices in a result).</summary>
 public interface IPermissionChecker
 {

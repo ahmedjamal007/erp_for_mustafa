@@ -27,6 +27,15 @@ public sealed class ApiConnection(HttpClient http, ApiEndpoint endpoint)
             Content = JsonContent.Create(body, options: JsonOptions),
         }, ct);
 
+    /// <summary>A POST whose answer has no body (204 No Content).</summary>
+    public async Task PostAsync<TRequest>(string route, TRequest body, CancellationToken ct = default)
+    {
+        using var response = await SendRawAsync(new HttpRequestMessage(HttpMethod.Post, endpoint.Resolve(route))
+        {
+            Content = JsonContent.Create(body, options: JsonOptions),
+        }, ct);
+    }
+
     public Task<TResponse> PutAsync<TRequest, TResponse>(string route, TRequest body, CancellationToken ct = default) =>
         SendAsync<TResponse>(new HttpRequestMessage(HttpMethod.Put, endpoint.Resolve(route))
         {

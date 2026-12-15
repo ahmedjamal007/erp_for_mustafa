@@ -4,6 +4,7 @@ using MedicalTrading.Domain.Auditing;
 using MedicalTrading.Domain.Common;
 using MedicalTrading.Domain.Identity;
 using MedicalTrading.Domain.Inventory;
+using MedicalTrading.Domain.Notifications;
 using MedicalTrading.Domain.Settings;
 using MedicalTrading.Infrastructure.Persistence.Auditing;
 using MedicalTrading.Infrastructure.Persistence.Conventions;
@@ -14,8 +15,21 @@ namespace MedicalTrading.Infrastructure.Persistence;
 public sealed class AppDbContext(
     DbContextOptions<AppDbContext> options,
     ICurrentUser currentUser,
-    TimeProvider clock) : DbContext(options), IApplicationDbContext
+    TimeProvider clock,
+    INotificationSignal? notificationSignal = null) : DbContext(options), IApplicationDbContext
 {
+    private bool _signalPending;
+
+    /// <summary>Called when the data is committed (see NotificationSignalInterceptor).</summary>
+    internal void PublishPendingSignal()
+    {
+        if (!_signalPending) return;
+        _signalPending = false;
+        notificationSignal?.Changed();
+    }
+
+    internal void DiscardPendingSignal() => _signalPending = false;
+
     public DbSet<User> Users => Set<User>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<UserRole> UserRoles => Set<UserRole>();
@@ -37,6 +51,8 @@ public sealed class AppDbContext(
     public DbSet<StockAdjustment> StockAdjustments => Set<StockAdjustment>();
     public DbSet<StockAdjustmentLine> StockAdjustmentLines => Set<StockAdjustmentLine>();
     public DbSet<InventorySettings> InventorySettings => Set<InventorySettings>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<NotificationRead> NotificationReads => Set<NotificationRead>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -78,6 +94,22 @@ public sealed class AppDbContext(
     /// either both are saved or neither is.
     /// </summary>
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        if (notificationSignal is not null
+            && ChangeTracker.Entries<Notification>().Any(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
+            _signalPending = true;
+        try
+        {
+            return await SaveWithAuditAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+        finally
+        {
+            // Saved without an outer transaction: it is committed now. Otherwise the commit interceptor sends it.
+            if (Database.CurrentTransaction is null) PublishPendingSignal();
+        }
+    }
+
+    private async Task<int> SaveWithAuditAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken)
     {
         var pending = AuditTrail.Prepare(ChangeTracker, currentUser, clock.GetUtcNow().UtcDateTime);
         if (pending.Count == 0)

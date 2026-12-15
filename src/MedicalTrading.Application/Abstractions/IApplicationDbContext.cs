@@ -2,6 +2,7 @@ using MedicalTrading.Domain.Auditing;
 using MedicalTrading.Domain.Common;
 using MedicalTrading.Domain.Identity;
 using MedicalTrading.Domain.Inventory;
+using MedicalTrading.Domain.Notifications;
 using MedicalTrading.Domain.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -42,6 +43,10 @@ public interface IApplicationDbContext
     DbSet<StockAdjustment> StockAdjustments { get; }
     DbSet<StockAdjustmentLine> StockAdjustmentLines { get; }
     DbSet<InventorySettings> InventorySettings { get; }
+
+    // Notifications
+    DbSet<Notification> Notifications { get; }
+    DbSet<NotificationRead> NotificationReads { get; }
 
     /// <summary>For explicit transactions (BeginTransactionAsync) in multi-step operations.</summary>
     DatabaseFacade Database { get; }

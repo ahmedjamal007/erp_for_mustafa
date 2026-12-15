@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Serialization;
 using MedicalTrading.Api;
 using MedicalTrading.Api.Backup;
+using MedicalTrading.Api.Notifications;
 using MedicalTrading.Api.Errors;
 using MedicalTrading.Api.Security;
 using MedicalTrading.Application;
@@ -53,6 +54,9 @@ try
     builder.Services.AddProblemDetails();
     builder.Services.AddExceptionHandler<AppExceptionHandler>();
     builder.Services.AddHostedService<BackupScheduler>();
+    builder.Services.AddHostedService<NotificationScheduler>();
+    builder.Services.AddSignalR();
+    builder.Services.AddSingleton<MedicalTrading.Application.Abstractions.INotificationSignal, NotificationHubSignal>();
     builder.Services.AddOpenApi();
     builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
 
@@ -73,6 +77,7 @@ try
     }
 
     app.MapControllers();
+    app.MapHub<NotificationHub>("/" + ApiRoutes.Notifications.Hub);
     app.MapHealthChecks("/" + ApiRoutes.Health).AllowAnonymous();
 
     await InitializeDatabaseAsync(app);

@@ -26,9 +26,12 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     private readonly LocalizationService _loc;
     private readonly CancellationTokenSource _monitor = new();
     private readonly NavigationItem? _settingsItem;
+    private readonly NavigationItem? _inventoryItem;
+    private readonly NotificationsHubClient _hub;
 
     public MainViewModel(SystemApi systemApi, CompanyApi companyApi, ExchangeRatesApi ratesApi, BackupApi backupApi, AuthSession session,
-        ApiEndpoint endpoint, ClientSettings settings, LocalizationService loc, Dialogs dialogs, IServiceProvider services)
+        ApiEndpoint endpoint, ClientSettings settings, LocalizationService loc, Dialogs dialogs, IServiceProvider services,
+        NotificationCenterViewModel notifications, NotificationsHubClient hub)
     {
         _systemApi = systemApi;
         _companyApi = companyApi;
@@ -39,7 +42,15 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         _dialogs = dialogs;
         _loc = loc;
         CompanyName = settings.CompanyName;
+        Notifications = notifications;
+        _hub = hub;
+        // Instant delivery (plan 07): the server signals a change, the bell is updated at once.
+        hub.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(CheckNotificationsNowAsync);
+        notifications.OpenRequested += async (_, row) => await OpenNotificationAsync(row);
+        notifications.Arrived += (_, rows) => NotificationsArrived?.Invoke(this, rows);
 
+        if (session.Has(Permissions.Inventory.View))
+            _inventoryItem = new(loc["Nav.Inventory"], "", Permissions.Inventory.View, () => services.GetRequiredService<InventoryPageViewModel>());
         if (SettingsPageViewModel.IsAvailableTo(session))
             _settingsItem = new(loc["Nav.Settings"], "", null, () => services.GetRequiredService<SettingsPageViewModel>());
 
@@ -49,7 +60,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         [
             new(loc["Nav.Home"], "", null, () => new HomePageViewModel($"{loc["Home.Welcome"]}, {UserFullName}", loc["Home.Body"])),
             Placeholder("Nav.Sales", ""),
-            new(loc["Nav.Inventory"], "", Permissions.Inventory.View, () => services.GetRequiredService<InventoryPageViewModel>()),
+            _inventoryItem,
             Placeholder("Nav.Customers", ""),
             Placeholder("Nav.Suppliers", ""),
             Placeholder("Nav.Treasury", ""),
@@ -70,6 +81,11 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
 
     public event EventHandler? SignOutRequested;
     public event EventHandler? ChangePasswordRequested;
+
+    /// <summary>New notifications since the last check: the window shows a pop-up.</summary>
+    public event EventHandler<IReadOnlyList<NotificationRow>>? NotificationsArrived;
+
+    public NotificationCenterViewModel Notifications { get; }
 
     public IReadOnlyList<NavigationItem> NavigationItems { get; }
 
@@ -114,9 +130,19 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     /// </summary>
     public async Task OnShownAsync()
     {
+        _ = _hub.StartAsync(_monitor.Token);
         try
         {
             ApplyCompany(await _companyApi.GetAsync());
+
+            // Plan 07 §6: items waiting for this user's approval.
+            var summary = await Notifications.GetSummaryAsync();
+            if (summary.OpenApprovals > 0
+                && _dialogs.Confirm(string.Format(System.Globalization.CultureInfo.CurrentCulture, _loc["Notif.SignInApprovals"], summary.OpenApprovals)))
+            {
+                Notifications.IsOpen = true;
+                return;
+            }
             if (await CheckBackupAsync())
                 return;
             var current = await _ratesApi.GetCurrentAsync();
@@ -147,6 +173,40 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         SelectedItem = _settingsItem;
         (CurrentPage as SettingsPageViewModel)?.ShowBackup();
         return true;
+    }
+
+    private async Task CheckNotificationsNowAsync()
+    {
+        try { await Notifications.CheckAsync(_monitor.Token); }
+        catch (OperationCanceledException) { /* signing out */ }
+        catch (Exception ex) when (ex is ApiClient.Http.ApiException or ApiClient.Http.ApiConnectionException) { /* next check */ }
+    }
+
+    /// <summary>Opens what a notification is about (plan 07 §2).</summary>
+    private async Task OpenNotificationAsync(NotificationRow row)
+    {
+        switch (row.Type)
+        {
+            case Contracts.Notifications.NotificationTypeDto.AdjustmentPendingApproval or Contracts.Notifications.NotificationTypeDto.AdjustmentDecided
+                when _inventoryItem is not null && row.EntityId is { } id:
+                SelectedItem = _inventoryItem;
+                if (CurrentPage is InventoryPageViewModel inventory) await inventory.ShowAdjustmentAsync(id);
+                break;
+            case Contracts.Notifications.NotificationTypeDto.LowStock or Contracts.Notifications.NotificationTypeDto.ExpiringStock
+                when _inventoryItem is not null:
+                SelectedItem = _inventoryItem;
+                (CurrentPage as InventoryPageViewModel)?.ShowReport(row.Type == Contracts.Notifications.NotificationTypeDto.LowStock
+                    ? InventoryReportKind.LowStock : InventoryReportKind.Expiring);
+                break;
+            case Contracts.Notifications.NotificationTypeDto.BackupProblem when _settingsItem is not null:
+                SelectedItem = _settingsItem;
+                (CurrentPage as SettingsPageViewModel)?.ShowBackup();
+                break;
+            case Contracts.Notifications.NotificationTypeDto.ExchangeRateNotSet when _settingsItem is not null:
+                SelectedItem = _settingsItem;
+                (CurrentPage as SettingsPageViewModel)?.ShowRates();
+                break;
+        }
     }
 
     [RelayCommand]
@@ -185,7 +245,10 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
                 IsServerOnline = info.DatabaseOnline || info.UnderMaintenance; // reachable, just busy restoring
                 IsUnderMaintenance = info.UnderMaintenance;
                 if (info.DatabaseOnline && _session.IsSignedIn)
+                {
                     ApplyRate(await _ratesApi.GetCurrentAsync(ct)); // the rate may be changed from another PC
+                    await Notifications.CheckAsync(ct);
+                }
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -202,6 +265,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     public void Dispose()
     {
         WeakReferenceMessenger.Default.UnregisterAll(this);
+        _ = _hub.DisposeAsync().AsTask(); // closes the live connection in the background
         _monitor.Cancel();
         _monitor.Dispose();
     }

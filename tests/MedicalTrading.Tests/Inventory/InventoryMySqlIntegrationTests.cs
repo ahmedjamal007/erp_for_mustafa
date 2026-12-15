@@ -1,6 +1,7 @@
 using MedicalTrading.Application.Abstractions;
 using MedicalTrading.Application.Common.Exceptions;
 using MedicalTrading.Application.Inventory;
+using MedicalTrading.Application.Notifications;
 using MedicalTrading.Contracts.Inventory;
 using MedicalTrading.Infrastructure.Persistence;
 using MedicalTrading.Tests.Support;
@@ -30,7 +31,7 @@ public sealed class InventoryMySqlIntegrationTests
             var user = new TestUser(userId, $"u{userId}");
             var locks = new DbLocks(Db);
             return new StockService(Db, locks, new StockLedger(Db, user, Clock), new NumberSequences(Db, locks), new FakePermissions(), user,
-                new InventoryClock(Db, Clock));
+                new InventoryClock(Db, Clock), new NotificationService(Db, user, new FakeAccess(), Clock));
         }
 
         public CatalogService Catalog()

@@ -337,4 +337,25 @@
     <sys:String x:Key="Inv.ResetButton">حذف الكل</sys:String>
     <sys:String x:Key="Inv.ResetQuestion">هل تريد حذف جميع بيانات المخزون الآن؟ لا يمكن التراجع إلا باستعادة نسخة احتياطية.</sys:String>
     <sys:String x:Key="Inv.ResetDone">تم الحذف: {0} صنف، {1} تشغيلة، {2} استلام، {3} تسوية، {4} فئة.</sys:String>
+    <sys:String x:Key="Notif.Title">الإشعارات</sys:String>
+    <sys:String x:Key="Notif.MarkAllRead">تحديد الكل كمقروء</sys:String>
+    <sys:String x:Key="Notif.Empty">لا توجد إشعارات.</sys:String>
+    <sys:String x:Key="Notif.ManyNew">{0} إشعارات جديدة</sys:String>
+    <sys:String x:Key="Notif.SignInApprovals">يوجد {0} طلب بانتظار موافقتك. هل تريد فتحها الآن؟</sys:String>
+    <sys:String x:Key="Notif.Pending.Title">تسوية مخزون بانتظار موافقتك</sys:String>
+    <sys:String x:Key="Notif.Pending.Body">{0} · {1} · طلبها {2}</sys:String>
+    <sys:String x:Key="Notif.Decided.Title">تسويتك {0}: {1}</sys:String>
+    <sys:String x:Key="Notif.Decided.By">بواسطة {0}</sys:String>
+    <sys:String x:Key="Notif.Decided.ByWithNote">بواسطة {0}: {1}</sys:String>
+    <sys:String x:Key="Notif.LowStock.Title">نقص في المخزون</sys:String>
+    <sys:String x:Key="Notif.LowStock.Body">{0} صنف عند الحد الأدنى للكمية أو أقل.</sys:String>
+    <sys:String x:Key="Notif.Expiring.Title">تنبيه انتهاء الصلاحية</sys:String>
+    <sys:String x:Key="Notif.Expiring.Body">{0} تشغيلة منتهية، و{1} تنتهي خلال {2} يوماً.</sys:String>
+    <sys:String x:Key="Notif.Backup.Title">فشل النسخ الاحتياطي</sys:String>
+    <sys:String x:Key="Notif.Rate.Title">لم يتم إدخال سعر الصرف لليوم</sys:String>
+    <sys:String x:Key="Notif.Rate.Body">أدخل سعر الدولار بالجنيه ليوم {0}.</sys:String>
+    <sys:String x:Key="Notif.Closed.Approved">وافق عليها {0}</sys:String>
+    <sys:String x:Key="Notif.Closed.Rejected">رفضها {0}</sys:String>
+    <sys:String x:Key="Notif.Closed.Deleted">تم حذف العنصر</sys:String>
+    <sys:String x:Key="Notif.Closed.Done">تمت المعالجة</sys:String>
 </ResourceDictionary>

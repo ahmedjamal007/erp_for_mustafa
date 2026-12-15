@@ -1,6 +1,8 @@
 using MedicalTrading.Application.Abstractions;
 using MedicalTrading.Application.Backup;
+using MedicalTrading.Application.Identity;
 using MedicalTrading.Application.Inventory;
+using MedicalTrading.Application.Notifications;
 using MedicalTrading.Contracts.Inventory;
 using MedicalTrading.Contracts.Security;
 using MedicalTrading.Infrastructure.Persistence;
@@ -29,6 +31,9 @@ internal sealed class InventoryTestContext : IDisposable
     public OpeningStockImportService Import { get; private set; } = null!;
     public InventoryPurgeService Purge { get; private set; } = null!;
     public FakeBackupCheck Backup { get; } = new();
+    public NotificationService Notifications { get; private set; } = null!;
+    public DailyAlerts Alerts { get; private set; } = null!;
+    public FakeAccess Access { get; } = new();
 
     public DateOnly Today => DateOnly.FromDateTime(Clock.UtcNow);
 
@@ -42,10 +47,12 @@ internal sealed class InventoryTestContext : IDisposable
         var clock = new InventoryClock(Db, Clock);
         var sequences = new NumberSequences(Db, locks);
         Catalog = new CatalogService(Db, locks, sequences, Permissions, clock);
-        Stock = new StockService(Db, locks, new StockLedger(Db, user, Clock), sequences, Permissions, user, clock);
+        Notifications = new NotificationService(Db, user, Access, Clock);
+        Stock = new StockService(Db, locks, new StockLedger(Db, user, Clock), sequences, Permissions, user, clock, Notifications);
         Reports = new InventoryReportService(Db, Permissions, clock);
         Import = new OpeningStockImportService(Db, locks, sequences, Stock, Permissions, clock);
-        Purge = new InventoryPurgeService(Db, locks, Permissions, user, Backup, Clock);
+        Purge = new InventoryPurgeService(Db, locks, Permissions, user, Backup, Clock, Notifications);
+        Alerts = new DailyAlerts(Db, Notifications, clock);
     }
 
     public void Dispose() => Db.Dispose();
@@ -57,6 +64,19 @@ internal sealed class InventoryTestContext : IDisposable
     public async Task<StockReceiptDto> ReceiveAsync(long productId, int quantity, decimal cost, DateOnly expiry, string? batch = null) =>
         await Stock.CreateReceiptAsync(new CreateStockReceiptRequest(Today, null,
             [new StockReceiptLineInput(productId, batch, expiry, quantity, cost)], Guid.NewGuid()), TestContext.Current.CancellationToken);
+}
+
+/// <summary>Permissions per user id, for reading notifications (all permissions unless set).</summary>
+internal sealed class FakeAccess : IUserAccessService
+{
+    public Dictionary<long, HashSet<string>> PermissionsByUser { get; } = [];
+
+    public Task<UserAccess?> GetAsync(long userId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<UserAccess?>(new UserAccess(userId, true, "", [],
+            PermissionsByUser.TryGetValue(userId, out var p) ? p : [.. Permissions.All]));
+
+    public void Invalidate(long userId) { }
+    public void InvalidateAll() { }
 }
 
 internal sealed class FakeBackupCheck : IRecentBackupCheck

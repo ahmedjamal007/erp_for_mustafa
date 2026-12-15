@@ -10,6 +10,9 @@ Implementation notes (decided during build):
 - A restore also refuses a backup made by a newer program version (unknown migrations).
 - After a successful restore every session ends (tokens issued before the restore are rejected), as §7 requires.
 - The emergency `restore-database.ps1` was updated to accept the program's `.bak` files.
+- **Bug fixed 2026-12-15:** when the backup log file could not be written (it had been created by an API run as administrator), the
+  scheduler did not see that today's backup was attempted and started it every few seconds. The last automatic attempt is now
+  also kept in memory, and an unwritable log raises a backup-problem notification to administrators.
 Build step 2 (after Settings + Exchange rates, which are done: plan 03).
 
 ## 1. Review of what exists

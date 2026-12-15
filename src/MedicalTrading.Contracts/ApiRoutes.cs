@@ -65,6 +65,19 @@ public static class ApiRoutes
         public const string Settings = Prefix + "/settings";
     }
 
+    /// <summary>Notifications of the current user (plan 07). GET Prefix = list (?unreadOnly&amp;take&amp;afterId).</summary>
+    public static class Notifications
+    {
+        public const string Prefix = Base + "/notifications";
+        public const string Summary = Prefix + "/summary";
+        public const string Read = Prefix + "/{id}/read";
+        public const string ReadAll = Prefix + "/read-all";
+
+        /// <summary>SignalR hub: the server sends <see cref="ChangedEvent"/> when notifications change; clients then check.</summary>
+        public const string Hub = "hubs/notifications";
+        public const string ChangedEvent = "changed";
+    }
+
     public static string WithId(string template, long id) =>
         template.Replace("{id}", id.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
 

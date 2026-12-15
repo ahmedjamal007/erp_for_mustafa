@@ -19,7 +19,8 @@ public interface IExchangeRateService
 /// SDG per 1 USD (plan 03 §2). Append-only: each new rate is a new row. "Today" means the
 /// local calendar day of the Main Computer (the API host's time zone).
 /// </summary>
-internal sealed class ExchangeRateService(IApplicationDbContext db, TimeProvider clock) : IExchangeRateService
+internal sealed class ExchangeRateService(IApplicationDbContext db, TimeProvider clock, Notifications.INotificationSink? notifications = null)
+    : IExchangeRateService
 {
     /// <summary>Matches the database column (decimal 18,4).</summary>
     public const int MaxDecimals = 4;
@@ -86,6 +87,9 @@ internal sealed class ExchangeRateService(IApplicationDbContext db, TimeProvider
             Notes = notes,
         };
         db.ExchangeRates.Add(rate);
+        // Today's rate is set: the "rate not set" alert is done (plan 07 §2).
+        if (notifications is not null)
+            await notifications.CloseTypeAsync(Domain.Notifications.NotificationType.ExchangeRateNotSet, null, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
 
         return await Project(db.ExchangeRates.Where(r => r.Id == rate.Id)).SingleAsync(cancellationToken);

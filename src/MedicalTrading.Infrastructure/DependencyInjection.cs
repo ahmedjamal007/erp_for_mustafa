@@ -23,11 +23,13 @@ public static class DependencyInjection
                 "Development: run deploy/mysql/setup-database.ps1 (stores it in user-secrets). " +
                 "Production: set it in appsettings.Production.json next to the API executable.");
 
-        services.AddDbContext<AppDbContext>(options => options.UseMySQL(connectionString, mysql =>
-        {
-            mysql.MigrationsHistoryTable("__ef_migrations_history");
-            mysql.CommandTimeout(60);
-        }));
+        services.AddDbContext<AppDbContext>(options => options
+            .UseMySQL(connectionString, mysql =>
+            {
+                mysql.MigrationsHistoryTable("__ef_migrations_history");
+                mysql.CommandTimeout(60);
+            })
+            .AddInterceptors(new NotificationSignalInterceptor()));
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<DatabaseInitializer>();
         services.AddScoped<IDbLocks, DbLocks>();

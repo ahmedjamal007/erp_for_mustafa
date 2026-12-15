@@ -1,10 +1,12 @@
 using MedicalTrading.Application.Abstractions;
 using MedicalTrading.Application.Common.Exceptions;
+using MedicalTrading.Application.Notifications;
 using MedicalTrading.Contracts.Common;
 using MedicalTrading.Contracts.Inventory;
 using MedicalTrading.Contracts.Security;
 using MedicalTrading.Domain.Common;
 using MedicalTrading.Domain.Inventory;
+using MedicalTrading.Domain.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace MedicalTrading.Application.Inventory;
@@ -34,7 +36,8 @@ internal sealed class StockService(
     NumberSequences sequences,
     IPermissionChecker permissions,
     ICurrentUser user,
-    InventoryClock clock) : IStockService
+    InventoryClock clock,
+    INotificationSink notifications) : IStockService
 {
     public const int MaxLines = 500;
     public const int MaxQuantity = 10_000_000;
@@ -240,6 +243,19 @@ internal sealed class StockService(
             });
         db.StockAdjustments.Add(adjustment);
         await db.SaveChangesAsync(cancellationToken);
+
+        // Everyone who can approve it is told (plan 07 §2), in the same transaction as the request.
+        notifications.NotifyPermission(NotificationType.AdjustmentPendingApproval, NotificationSeverity.Warning,
+            Permissions.Inventory.AdjustmentsApprove,
+            new Dictionary<string, string>
+            {
+                ["number"] = adjustment.Number,
+                ["reason"] = adjustment.Reason.ToString(),
+                ["lines"] = adjustment.Lines.Count.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["requestedBy"] = await UserNameAsync(user.UserId, cancellationToken),
+            },
+            AdjustmentDocument, adjustment.Id);
+        await db.SaveChangesAsync(cancellationToken);
         if (transaction is not null) await transaction.CommitAsync(cancellationToken);
         return await GetAdjustmentAsync(adjustment.Id, cancellationToken);
     }
@@ -266,7 +282,7 @@ internal sealed class StockService(
                 l.QuantityChange > 0 ? StockMovementType.AdjustmentIn : StockMovementType.AdjustmentOut, batch.Product!.NameAr);
         }).ToList();
 
-        Decide(adjustment, AdjustmentStatus.Approved, request.Note);
+        await DecideAsync(adjustment, AdjustmentStatus.Approved, request.Note, cancellationToken);
         ledger.Post(movements, AdjustmentDocument, adjustment.Id, adjustment.Number);
         await db.SaveChangesAsync(cancellationToken);
         if (transaction is not null) await transaction.CommitAsync(cancellationToken);
@@ -277,7 +293,7 @@ internal sealed class StockService(
     {
         ArgumentNullException.ThrowIfNull(request);
         var adjustment = await LoadPendingAsync(id, request, cancellationToken);
-        Decide(adjustment, AdjustmentStatus.Rejected, request.Note);
+        await DecideAsync(adjustment, AdjustmentStatus.Rejected, request.Note, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         return await GetAdjustmentAsync(id, cancellationToken);
     }
@@ -295,8 +311,22 @@ internal sealed class StockService(
         return adjustment;
     }
 
-    private void Decide(StockAdjustment adjustment, AdjustmentStatus status, string? note)
+    private async Task DecideAsync(StockAdjustment adjustment, AdjustmentStatus status, string? note, CancellationToken cancellationToken)
     {
+        // The approval request is closed for every approver; the requester is told the decision (plan 07 N4, N3).
+        await notifications.CloseForEntityAsync(NotificationType.AdjustmentPendingApproval, AdjustmentDocument, adjustment.Id,
+            status.ToString(), cancellationToken);
+        if (adjustment.RequestedByUserId is { } requester && requester != user.UserId)
+            notifications.NotifyUser(NotificationType.AdjustmentDecided, NotificationSeverity.Info, requester,
+                new Dictionary<string, string>
+                {
+                    ["number"] = adjustment.Number,
+                    ["status"] = status.ToString(),
+                    ["note"] = Text.Clean(note) ?? "",
+                    ["decidedBy"] = await UserNameAsync(user.UserId, cancellationToken),
+                },
+                AdjustmentDocument, adjustment.Id);
+
         adjustment.Status = status;
         adjustment.DecidedByUserId = user.UserId;
         adjustment.DecidedAtUtc = clock.UtcNow;
@@ -351,6 +381,9 @@ internal sealed class StockService(
             h.Notes, h.RequestedAtUtc, h.RequestedByUserId, h.RequestedBy, h.DecidedAtUtc, h.DecidedBy, h.DecisionNote, h.Version,
             [.. lines.Where(l => l.StockAdjustmentId == h.Id).Select(l => l.Dto)]))];
     }
+
+    private async Task<string> UserNameAsync(long? userId, CancellationToken cancellationToken) =>
+        userId is null ? "" : await db.Users.IgnoreQueryFilters().Where(u => u.Id == userId).Select(u => u.FullName).FirstOrDefaultAsync(cancellationToken) ?? "";
 
     // ------------------------------------------------------------ movement card
 

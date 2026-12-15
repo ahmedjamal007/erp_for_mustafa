@@ -40,6 +40,15 @@ internal static class SecurityServiceCollectionExtensions
                 };
                 options.Events = new JwtBearerEvents
                 {
+                    // WebSockets cannot send an Authorization header: the SignalR client passes the token in the query string.
+                    OnMessageReceived = context =>
+                    {
+                        var token = context.Request.Query["access_token"];
+                        if (!string.IsNullOrEmpty(token)
+                            && context.HttpContext.Request.Path.StartsWithSegments("/" + MedicalTrading.Contracts.ApiRoutes.Notifications.Hub))
+                            context.Token = token;
+                        return Task.CompletedTask;
+                    },
                     // Reject tokens of users who were deactivated, deleted, or changed password.
                     OnTokenValidated = async context =>
                     {

@@ -337,4 +337,25 @@
     <sys:String x:Key="Inv.ResetButton">Delete all</sys:String>
     <sys:String x:Key="Inv.ResetQuestion">Delete ALL inventory data now? This cannot be undone except by restoring a backup.</sys:String>
     <sys:String x:Key="Inv.ResetDone">Deleted: {0} products, {1} batches, {2} receipts, {3} adjustments, {4} categories.</sys:String>
+    <sys:String x:Key="Notif.Title">Notifications</sys:String>
+    <sys:String x:Key="Notif.MarkAllRead">Mark all as read</sys:String>
+    <sys:String x:Key="Notif.Empty">No notifications.</sys:String>
+    <sys:String x:Key="Notif.ManyNew">{0} new notifications</sys:String>
+    <sys:String x:Key="Notif.SignInApprovals">{0} item(s) are waiting for your approval. Open them now?</sys:String>
+    <sys:String x:Key="Notif.Pending.Title">Adjustment waiting for your approval</sys:String>
+    <sys:String x:Key="Notif.Pending.Body">{0} · {1} · requested by {2}</sys:String>
+    <sys:String x:Key="Notif.Decided.Title">Your adjustment {0}: {1}</sys:String>
+    <sys:String x:Key="Notif.Decided.By">By {0}</sys:String>
+    <sys:String x:Key="Notif.Decided.ByWithNote">By {0}: {1}</sys:String>
+    <sys:String x:Key="Notif.LowStock.Title">Low stock</sys:String>
+    <sys:String x:Key="Notif.LowStock.Body">{0} product(s) are at or below their minimum quantity.</sys:String>
+    <sys:String x:Key="Notif.Expiring.Title">Expiry alert</sys:String>
+    <sys:String x:Key="Notif.Expiring.Body">{0} expired batch(es), {1} expiring within {2} days.</sys:String>
+    <sys:String x:Key="Notif.Backup.Title">Backup failed</sys:String>
+    <sys:String x:Key="Notif.Rate.Title">Today's exchange rate is not set</sys:String>
+    <sys:String x:Key="Notif.Rate.Body">Set the SDG price of 1 USD for {0}.</sys:String>
+    <sys:String x:Key="Notif.Closed.Approved">Approved by {0}</sys:String>
+    <sys:String x:Key="Notif.Closed.Rejected">Rejected by {0}</sys:String>
+    <sys:String x:Key="Notif.Closed.Deleted">Item deleted</sys:String>
+    <sys:String x:Key="Notif.Closed.Done">Done</sys:String>
 </ResourceDictionary>

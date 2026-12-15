@@ -95,6 +95,7 @@ public partial class App
         builder.Services.AddTransient<ServerSettingsViewModel>().AddTransient<ServerSettingsWindow>();
         builder.Services.AddTransient<ChangePasswordViewModel>().AddTransient<ChangePasswordWindow>();
         builder.Services.AddTransient<MainViewModel>().AddTransient<MainWindow>();
+        builder.Services.AddTransient<NotificationCenterViewModel>();
 
         // Modules
         builder.Services.AddTransient<CompanyProfileViewModel>();
