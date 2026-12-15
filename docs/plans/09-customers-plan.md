@@ -126,3 +126,7 @@ The client asked to split the Customers page into two screens and to add an over
 - **PDF export of the customer statement**, showing the **details of each invoice** (its items) inside the statement.
   Built after POS, because invoices and their items come from POS, with the same PDF engine as the printed invoice
   (POS plan P12). The client will test it then.
+- **The Excel export too** includes each invoice's details (client, 2026-12-16).
+- **Invoice pop-up:** the **Open** button on an invoice row (already in the statement tab) shows a pop-up with the
+  invoice details (header, items, discount, payments).
+- To ask when this is planned: in Excel, the items as rows under each invoice row, or on a second sheet?
