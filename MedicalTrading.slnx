@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MedicalTrading.Api/MedicalTrading.Api.csproj" />
+    <Project Path="src/MedicalTrading.ApiClient/MedicalTrading.ApiClient.csproj" />
+    <Project Path="src/MedicalTrading.Application/MedicalTrading.Application.csproj" />
+    <Project Path="src/MedicalTrading.Contracts/MedicalTrading.Contracts.csproj" />
+    <Project Path="src/MedicalTrading.Desktop/MedicalTrading.Desktop.csproj" />
+    <Project Path="src/MedicalTrading.Domain/MedicalTrading.Domain.csproj" />
+    <Project Path="src/MedicalTrading.Infrastructure/MedicalTrading.Infrastructure.csproj" />
+    <Project Path="src/MedicalTrading.Reporting/MedicalTrading.Reporting.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MedicalTrading.Tests/MedicalTrading.Tests.csproj" />
+  </Folder>
+</Solution>

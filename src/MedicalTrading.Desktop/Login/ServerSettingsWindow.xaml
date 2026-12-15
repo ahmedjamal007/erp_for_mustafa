@@ -1,0 +1,37 @@
+<Window x:Class="MedicalTrading.Desktop.Login.ServerSettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:login="clr-namespace:MedicalTrading.Desktop.Login"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=login:ServerSettingsViewModel}"
+        Title="{DynamicResource Server.Title}"
+        FlowDirection="{DynamicResource App.FlowDirection}"
+        Width="520" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <StackPanel Margin="28,20">
+        <TextBlock Text="{DynamicResource Server.Title}" Style="{StaticResource Text.PageTitle}" />
+
+        <TextBlock Text="{DynamicResource Server.Address}" Style="{StaticResource Text.FieldLabel}" />
+        <TextBox Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
+        <TextBlock Text="{DynamicResource Server.AddressHint}" Style="{StaticResource Text.Muted}" Margin="0,4,0,0" FontSize="12" />
+
+        <TextBlock Text="{DynamicResource Server.Thumbprint}" Style="{StaticResource Text.FieldLabel}" />
+        <TextBox Text="{Binding Thumbprint, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
+
+        <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}"
+                   Visibility="{Binding ErrorMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+        <TextBlock Text="{Binding SuccessMessage}" Foreground="{StaticResource Brush.Online}" TextWrapping="Wrap" Margin="0,12,0,0"
+                   Visibility="{Binding SuccessMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+        <ProgressBar IsIndeterminate="True" Height="3" Margin="0,8,0,0"
+                     Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+
+        <DockPanel Margin="0,20,0,0" LastChildFill="False">
+            <Button DockPanel.Dock="Left" Content="{DynamicResource Server.Test}" Command="{Binding TestCommand}" Padding="14,6" />
+            <Button DockPanel.Dock="Right" Content="{DynamicResource Common.Cancel}" Command="{Binding CancelCommand}" IsCancel="True" Padding="14,6" Margin="8,0,0,0" />
+            <Button DockPanel.Dock="Right" Content="{DynamicResource Common.Save}" Command="{Binding SaveCommand}" IsDefault="True"
+                    Style="{DynamicResource AccentButtonStyle}" Padding="14,6" />
+        </DockPanel>
+    </StackPanel>
+</Window>

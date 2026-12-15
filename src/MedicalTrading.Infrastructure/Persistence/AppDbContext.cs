@@ -1,0 +1,93 @@
+using System.Linq.Expressions;
+using MedicalTrading.Application.Abstractions;
+using MedicalTrading.Domain.Auditing;
+using MedicalTrading.Domain.Common;
+using MedicalTrading.Domain.Identity;
+using MedicalTrading.Domain.Settings;
+using MedicalTrading.Infrastructure.Persistence.Auditing;
+using MedicalTrading.Infrastructure.Persistence.Conventions;
+using Microsoft.EntityFrameworkCore;
+
+namespace MedicalTrading.Infrastructure.Persistence;
+
+public sealed class AppDbContext(
+    DbContextOptions<AppDbContext> options,
+    ICurrentUser currentUser,
+    TimeProvider clock) : DbContext(options), IApplicationDbContext
+{
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Role> Roles => Set<Role>();
+    public DbSet<UserRole> UserRoles => Set<UserRole>();
+    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<CompanyProfile> CompanyProfiles => Set<CompanyProfile>();
+    public DbSet<CompanyPhone> CompanyPhones => Set<CompanyPhone>();
+    public DbSet<CompanyLocation> CompanyLocations => Set<CompanyLocation>();
+    public DbSet<CompanyLogo> CompanyLogos => Set<CompanyLogo>();
+    public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        // Money and quantities: 18 digits, 4 decimals unless a configuration says otherwise.
+        configurationBuilder.Properties<decimal>().HavePrecision(18, 4);
+        // Short text by default; long text must be declared explicitly (avoids un-indexable LONGTEXT).
+        configurationBuilder.Properties<string>().HaveMaxLength(256);
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+        {
+            var clr = entityType.ClrType;
+
+            if (typeof(AuditableEntity).IsAssignableFrom(clr))
+                modelBuilder.Entity(clr).Property(nameof(AuditableEntity.Version)).IsConcurrencyToken();
+
+            if (typeof(ISoftDeletable).IsAssignableFrom(clr) && entityType.BaseType is null)
+            {
+                // e => !e.IsDeleted
+                var e = Expression.Parameter(clr, "e");
+                var filter = Expression.Lambda(
+                    Expression.Not(Expression.Property(e, nameof(ISoftDeletable.IsDeleted))), e);
+                modelBuilder.Entity(clr).HasQueryFilter(filter);
+            }
+        }
+
+        SnakeCaseNaming.Apply(modelBuilder);
+    }
+
+    /// <summary>
+    /// Stamps audit fields and writes audit rows in the SAME transaction as the data change:
+    /// either both are saved or neither is.
+    /// </summary>
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        var pending = AuditTrail.Prepare(ChangeTracker, currentUser, clock.GetUtcNow().UtcDateTime);
+        if (pending.Count == 0)
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+
+        var ownTransaction = Database.CurrentTransaction is null && Database.IsRelational()
+            ? await Database.BeginTransactionAsync(cancellationToken)
+            : null;
+        try
+        {
+            var result = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            AuditLogs.AddRange(AuditTrail.Complete(pending));
+            await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            if (ownTransaction is not null)
+                await ownTransaction.CommitAsync(cancellationToken);
+            return result;
+        }
+        finally
+        {
+            if (ownTransaction is not null)
+                await ownTransaction.DisposeAsync();
+        }
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess) =>
+        SaveChangesAsync(acceptAllChangesOnSuccess).GetAwaiter().GetResult();
+}
