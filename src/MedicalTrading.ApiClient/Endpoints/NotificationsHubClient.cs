@@ -15,6 +15,9 @@ public sealed class NotificationsHubClient(ApiEndpoint endpoint, AuthSession ses
     /// <summary>Raised on a thread-pool thread.</summary>
     public event EventHandler? Changed;
 
+    /// <summary>The debt alert days changed (plan 09 §8): customer screens reload their alerts. Raised on a thread-pool thread.</summary>
+    public event EventHandler? CustomerAlertsChanged;
+
     public async Task StartAsync(CancellationToken ct = default)
     {
         if (_connection is not null) return;
@@ -35,6 +38,7 @@ public sealed class NotificationsHubClient(ApiEndpoint endpoint, AuthSession ses
             .WithAutomaticReconnect(new ForeverRetry())
             .Build();
         _connection.On(ApiRoutes.Notifications.ChangedEvent, () => Changed?.Invoke(this, EventArgs.Empty));
+        _connection.On(ApiRoutes.Notifications.CustomerAlertsChangedEvent, () => CustomerAlertsChanged?.Invoke(this, EventArgs.Empty));
         // After a reconnect something may have been missed: check once.
         _connection.Reconnected += _ =>
         {

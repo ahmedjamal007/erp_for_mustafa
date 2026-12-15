@@ -2,6 +2,7 @@ using System.Data;
 using System.Globalization;
 using MedicalTrading.Application.Abstractions;
 using MedicalTrading.Domain.Common;
+using MedicalTrading.Domain.Customers;
 using MedicalTrading.Domain.Inventory;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -19,15 +20,21 @@ internal sealed class DbLocks(AppDbContext db) : IDbLocks
         return await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
     }
 
-    public Task LockProductsAsync(IReadOnlyCollection<long> productIds, CancellationToken cancellationToken)
+    public Task LockProductsAsync(IReadOnlyCollection<long> productIds, CancellationToken cancellationToken) =>
+        LockRowsAsync<Product>(productIds, cancellationToken);
+
+    public Task LockCustomersAsync(IReadOnlyCollection<long> customerIds, CancellationToken cancellationToken) =>
+        LockRowsAsync<Customer>(customerIds, cancellationToken);
+
+    private Task LockRowsAsync<T>(IReadOnlyCollection<long> rowIds, CancellationToken cancellationToken)
     {
-        if (!db.Database.IsRelational() || productIds.Count == 0)
+        if (!db.Database.IsRelational() || rowIds.Count == 0)
             return Task.CompletedTask;
         RequireTransaction();
-        var ids = productIds.Distinct().Order().ToList();
+        var ids = rowIds.Distinct().Order().ToList();
         var placeholders = string.Join(", ", ids.Select((_, i) => "{" + i.ToString(CultureInfo.InvariantCulture) + "}"));
         // Fixed order (by id) everywhere, so two operations never wait for each other in a circle.
-        var sql = $"SELECT id FROM {Table<Product>()} WHERE id IN ({placeholders}) ORDER BY id FOR UPDATE";
+        var sql = $"SELECT id FROM {Table<T>()} WHERE id IN ({placeholders}) ORDER BY id FOR UPDATE";
         return db.Database.ExecuteSqlRawAsync(sql, ids.Cast<object>(), cancellationToken);
     }
 
@@ -36,7 +43,9 @@ internal sealed class DbLocks(AppDbContext db) : IDbLocks
         if (!db.Database.IsRelational())
             return Task.CompletedTask;
         RequireTransaction();
-        return db.Database.ExecuteSqlRawAsync($"SELECT id FROM {Table<NumberSequence>()} WHERE name = {{0}} FOR UPDATE", [name], cancellationToken);
+        // The table name comes from the EF model; the sequence name is passed as a parameter.
+        var sql = "SELECT id FROM " + Table<NumberSequence>() + " WHERE name = {0} FOR UPDATE";
+        return db.Database.ExecuteSqlRawAsync(sql, [name], cancellationToken);
     }
 
     private string Table<T>() =>

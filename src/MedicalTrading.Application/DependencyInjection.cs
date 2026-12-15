@@ -1,6 +1,7 @@
 using MedicalTrading.Application.Abstractions;
 using MedicalTrading.Application.Administration;
 using MedicalTrading.Application.Backup;
+using MedicalTrading.Application.Customers;
 using MedicalTrading.Application.Identity;
 using MedicalTrading.Application.Inventory;
 using MedicalTrading.Application.Notifications;
@@ -32,6 +33,10 @@ public static class DependencyInjection
         services.AddScoped<INotificationSink>(sp => sp.GetRequiredService<NotificationService>());
         services.AddScoped<INotificationService>(sp => sp.GetRequiredService<NotificationService>());
         services.AddScoped<IDailyAlerts, DailyAlerts>();
+
+        // Customers (plan 09). CustomerLedger is the one place where customer balances change.
+        services.AddScoped<ICustomerService, CustomerService>();
+        services.AddScoped<ICustomerLedger, CustomerLedger>();
 
         // Inventory (plan 06). StockLedger is the one place where stock quantities change; POS and purchases will use it too.
         services.AddScoped<InventoryClock>();

@@ -1,0 +1,38 @@
+<UserControl x:Class="MedicalTrading.Desktop.Modules.Customers.OverdueCustomersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:cust="clr-namespace:MedicalTrading.Desktop.Modules.Customers"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=cust:OverdueCustomersViewModel}">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Button DockPanel.Dock="Right" Command="{Binding RefreshCommand}" Content="{DynamicResource Cust.Refresh}" Padding="12,5" />
+            <TextBlock Text="{Binding SummaryText}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+        </DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}"
+                   Visibility="{Binding ErrorMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+        <TextBlock DockPanel.Dock="Bottom" Text="{DynamicResource Cust.OverdueHint}" Style="{StaticResource Text.Muted}" FontSize="12" Margin="0,6,0,0" />
+        <DataGrid ItemsSource="{Binding Customers}" SelectedItem="{Binding Selected}" AutoGenerateColumns="False" IsReadOnly="True"
+                  CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" SelectionMode="Single">
+            <DataGrid.InputBindings>
+                <MouseBinding Gesture="LeftDoubleClick" Command="{Binding OpenCommand}" CommandParameter="{Binding Selected}" />
+                <KeyBinding Key="Enter" Command="{Binding OpenCommand}" CommandParameter="{Binding Selected}" />
+            </DataGrid.InputBindings>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="{DynamicResource Inv.Col.Code}" Width="85" Binding="{Binding Code}" />
+                <DataGridTextColumn Header="{DynamicResource Cust.Name}" Width="*" Binding="{Binding Name}" />
+                <DataGridTextColumn Header="{DynamicResource Cust.Mobile}" Width="120" Binding="{Binding Mobile}" />
+                <DataGridTextColumn Header="{DynamicResource Cust.Col.OverdueAmount}" Width="130" Binding="{Binding Overdue.AmountSdg, StringFormat=#\,##0.##}">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.Error}" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="{DynamicResource Cust.Col.Days}" Width="90" Binding="{Binding Overdue.Days}" />
+                <DataGridTextColumn Header="{DynamicResource Cust.Col.OldestUnpaid}" Width="120" Binding="{Binding Overdue.OldestUnpaidDate, StringFormat=yyyy-MM-dd}" />
+                <DataGridTextColumn Header="{DynamicResource Cust.Col.BalanceSdg}" Width="120" Binding="{Binding BalanceSdg, StringFormat=#\,##0.##}" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

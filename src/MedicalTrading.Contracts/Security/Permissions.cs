@@ -47,6 +47,14 @@ public static class Permissions
         public const string AdjustmentsApprove = "inventory.adjustments.approve";
     }
 
+    /// <summary>Customers and their accounts (plan 09).</summary>
+    public static class Customers
+    {
+        public const string View = "customers.view";
+        public const string Manage = "customers.manage";
+        public const string Statement = "customers.statement";
+    }
+
     /// <summary>
     /// SDG/USD exchange rates. The rate in effect now is readable by every signed-in user
     /// (status bar, sales); these codes guard the history and setting a new rate.

@@ -126,7 +126,227 @@ namespace MedicalTrading.Infrastructure.Persistence.Migrations
                             Id = 3L,
                             Name = "StockAdjustment",
                             NextValue = 1L
+                        },
+                        new
+                        {
+                            Id = 4L,
+                            Name = "Customer",
+                            NextValue = 1L
                         });
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Customers.Customer", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)")
+                        .HasColumnName("address");
+
+                    b.Property<decimal>("BalanceSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("balance_sdg");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Mobile")
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("mobile");
+
+                    b.Property<string>("MobileKey")
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("mobile_key");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Phone2")
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("phone2");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_customers");
+
+                    b.HasIndex("BalanceSdg")
+                        .HasDatabaseName("ix_customers_balance_sdg");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_customers_code");
+
+                    b.HasIndex("MobileKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_customers_mobile_key");
+
+                    b.HasIndex("Name")
+                        .HasDatabaseName("ix_customers_name");
+
+                    b.ToTable("customers");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Customers.CustomerLedgerEntry", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("BalanceAfterSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("balance_after_sdg");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<decimal>("CreditSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("credit_sdg");
+
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("customer_id");
+
+                    b.Property<decimal>("DebitSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("debit_sdg");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("DocumentNumber")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("document_number");
+
+                    b.Property<DateTime>("EntryDateUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("entry_date_utc");
+
+                    b.Property<int>("EntryType")
+                        .HasColumnType("int")
+                        .HasColumnName("entry_type");
+
+                    b.Property<decimal>("ExchangeRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("exchange_rate");
+
+                    b.Property<long>("SourceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("source_id");
+
+                    b.Property<decimal>("UsdAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("usd_amount");
+
+                    b.HasKey("Id")
+                        .HasName("pk_customer_ledger_entries");
+
+                    b.HasIndex("CustomerId", "EntryDateUtc")
+                        .HasDatabaseName("ix_customer_ledger_entries_customer_id_entry_date_utc");
+
+                    b.HasIndex("EntryType", "SourceId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_customer_ledger_entries_entry_type_source_id");
+
+                    b.ToTable("customer_ledger_entries", t =>
+                        {
+                            t.HasCheckConstraint("ck_customer_ledger_one_side", "(debit_sdg > 0 AND credit_sdg = 0) OR (credit_sdg > 0 AND debit_sdg = 0)");
+                        });
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Customers.CustomerSettings", b =>
+                {
+                    b.Property<long>("Id")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<int>("DebtAlertDays")
+                        .HasColumnType("int")
+                        .HasColumnName("debt_alert_days");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_customer_settings");
+
+                    b.ToTable("customer_settings", (string)null);
                 });
 
             modelBuilder.Entity("MedicalTrading.Domain.Identity.Role", b =>
@@ -1390,6 +1610,16 @@ namespace MedicalTrading.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_exchange_rates_effective_from_utc");
 
                     b.ToTable("exchange_rates");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Customers.CustomerLedgerEntry", b =>
+                {
+                    b.HasOne("MedicalTrading.Domain.Customers.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_customer_ledger_entries_customers_customer_id");
                 });
 
             modelBuilder.Entity("MedicalTrading.Domain.Identity.RolePermission", b =>

@@ -159,6 +159,7 @@ reason; requester and approver recorded; stock restored on confirmation; refund 
 **Invoice and documents**
 - **P11:** Invoice number format (e.g. `INV-2026-000001`), and does it restart yearly? Can the invoice date be in the past?
 - **P12:** Is QuestPDF acceptable (licence, §8)? Which printers are used (A4 laser)?
+  After POS, the same PDF engine also produces the customer statement PDF with invoice details (R14, plan 09 §8.6).
 - **P13:** **Agencies:** does each invoice belong to one agency (which header prints)? Do agencies share stock, customers and cash, or are they separate?
 - **P14:** Drafts: visible only to their creator, or to all cashiers? Delete abandoned drafts after N days?
 - **P15:** Cash box: one for the whole shop, or one per cashier/computer with daily closing?

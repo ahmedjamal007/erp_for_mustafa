@@ -11,6 +11,7 @@ public class NumberSequence : Entity
     public const string Product = "Product";
     public const string StockReceipt = "StockReceipt";
     public const string StockAdjustment = "StockAdjustment";
+    public const string Customer = "Customer";
 
     public required string Name { get; set; }
     public long NextValue { get; set; } = 1;

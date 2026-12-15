@@ -64,7 +64,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
             new(loc["Nav.Home"], "", null, () => new HomePageViewModel($"{loc["Home.Welcome"]}, {UserFullName}", loc["Home.Body"])),
             Placeholder("Nav.Sales", ""),
             _inventoryItem,
-            Placeholder("Nav.Customers", ""),
+            new(loc["Nav.Customers"], "", Permissions.Customers.View, () => services.GetRequiredService<Modules.Customers.CustomersPageViewModel>()),
             Placeholder("Nav.Suppliers", ""),
             Placeholder("Nav.Treasury", ""),
             Placeholder("Nav.Reports", ""),
@@ -78,6 +78,9 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
             static (r, m) => r.ApplyCompany(m.Profile));
         WeakReferenceMessenger.Default.Register<MainViewModel, ExchangeRateChangedMessage>(this,
             static (r, m) => r.ApplyRate(m.Current));
+        // The debt alert days changed on any computer: open customer screens reload their alerts (plan 09 §8).
+        hub.CustomerAlertsChanged += (_, _) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(
+            () => WeakReferenceMessenger.Default.Send(new Modules.Customers.CustomerAlertsChangedMessage()));
 
         _ = MonitorServerAsync(_monitor.Token);
     }

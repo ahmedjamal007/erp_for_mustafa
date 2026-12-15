@@ -96,6 +96,9 @@ public partial class App
         builder.Services.AddTransient<ChangePasswordViewModel>().AddTransient<ChangePasswordWindow>();
         builder.Services.AddTransient<MainViewModel>().AddTransient<MainWindow>();
         builder.Services.AddTransient<NotificationCenterViewModel>();
+        builder.Services.AddTransient<Modules.Customers.CustomersViewModel>().AddTransient<Modules.Customers.CustomerImportViewModel>()
+            .AddTransient<Modules.Customers.OverdueCustomersViewModel>().AddTransient<Modules.Customers.CustomerStatementViewModel>()
+            .AddTransient<Modules.Customers.CustomersPageViewModel>();
         builder.Services.AddTransient<Modules.Administration.UsersViewModel>().AddTransient<Modules.Administration.RolesViewModel>()
             .AddTransient<Modules.Administration.AuditViewModel>().AddTransient<Modules.Administration.AdministrationPageViewModel>();
 
@@ -105,6 +108,7 @@ public partial class App
         builder.Services.AddTransient<BackupViewModel>();
         builder.Services.AddTransient<RestoreViewModel>().AddTransient<RestoreWindow>();
         builder.Services.AddTransient<InventorySettingsViewModel>();
+        builder.Services.AddTransient<CustomerSettingsViewModel>();
         builder.Services.AddTransient<SettingsPageViewModel>();
         builder.Services.AddTransient<ProductsViewModel>().AddTransient<CategoriesViewModel>().AddTransient<ReceiptsViewModel>()
             .AddTransient<AdjustmentsViewModel>().AddTransient<MovementCardViewModel>().AddTransient<InventoryReportsViewModel>()

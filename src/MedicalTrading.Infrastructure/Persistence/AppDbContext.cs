@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using MedicalTrading.Application.Abstractions;
 using MedicalTrading.Domain.Auditing;
 using MedicalTrading.Domain.Common;
+using MedicalTrading.Domain.Customers;
 using MedicalTrading.Domain.Identity;
 using MedicalTrading.Domain.Inventory;
 using MedicalTrading.Domain.Notifications;
@@ -51,6 +52,9 @@ public sealed class AppDbContext(
     public DbSet<StockAdjustment> StockAdjustments => Set<StockAdjustment>();
     public DbSet<StockAdjustmentLine> StockAdjustmentLines => Set<StockAdjustmentLine>();
     public DbSet<InventorySettings> InventorySettings => Set<InventorySettings>();
+    public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<CustomerLedgerEntry> CustomerLedgerEntries => Set<CustomerLedgerEntry>();
+    public DbSet<CustomerSettings> CustomerSettings => Set<CustomerSettings>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<NotificationRead> NotificationReads => Set<NotificationRead>();
 

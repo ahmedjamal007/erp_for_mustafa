@@ -1,5 +1,6 @@
 using MedicalTrading.Domain.Auditing;
 using MedicalTrading.Domain.Common;
+using MedicalTrading.Domain.Customers;
 using MedicalTrading.Domain.Identity;
 using MedicalTrading.Domain.Inventory;
 using MedicalTrading.Domain.Notifications;
@@ -43,6 +44,11 @@ public interface IApplicationDbContext
     DbSet<StockAdjustment> StockAdjustments { get; }
     DbSet<StockAdjustmentLine> StockAdjustmentLines { get; }
     DbSet<InventorySettings> InventorySettings { get; }
+
+    // Customers
+    DbSet<Customer> Customers { get; }
+    DbSet<CustomerLedgerEntry> CustomerLedgerEntries { get; }
+    DbSet<CustomerSettings> CustomerSettings { get; }
 
     // Notifications
     DbSet<Notification> Notifications { get; }

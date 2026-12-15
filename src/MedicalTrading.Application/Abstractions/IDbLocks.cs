@@ -20,6 +20,9 @@ public interface IDbLocks
     /// </summary>
     Task LockProductsAsync(IReadOnlyCollection<long> productIds, CancellationToken cancellationToken);
 
+    /// <summary>Locks customer rows (id order) before their balance changes (plan 09 §3).</summary>
+    Task LockCustomersAsync(IReadOnlyCollection<long> customerIds, CancellationToken cancellationToken);
+
     /// <summary>Locks a number sequence row until the transaction ends.</summary>
     Task LockSequenceAsync(string name, CancellationToken cancellationToken);
 }
@@ -31,6 +34,12 @@ public interface IDbLocks
 public interface INotificationSignal
 {
     void Changed();
+}
+
+/// <summary>Tells connected clients that something they show changed (sent after the change is committed).</summary>
+public interface ILiveEvents
+{
+    void Publish(string eventName);
 }
 
 /// <summary>Permission checks inside application services (e.g. whether to include buying prices in a result).</summary>

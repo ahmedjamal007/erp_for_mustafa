@@ -35,6 +35,15 @@ public sealed class DatabaseInitializer(
         await EnsureFirstAdministratorAsync(adminRole, cancellationToken);
         await EnsureCompanyProfileAsync(cancellationToken);
         await EnsureInventorySettingsAsync(cancellationToken);
+        await EnsureCustomerSettingsAsync(cancellationToken);
+    }
+
+    private async Task EnsureCustomerSettingsAsync(CancellationToken cancellationToken)
+    {
+        if (await db.CustomerSettings.AnyAsync(s => s.Id == MedicalTrading.Domain.Customers.CustomerSettings.SingletonId, cancellationToken))
+            return;
+        db.CustomerSettings.Add(new MedicalTrading.Domain.Customers.CustomerSettings { Id = MedicalTrading.Domain.Customers.CustomerSettings.SingletonId });
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     private async Task EnsureInventorySettingsAsync(CancellationToken cancellationToken)

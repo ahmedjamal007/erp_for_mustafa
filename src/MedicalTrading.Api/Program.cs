@@ -56,7 +56,9 @@ try
     builder.Services.AddHostedService<BackupScheduler>();
     builder.Services.AddHostedService<NotificationScheduler>();
     builder.Services.AddSignalR();
-    builder.Services.AddSingleton<MedicalTrading.Application.Abstractions.INotificationSignal, NotificationHubSignal>();
+    builder.Services.AddSingleton<NotificationHubSignal>();
+    builder.Services.AddSingleton<MedicalTrading.Application.Abstractions.INotificationSignal>(sp => sp.GetRequiredService<NotificationHubSignal>());
+    builder.Services.AddSingleton<MedicalTrading.Application.Abstractions.ILiveEvents>(sp => sp.GetRequiredService<NotificationHubSignal>());
     builder.Services.AddOpenApi();
     builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
 

@@ -170,6 +170,9 @@ Amount in words: a table of amounts.
 
 ## 10. Questions (answers needed before coding)
 
+**Answered 2026-12-15 (see [plan 09](09-customers-plan.md)):** C1 = one name + mobile; mobile optional, may repeat; **Q1 = USD balance is the
+SDG balance ÷ today's rate** (not a historical sum); **Q4 = no opening balances**.
+
 **Balance and USD**
 - **Q1 (important): USD balance drift.** Example: invoice 500,000 SDG at rate 5,000 = **100 USD**. Next week the customer pays
   500,000 SDG cash at rate 5,500 = **90.91 USD**. SDG balance = **0**, but USD balance = **9.09 USD**. Is that what you want

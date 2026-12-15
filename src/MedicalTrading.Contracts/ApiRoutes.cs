@@ -65,6 +65,22 @@ public static class ApiRoutes
         public const string Settings = Prefix + "/settings";
     }
 
+    /// <summary>Customers and their accounts (plan 09). Templates contain {id}: build URLs with <see cref="WithId"/>.</summary>
+    public static class Customers
+    {
+        public const string Prefix = Base + "/customers";
+        public const string Customer = Prefix + "/{id}";
+        public const string Statement = Customer + "/statement";
+        public const string NameCheck = Prefix + "/name-check";
+        public const string ImportValidate = Prefix + "/import/validate";
+        public const string Import = Prefix + "/import";
+        public const string BalanceCheck = Prefix + "/balance-check";
+        /// <summary>Autocomplete: ?q= name, phone or code.</summary>
+        public const string Lookup = Prefix + "/lookup";
+        public const string Overdue = Prefix + "/overdue";
+        public const string Settings = Prefix + "/settings";
+    }
+
     /// <summary>Users, roles and the audit log (plan 08). Templates contain {id}: build URLs with <see cref="WithId"/>.</summary>
     public static class Administration
     {
@@ -91,6 +107,8 @@ public static class ApiRoutes
         /// <summary>SignalR hub: the server sends <see cref="ChangedEvent"/> when notifications change; clients then check.</summary>
         public const string Hub = "hubs/notifications";
         public const string ChangedEvent = "changed";
+        /// <summary>Sent when the debt alert days change: open customer screens reload their alerts (plan 09 §8).</summary>
+        public const string CustomerAlertsChangedEvent = "customer-alerts-changed";
     }
 
     public static string WithId(string template, long id) =>

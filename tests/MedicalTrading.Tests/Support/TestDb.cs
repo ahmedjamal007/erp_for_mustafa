@@ -24,6 +24,13 @@ internal sealed class TestUser(long? id = 1, string? name = "tester") : ICurrent
     public string? ClientIp => "127.0.0.1";
 }
 
+/// <summary>Records the live events a service publishes.</summary>
+internal sealed class FakeLiveEvents : MedicalTrading.Application.Abstractions.ILiveEvents
+{
+    public List<string> Published { get; } = [];
+    public void Publish(string eventName) => Published.Add(eventName);
+}
+
 internal sealed class FakeClock(DateTime utcNow) : TimeProvider
 {
     public DateTime UtcNow { get; set; } = utcNow;

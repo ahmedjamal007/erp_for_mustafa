@@ -22,7 +22,8 @@ public sealed class InventoryMySqlIntegrationTests
 
     private sealed class Scope(string connection, long userId) : IAsyncDisposable
     {
-        private static readonly FakeClock Clock = new(DateTime.UtcNow);
+        // The PC's own time zone: the test dates receipts with DateTime.Today (local), so "today" must be the same day.
+        private static readonly FakeClock Clock = new(DateTime.UtcNow) { Zone = TimeZoneInfo.Local };
         public AppDbContext Db { get; } = new(new DbContextOptionsBuilder<AppDbContext>()
             .UseMySQL(connection, m => m.MigrationsHistoryTable("__ef_migrations_history")).Options, new TestUser(userId, $"u{userId}"), Clock);
 
@@ -106,6 +107,40 @@ public sealed class InventoryMySqlIntegrationTests
             var batches = await check.Db.StockBatches.AsNoTracking().Where(b => b.ProductId == productId).OrderBy(b => b.Id).ToListAsync(Ct);
             Assert.Equal([2, 30], batches.Select(b => b.QuantityOnHand));
             Assert.Equal(32, await check.Db.StockMovements.Where(m => m.ProductId == productId).SumAsync(m => m.Quantity, Ct));
+
+            // 2b. Customer ledger: 20 postings to one customer at the same moment; none lost, balance = Σ ledger.
+            long customerId;
+            await using (var s = new Scope(connection, 1))
+            {
+                var locksForCustomer = new DbLocks(s.Db);
+                customerId = (await new MedicalTrading.Application.Customers.CustomerService(s.Db, locksForCustomer, new FakePermissions(), TimeProvider.System,
+                    new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()), new FakeLiveEvents())
+                    .CreateAsync(new MedicalTrading.Contracts.Customers.SaveCustomerRequest("Pharmacy", null, null, null, null, true, 0), Ct)).Id;
+            }
+            await Task.WhenAll(Enumerable.Range(1, 20).Select(async i =>
+            {
+                await using var s = new Scope(connection, 1);
+                var locksForPosting = new DbLocks(s.Db);
+                await using var tx = await locksForPosting.BeginAsync(Ct);
+                await new MedicalTrading.Application.Customers.CustomerLedger(s.Db, locksForPosting, new TestUser(1, "u1"), TimeProvider.System)
+                    .PostAsync(new MedicalTrading.Application.Customers.CustomerPosting(customerId, MedicalTrading.Domain.Customers.CustomerEntryType.Invoice,
+                        i, $"INV-{i}", DateTime.UtcNow, 1000m, 0, 0.2m, 5000m, null), Ct);
+                await s.Db.SaveChangesAsync(Ct);
+                await tx!.CommitAsync(Ct);
+            }));
+            await using (var s = new Scope(connection, 1))
+            {
+                Assert.Equal(20_000m, (await s.Db.Customers.SingleAsync(c => c.Id == customerId, Ct)).BalanceSdg);
+                Assert.Equal(20_000m, await s.Db.CustomerLedgerEntries.Where(e => e.CustomerId == customerId).SumAsync(e => e.DebitSdg, Ct));
+                Assert.Contains(await s.Db.RolePermissions.Where(p => p.Role.NormalizedName == "CASHIER").Select(p => p.Permission).ToListAsync(Ct),
+                    p => p == "customers.manage");
+                // The overdue calculation and the lookup run on MySQL (invoices of today: nobody is overdue yet).
+                var service = new MedicalTrading.Application.Customers.CustomerService(s.Db, new DbLocks(s.Db), new FakePermissions(), TimeProvider.System,
+                    new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()), new FakeLiveEvents());
+                Assert.DoesNotContain(await service.GetOverdueAsync(Ct), o => o.Id == customerId);
+                Assert.Contains(await service.LookupAsync("Pharmacy", Ct), c => c.Id == customerId && c.Overdue == null);
+                Assert.Equal(20, (await service.GetStatementAsync(customerId, null, null, Ct)).Lines.Count);
+            }
 
             // 3. Reset all inventory data on MySQL (foreign keys enforced): everything goes, numbering restarts.
             var user = new TestUser(1, "u1");

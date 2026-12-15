@@ -132,6 +132,7 @@ internal sealed class NumberSequenceConfiguration : IEntityTypeConfiguration<Num
         builder.HasData(
             new NumberSequence { Id = 1, Name = NumberSequence.Product, NextValue = 1 },
             new NumberSequence { Id = 2, Name = NumberSequence.StockReceipt, NextValue = 1 },
-            new NumberSequence { Id = 3, Name = NumberSequence.StockAdjustment, NextValue = 1 });
+            new NumberSequence { Id = 3, Name = NumberSequence.StockAdjustment, NextValue = 1 },
+            new NumberSequence { Id = 4, Name = NumberSequence.Customer, NextValue = 1 });
     }
 }

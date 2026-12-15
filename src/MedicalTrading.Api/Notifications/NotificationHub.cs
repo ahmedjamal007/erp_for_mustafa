@@ -13,9 +13,12 @@ namespace MedicalTrading.Api.Notifications;
 public sealed class NotificationHub : Hub;
 
 /// <summary>Broadcasts "changed" after notifications are committed. Fire and forget: a missed signal is caught by the 30-second check.</summary>
-internal sealed class NotificationHubSignal(IHubContext<NotificationHub> hub, ILogger<NotificationHubSignal> logger) : INotificationSignal
+internal sealed class NotificationHubSignal(IHubContext<NotificationHub> hub, ILogger<NotificationHubSignal> logger) : INotificationSignal, ILiveEvents
 {
-    public void Changed() =>
-        _ = hub.Clients.All.SendAsync(ApiRoutes.Notifications.ChangedEvent).ContinueWith(
-            t => logger.LogWarning(t.Exception, "Could not send the notifications signal"), TaskContinuationOptions.OnlyOnFaulted);
+    public void Changed() => Publish(ApiRoutes.Notifications.ChangedEvent);
+
+    /// <summary>Other live events on the same connection (e.g. customer alerts changed).</summary>
+    public void Publish(string eventName) =>
+        _ = hub.Clients.All.SendAsync(eventName).ContinueWith(
+            t => logger.LogWarning(t.Exception, "Could not send the live event {Event}", eventName), TaskContinuationOptions.OnlyOnFaulted);
 }
