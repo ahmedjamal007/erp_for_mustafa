@@ -1,0 +1,122 @@
+<UserControl x:Class="MedicalTrading.Desktop.Modules.Inventory.ReceiptsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:inv="clr-namespace:MedicalTrading.Desktop.Modules.Inventory"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=inv:ReceiptsViewModel}">
+    <Grid>
+        <!-- List mode -->
+        <DockPanel>
+            <DockPanel.Style>
+                <Style TargetType="DockPanel">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsEditing}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DockPanel.Style>
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                <Button Command="{Binding NewCommand}" Visibility="{Binding CanCreate, Converter={StaticResource BoolToVisibility}}"
+                        Style="{DynamicResource AccentButtonStyle}" Padding="12,5" Margin="0,0,16,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE710;" Style="{StaticResource Text.Icon}" FontSize="12" Margin="0,0,6,0" />
+                        <TextBlock Text="{DynamicResource Inv.NewReceipt}" />
+                    </StackPanel>
+                </Button>
+                <TextBlock Text="{DynamicResource Rates.From}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <DatePicker SelectedDate="{Binding FromDate}" Width="140" />
+                <TextBlock Text="{DynamicResource Rates.To}" VerticalAlignment="Center" Margin="12,0,6,0" />
+                <DatePicker SelectedDate="{Binding ToDate}" Width="140" />
+                <Button Command="{Binding RefreshCommand}" Content="{DynamicResource Rates.Search}" Padding="12,5" Margin="12,0,0,0" />
+            </StackPanel>
+            <TextBlock DockPanel.Dock="Top" Text="{Binding StatusMessage}" Foreground="{StaticResource Brush.Online}" Margin="0,0,0,8"
+                       Visibility="{Binding StatusMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+            <TextBlock DockPanel.Dock="Top" Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" Margin="0,0,0,8"
+                       Visibility="{Binding ErrorMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+            <DataGrid DockPanel.Dock="Bottom" ItemsSource="{Binding SelectedLines}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" Height="220" Margin="0,8,0,0">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="#" Width="40" Binding="{Binding LineNo}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Code}" Width="90" Binding="{Binding ProductCode}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Name}" Width="*" Binding="{Binding ProductName}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Batch}" Width="110" Binding="{Binding BatchNo}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Expiry}" Width="100" Binding="{Binding ExpiryDate, StringFormat=yyyy-MM-dd}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Quantity}" Width="80" Binding="{Binding Quantity, StringFormat=#\,##0}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Cost}" Width="90" Binding="{Binding UnitCostSdg, StringFormat=#\,##0.####}" />
+                </DataGrid.Columns>
+            </DataGrid>
+            <DataGrid ItemsSource="{Binding Receipts}" SelectedItem="{Binding Selected}" AutoGenerateColumns="False" IsReadOnly="True"
+                      CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" SelectionMode="Single">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Number}" Width="110" Binding="{Binding Number}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Date}" Width="100" Binding="{Binding ReceiptDate, StringFormat=yyyy-MM-dd}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Kind}" Width="110" Binding="{Binding Kind, Converter={StaticResource EnumText}, ConverterParameter=Inv.Kind}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Quantity}" Width="90" Binding="{Binding TotalQuantity, StringFormat=#\,##0}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.CostValue}" Width="120" Binding="{Binding TotalCostSdg, StringFormat=#\,##0.##}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.User}" Width="150" Binding="{Binding CreatedBy}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Notes}" Width="*" Binding="{Binding Notes}" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+
+        <!-- New receipt -->
+        <DockPanel Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}">
+            <Grid DockPanel.Dock="Top">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="340" />
+                    <ColumnDefinition Width="24" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource Inv.NewReceipt}" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock Text="{DynamicResource Inv.Col.Date}" Style="{StaticResource Text.FieldLabel}" />
+                    <DatePicker SelectedDate="{Binding ReceiptDate}" />
+                    <TextBlock Text="{DynamicResource Inv.Notes}" Style="{StaticResource Text.FieldLabel}" />
+                    <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="{DynamicResource Inv.AddItemsHint}" Style="{StaticResource Text.FieldLabel}" Margin="0,0,0,4" />
+                    <inv:ProductPickerView DataContext="{Binding Picker}" MaxWidth="520" HorizontalAlignment="Left" Width="520" />
+                </StackPanel>
+            </Grid>
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" Margin="0,0,0,8"
+                           Visibility="{Binding ErrorMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+                <ProgressBar IsIndeterminate="True" Height="3" Margin="0,0,0,8" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                <StackPanel Orientation="Horizontal">
+                    <Button Command="{Binding SaveCommand}" Content="{DynamicResource Inv.SaveReceipt}" Style="{DynamicResource AccentButtonStyle}" Padding="20,6" />
+                    <Button Command="{Binding CancelEditCommand}" Content="{DynamicResource Common.Cancel}" Padding="14,6" Margin="8,0,0,0" />
+                </StackPanel>
+            </StackPanel>
+            <DataGrid ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}" AutoGenerateColumns="False" CanUserAddRows="False"
+                      CanUserDeleteRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" Margin="0,12,0,0">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Name}" Width="*" Binding="{Binding Product}" IsReadOnly="True" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Batch}" Width="130" Binding="{Binding BatchNo, UpdateSourceTrigger=PropertyChanged}" />
+                    <DataGridTemplateColumn Header="{DynamicResource Inv.Col.Expiry}" Width="150">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type inv:ReceiptLineRow}">
+                                <DatePicker SelectedDate="{Binding Expiry, UpdateSourceTrigger=PropertyChanged}" BorderThickness="0" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Quantity}" Width="90" Binding="{Binding QuantityText, UpdateSourceTrigger=PropertyChanged}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Cost}" Width="110" Binding="{Binding CostText, UpdateSourceTrigger=PropertyChanged}" />
+                    <DataGridTemplateColumn Width="50">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type inv:ReceiptLineRow}">
+                                <Button Command="{Binding DataContext.RemoveLineCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                        CommandParameter="{Binding}" ToolTip="{DynamicResource Company.Remove}" Padding="6,2">
+                                    <TextBlock Text="&#xE74D;" Style="{StaticResource Text.Icon}" FontSize="12" Foreground="{StaticResource Brush.Error}" />
+                                </Button>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+    </Grid>
+</UserControl>

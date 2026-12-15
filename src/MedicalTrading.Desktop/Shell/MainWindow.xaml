@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:shell="clr-namespace:MedicalTrading.Desktop.Shell"
         xmlns:settings="clr-namespace:MedicalTrading.Desktop.Modules.Settings"
+        xmlns:inv="clr-namespace:MedicalTrading.Desktop.Modules.Inventory"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=shell:MainViewModel}"
         Title="{DynamicResource App.Title}"
@@ -18,6 +19,9 @@
                 <TextBlock Text="{Binding Welcome}" Style="{StaticResource Text.PageTitle}" />
                 <TextBlock Text="{Binding Body}" Style="{StaticResource Text.Muted}" FontSize="15" MaxWidth="720" HorizontalAlignment="Left" />
             </StackPanel>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type inv:InventoryPageViewModel}">
+            <inv:InventoryView />
         </DataTemplate>
         <DataTemplate DataType="{x:Type settings:SettingsPageViewModel}">
             <settings:SettingsView />

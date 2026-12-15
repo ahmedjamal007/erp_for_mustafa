@@ -6,6 +6,7 @@ using MedicalTrading.ApiClient.Endpoints;
 using MedicalTrading.Contracts.Security;
 using MedicalTrading.Contracts.Settings;
 using MedicalTrading.Desktop.Core;
+using MedicalTrading.Desktop.Modules.Inventory;
 using MedicalTrading.Desktop.Modules.Settings;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -48,7 +49,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         [
             new(loc["Nav.Home"], "", null, () => new HomePageViewModel($"{loc["Home.Welcome"]}, {UserFullName}", loc["Home.Body"])),
             Placeholder("Nav.Sales", ""),
-            Placeholder("Nav.Inventory", ""),
+            new(loc["Nav.Inventory"], "", Permissions.Inventory.View, () => services.GetRequiredService<InventoryPageViewModel>()),
             Placeholder("Nav.Customers", ""),
             Placeholder("Nav.Suppliers", ""),
             Placeholder("Nav.Treasury", ""),

@@ -37,3 +37,31 @@ public sealed class ExcelExporterTests
         Assert.NotNull(sheet.AutoFilter);
     }
 }
+
+public sealed class ExcelReaderTests
+{
+    [Fact]
+    public void Reads_rows_by_header_key_with_dates_and_numbers_as_text()
+    {
+        using var workbook = new ClosedXML.Excel.XLWorkbook();
+        var sheet = workbook.Worksheets.Add("Stock");
+        sheet.Cell(1, 1).Value = "Code (الكود)";
+        sheet.Cell(1, 2).Value = "ExpiryDate (تاريخ الانتهاء)";
+        sheet.Cell(1, 3).Value = "Quantity";
+        sheet.Cell(2, 1).Value = "P000001";
+        sheet.Cell(2, 2).Value = new DateTime(2027, 6, 30);
+        sheet.Cell(2, 3).Value = 1500;
+        sheet.Cell(4, 1).Value = "P000002"; // row 3 is empty
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        stream.Position = 0;
+
+        var rows = MedicalTrading.Reporting.Excel.ExcelReader.Read(stream);
+
+        Assert.Equal([2, 4], rows.Select(r => r.RowNumber));
+        Assert.Equal("P000001", rows[0]["Code"]);
+        Assert.Equal("2027-06-30", rows[0]["ExpiryDate"]);
+        Assert.Equal("1500", rows[0]["Quantity"]);
+        Assert.Null(rows[1]["Quantity"]);
+    }
+}

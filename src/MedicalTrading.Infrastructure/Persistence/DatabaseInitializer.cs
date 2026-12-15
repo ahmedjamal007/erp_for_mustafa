@@ -3,6 +3,7 @@ using MedicalTrading.Application.Abstractions;
 using MedicalTrading.Application.Identity;
 using MedicalTrading.Contracts.Security;
 using MedicalTrading.Domain.Identity;
+using MedicalTrading.Domain.Inventory;
 using MedicalTrading.Domain.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -33,6 +34,15 @@ public sealed class DatabaseInitializer(
         var adminRole = await EnsureAdministratorRoleAsync(cancellationToken);
         await EnsureFirstAdministratorAsync(adminRole, cancellationToken);
         await EnsureCompanyProfileAsync(cancellationToken);
+        await EnsureInventorySettingsAsync(cancellationToken);
+    }
+
+    private async Task EnsureInventorySettingsAsync(CancellationToken cancellationToken)
+    {
+        if (await db.InventorySettings.AnyAsync(s => s.Id == InventorySettings.SingletonId, cancellationToken))
+            return;
+        db.InventorySettings.Add(new InventorySettings { Id = InventorySettings.SingletonId });
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>The single company profile row; empty until an administrator fills it in.</summary>

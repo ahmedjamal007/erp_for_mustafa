@@ -36,6 +36,34 @@ public static class ApiRoutes
         public const string Current = Prefix + "/current";
     }
 
+    /// <summary>Products and stock (plan 06). Templates contain {id}: build URLs with <see cref="WithId"/>.</summary>
+    public static class Inventory
+    {
+        public const string Prefix = Base + "/inventory";
+        public const string Categories = Prefix + "/categories";
+        public const string Category = Categories + "/{id}";
+        public const string Products = Prefix + "/products";
+        public const string Product = Products + "/{id}";
+        public const string ProductBatches = Product + "/batches";
+        public const string ProductMovements = Product + "/movements";
+        public const string ProductPriceHistory = Product + "/price-history";
+        public const string Receipts = Prefix + "/receipts";
+        public const string Receipt = Receipts + "/{id}";
+        public const string Adjustments = Prefix + "/adjustments";
+        public const string Adjustment = Adjustments + "/{id}";
+        public const string AdjustmentApprove = Adjustment + "/approve";
+        public const string AdjustmentReject = Adjustment + "/reject";
+        public const string OpeningValidate = Prefix + "/opening-stock/validate";
+        public const string OpeningImport = Prefix + "/opening-stock/import";
+        public const string StockReport = Prefix + "/reports/stock";
+        public const string ExpiringReport = Prefix + "/reports/expiring";
+        public const string LowStockReport = Prefix + "/reports/low-stock";
+        public const string Settings = Prefix + "/settings";
+    }
+
+    public static string WithId(string template, long id) =>
+        template.Replace("{id}", id.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+
     /// <summary>Database backup and restore (admin.backup). Changes are accepted only from the Main Computer.</summary>
     public static class Backup
     {

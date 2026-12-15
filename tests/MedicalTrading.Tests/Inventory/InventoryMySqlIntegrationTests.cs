@@ -1,0 +1,109 @@
+using MedicalTrading.Application.Abstractions;
+using MedicalTrading.Application.Common.Exceptions;
+using MedicalTrading.Application.Inventory;
+using MedicalTrading.Contracts.Inventory;
+using MedicalTrading.Infrastructure.Persistence;
+using MedicalTrading.Tests.Support;
+using Microsoft.EntityFrameworkCore;
+using MySql.Data.MySqlClient;
+
+namespace MedicalTrading.Tests.Inventory;
+
+/// <summary>
+/// Row locks and READ COMMITTED transactions on real MySQL (the in-memory provider ignores both). Opt-in: set
+/// MT_BACKUP_IT_CONNECTION. Uses the scratch database &lt;db&gt;_verify (created and dropped here), never the real one;
+/// do not run it while a backup is being verified.
+/// </summary>
+[Collection(MySqlVerifyDatabase.Name)]
+public sealed class InventoryMySqlIntegrationTests
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private sealed class Scope(string connection, long userId) : IAsyncDisposable
+    {
+        private static readonly FakeClock Clock = new(DateTime.UtcNow);
+        public AppDbContext Db { get; } = new(new DbContextOptionsBuilder<AppDbContext>()
+            .UseMySQL(connection, m => m.MigrationsHistoryTable("__ef_migrations_history")).Options, new TestUser(userId, $"u{userId}"), Clock);
+
+        public StockService Stock()
+        {
+            var user = new TestUser(userId, $"u{userId}");
+            var locks = new DbLocks(Db);
+            return new StockService(Db, locks, new StockLedger(Db, user, Clock), new NumberSequences(Db, locks), new FakePermissions(), user,
+                new InventoryClock(Db, Clock));
+        }
+
+        public CatalogService Catalog()
+        {
+            var locks = new DbLocks(Db);
+            return new CatalogService(Db, locks, new NumberSequences(Db, locks), new FakePermissions(), new InventoryClock(Db, Clock));
+        }
+
+        public ValueTask DisposeAsync() => Db.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Concurrent_operations_never_break_the_stock_rules()
+    {
+        var baseConnection = Environment.GetEnvironmentVariable("MT_BACKUP_IT_CONNECTION");
+        Assert.SkipWhen(string.IsNullOrWhiteSpace(baseConnection), "Set MT_BACKUP_IT_CONNECTION to run against MySQL.");
+        var builder = new MySqlConnectionStringBuilder(baseConnection);
+        builder.Database += "_verify";
+        var connection = builder.ConnectionString;
+
+        await using (var setup = new Scope(connection, 1))
+        {
+            await setup.Db.Database.EnsureDeletedAsync(Ct);
+            await setup.Db.Database.MigrateAsync(Ct);
+        }
+        try
+        {
+            long productId;
+            long batchId;
+            var expiry = DateOnly.FromDateTime(DateTime.Today).AddYears(1);
+            await using (var s = new Scope(connection, 1))
+            {
+                productId = (await s.Catalog().CreateProductAsync(new SaveProductRequest(null, "Gloves", null, null, null, 10m, 0, null, true, 0), Ct)).Id;
+                await s.Stock().CreateReceiptAsync(new CreateStockReceiptRequest(DateOnly.FromDateTime(DateTime.Today), null,
+                    [new(productId, "A", expiry, 10, 5m)], Guid.NewGuid()), Ct);
+                batchId = await s.Db.StockBatches.Where(b => b.ProductId == productId).Select(b => b.Id).SingleAsync(Ct);
+            }
+
+            // 1. Two approvals that together need 16 of the 10 pieces, at the same moment: exactly one succeeds.
+            var requests = new List<StockAdjustmentDto>();
+            for (var i = 0; i < 2; i++)
+            {
+                await using var s = new Scope(connection, 1);
+                requests.Add(await s.Stock().RequestAdjustmentAsync(new CreateStockAdjustmentRequest(AdjustmentReasonDto.Damaged, null,
+                    [new(batchId, -8)], Guid.NewGuid()), Ct));
+            }
+            var outcomes = await Task.WhenAll(requests.Select(async r =>
+            {
+                await using var s = new Scope(connection, 2);
+                try { await s.Stock().ApproveAdjustmentAsync(r.Id, new DecideAdjustmentRequest(null, r.Version), Ct); return true; }
+                catch (BusinessRuleException) { return false; }
+            }));
+            Assert.Equal(1, outcomes.Count(ok => ok));
+
+            // 2. Ten receipts into the same NEW batch at the same moment: one batch, every piece counted, numbers unique.
+            var newExpiry = expiry.AddYears(1);
+            var receipts = await Task.WhenAll(Enumerable.Range(0, 10).Select(async _ =>
+            {
+                await using var s = new Scope(connection, 1);
+                return await s.Stock().CreateReceiptAsync(new CreateStockReceiptRequest(DateOnly.FromDateTime(DateTime.Today), null,
+                    [new(productId, "B", newExpiry, 3, 7m)], Guid.NewGuid()), Ct);
+            }));
+            Assert.Equal(10, receipts.Select(r => r.Number).Distinct().Count());
+
+            await using var check = new Scope(connection, 1);
+            var batches = await check.Db.StockBatches.AsNoTracking().Where(b => b.ProductId == productId).OrderBy(b => b.Id).ToListAsync(Ct);
+            Assert.Equal([2, 30], batches.Select(b => b.QuantityOnHand));
+            Assert.Equal(32, await check.Db.StockMovements.Where(m => m.ProductId == productId).SumAsync(m => m.Quantity, Ct));
+        }
+        finally
+        {
+            await using var cleanup = new Scope(connection, 1);
+            await cleanup.Db.Database.EnsureDeletedAsync(Ct);
+        }
+    }
+}

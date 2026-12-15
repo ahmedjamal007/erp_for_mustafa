@@ -6,6 +6,7 @@ using System.Windows.Threading;
 using MedicalTrading.ApiClient;
 using MedicalTrading.Desktop.Core;
 using MedicalTrading.Desktop.Login;
+using MedicalTrading.Desktop.Modules.Inventory;
 using MedicalTrading.Desktop.Modules.Settings;
 using MedicalTrading.Desktop.Shell;
 using MedicalTrading.Reporting;
@@ -100,7 +101,11 @@ public partial class App
         builder.Services.AddTransient<ExchangeRatesViewModel>();
         builder.Services.AddTransient<BackupViewModel>();
         builder.Services.AddTransient<RestoreViewModel>().AddTransient<RestoreWindow>();
+        builder.Services.AddTransient<InventorySettingsViewModel>();
         builder.Services.AddTransient<SettingsPageViewModel>();
+        builder.Services.AddTransient<ProductsViewModel>().AddTransient<CategoriesViewModel>().AddTransient<ReceiptsViewModel>()
+            .AddTransient<AdjustmentsViewModel>().AddTransient<MovementCardViewModel>().AddTransient<InventoryReportsViewModel>()
+            .AddTransient<OpeningImportViewModel>().AddTransient<InventoryPageViewModel>();
 
         return builder.Build();
     }

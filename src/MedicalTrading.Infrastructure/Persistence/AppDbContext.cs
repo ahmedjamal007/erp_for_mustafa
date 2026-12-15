@@ -3,6 +3,7 @@ using MedicalTrading.Application.Abstractions;
 using MedicalTrading.Domain.Auditing;
 using MedicalTrading.Domain.Common;
 using MedicalTrading.Domain.Identity;
+using MedicalTrading.Domain.Inventory;
 using MedicalTrading.Domain.Settings;
 using MedicalTrading.Infrastructure.Persistence.Auditing;
 using MedicalTrading.Infrastructure.Persistence.Conventions;
@@ -25,6 +26,17 @@ public sealed class AppDbContext(
     public DbSet<CompanyLocation> CompanyLocations => Set<CompanyLocation>();
     public DbSet<CompanyLogo> CompanyLogos => Set<CompanyLogo>();
     public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
+    public DbSet<NumberSequence> NumberSequences => Set<NumberSequence>();
+    public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<ProductPriceChange> ProductPriceChanges => Set<ProductPriceChange>();
+    public DbSet<StockBatch> StockBatches => Set<StockBatch>();
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+    public DbSet<StockReceipt> StockReceipts => Set<StockReceipt>();
+    public DbSet<StockReceiptLine> StockReceiptLines => Set<StockReceiptLine>();
+    public DbSet<StockAdjustment> StockAdjustments => Set<StockAdjustment>();
+    public DbSet<StockAdjustmentLine> StockAdjustmentLines => Set<StockAdjustmentLine>();
+    public DbSet<InventorySettings> InventorySettings => Set<InventorySettings>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -33,6 +45,8 @@ public sealed class AppDbContext(
         // Short text by default; long text must be declared explicitly (avoids un-indexable LONGTEXT).
         configurationBuilder.Properties<string>().HaveMaxLength(256);
         configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+        // Calendar dates (expiry, document dates): MySQL DATE.
+        configurationBuilder.Properties<DateOnly>().HaveConversion<DateOnlyConverter>().HaveColumnType("date");
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

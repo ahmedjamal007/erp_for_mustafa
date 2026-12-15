@@ -24,12 +24,14 @@ public sealed partial class SettingsPageViewModel : ObservableObject
 {
     private readonly HashSet<ISettingsTab> _loaded = [];
 
-    public SettingsPageViewModel(AuthSession session, CompanyProfileViewModel company, ExchangeRatesViewModel rates, BackupViewModel backup)
+    public SettingsPageViewModel(AuthSession session, CompanyProfileViewModel company, ExchangeRatesViewModel rates, BackupViewModel backup,
+        InventorySettingsViewModel inventory)
     {
         var tabs = new List<ISettingsTab>();
         if (session.Has(Permissions.Administration.Settings)) tabs.Add(company);
         if (session.Has(Permissions.Rates.View)) tabs.Add(rates);
         if (session.Has(Permissions.Administration.Backup)) tabs.Add(backup);
+        if (session.Has(Permissions.Administration.Settings)) tabs.Add(inventory);
         Tabs = tabs;
         Rates = rates;
         Backup = backup;

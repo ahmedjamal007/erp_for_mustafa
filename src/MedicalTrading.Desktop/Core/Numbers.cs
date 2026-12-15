@@ -12,6 +12,9 @@ public static class Numbers
     /// <summary>An exchange rate: grouping, up to 4 decimals, no trailing zeros (5,000 / 5,012.5).</summary>
     public static string Rate(decimal value) => value.ToString("#,##0.####", CultureInfo.InvariantCulture);
 
+    /// <summary>An amount of money: grouping, up to 2 decimals (150 / 1,250.5).</summary>
+    public static string Money(decimal value) => value.ToString("#,##0.##", CultureInfo.InvariantCulture);
+
     public static bool TryParseDecimal(string? text, out decimal value)
     {
         value = 0;

@@ -4,6 +4,9 @@
     <!-- App-wide look on top of the built-in Fluent theme. Keep colors and sizes here, not in views. -->
     <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
     <core:NotEmptyToVisibilityConverter x:Key="NotEmptyToVisibility" />
+    <core:NotZeroToVisibilityConverter x:Key="NotZeroToVisibility" />
+    <core:EnumTextConverter x:Key="EnumText" />
+    <core:UtcToLocalTextConverter x:Key="UtcToLocal" />
 
     <SolidColorBrush x:Key="Brush.Brand" Color="#0F4C81" />
     <SolidColorBrush x:Key="Brush.BrandForeground" Color="White" />

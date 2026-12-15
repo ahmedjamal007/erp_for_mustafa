@@ -1,5 +1,7 @@
+using MedicalTrading.Application.Abstractions;
 using MedicalTrading.Application.Backup;
 using MedicalTrading.Application.Identity;
+using MedicalTrading.Application.Inventory;
 using MedicalTrading.Application.Settings;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,6 +17,18 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<ICompanyProfileService, CompanyProfileService>();
         services.AddScoped<IExchangeRateService, ExchangeRateService>();
+
+        services.AddScoped<IPermissionChecker, PermissionChecker>();
+
+        // Inventory (plan 06). StockLedger is the one place where stock quantities change; POS and purchases will use it too.
+        services.AddScoped<InventoryClock>();
+        services.AddScoped<NumberSequences>();
+        services.AddScoped<StockLedger>();
+        services.AddScoped<ICatalogService, CatalogService>();
+        services.AddScoped<StockService>();
+        services.AddScoped<IStockService>(sp => sp.GetRequiredService<StockService>());
+        services.AddScoped<IInventoryReportService, InventoryReportService>();
+        services.AddScoped<IOpeningStockImportService, OpeningStockImportService>();
 
         // Backup (plan 01): one coordinator and one maintenance state for the whole API process.
         services.AddSingleton<MaintenanceState>();

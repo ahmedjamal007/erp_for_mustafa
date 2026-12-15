@@ -1,0 +1,73 @@
+<UserControl x:Class="MedicalTrading.Desktop.Modules.Inventory.InventoryReportsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:inv="clr-namespace:MedicalTrading.Desktop.Modules.Inventory"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=inv:InventoryReportsViewModel}">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+            <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" Width="220" />
+            <CheckBox IsChecked="{Binding IncludeInactive}" Content="{DynamicResource Inv.ShowDisabled}" Margin="12,0,0,0" VerticalAlignment="Center"
+                      Visibility="{Binding IsStockList, Converter={StaticResource BoolToVisibility}}" />
+            <StackPanel Orientation="Horizontal" Margin="12,0,0,0" Visibility="{Binding IsExpiring, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="{DynamicResource Inv.WithinDays}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBox Text="{Binding WithinDaysText, UpdateSourceTrigger=PropertyChanged}" Width="70" FlowDirection="LeftToRight" />
+            </StackPanel>
+            <Button Command="{Binding RefreshCommand}" Content="{DynamicResource Rates.Search}" Padding="12,5" Margin="12,0,0,0" />
+            <Button Command="{Binding ExportCommand}" Content="{DynamicResource Rates.Export}" Padding="12,5" Margin="8,0,0,0" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding SummaryText}" FontWeight="SemiBold" Margin="0,0,0,8" TextWrapping="Wrap" />
+        <TextBlock DockPanel.Dock="Top" Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" Margin="0,0,0,8"
+                   Visibility="{Binding ErrorMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+        <Grid>
+            <DataGrid ItemsSource="{Binding StockRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" Visibility="{Binding IsStockList, Converter={StaticResource BoolToVisibility}}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Code}" Width="90" Binding="{Binding Code}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Name}" Width="*" Binding="{Binding NameAr}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Category}" Width="130" Binding="{Binding Category}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Quantity}" Width="90" Binding="{Binding Quantity, StringFormat=#\,##0}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.RetailPrice}" Width="100" Binding="{Binding RetailPriceSdg, StringFormat=#\,##0.##}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.RetailValue}" Width="130" Binding="{Binding RetailValueSdg, StringFormat=#\,##0.##}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.CostValue}" Width="130" Binding="{Binding CostValueSdg, StringFormat=#\,##0.##}" />
+                </DataGrid.Columns>
+            </DataGrid>
+            <DataGrid ItemsSource="{Binding ExpiringRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" Visibility="{Binding IsExpiring, Converter={StaticResource BoolToVisibility}}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Code}" Width="90" Binding="{Binding Code}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Name}" Width="*" Binding="{Binding NameAr}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Batch}" Width="120" Binding="{Binding BatchNo}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Expiry}" Width="100" Binding="{Binding ExpiryDate, StringFormat=yyyy-MM-dd}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.DaysLeft}" Width="90" Binding="{Binding DaysLeft}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Quantity}" Width="90" Binding="{Binding Quantity, StringFormat=#\,##0}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.State}" Width="110" Binding="{Binding State, Converter={StaticResource EnumText}, ConverterParameter=Inv.Expiry}">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{StaticResource Brush.Warning}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding State}" Value="Expired">
+                                        <Setter Property="Foreground" Value="{StaticResource Brush.Error}" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+            <DataGrid ItemsSource="{Binding LowStockRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" Visibility="{Binding IsLowStock, Converter={StaticResource BoolToVisibility}}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Code}" Width="90" Binding="{Binding Code}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Name}" Width="*" Binding="{Binding NameAr}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Category}" Width="130" Binding="{Binding Category}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Quantity}" Width="90" Binding="{Binding Quantity, StringFormat=#\,##0}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.MinStock}" Width="110" Binding="{Binding MinStockQty, StringFormat=#\,##0}" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+    </DockPanel>
+</UserControl>

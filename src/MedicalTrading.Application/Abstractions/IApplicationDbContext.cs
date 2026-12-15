@@ -1,5 +1,7 @@
 using MedicalTrading.Domain.Auditing;
+using MedicalTrading.Domain.Common;
 using MedicalTrading.Domain.Identity;
+using MedicalTrading.Domain.Inventory;
 using MedicalTrading.Domain.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -25,6 +27,21 @@ public interface IApplicationDbContext
     DbSet<CompanyLocation> CompanyLocations { get; }
     DbSet<CompanyLogo> CompanyLogos { get; }
     DbSet<ExchangeRate> ExchangeRates { get; }
+
+    // Common
+    DbSet<NumberSequence> NumberSequences { get; }
+
+    // Inventory
+    DbSet<ProductCategory> ProductCategories { get; }
+    DbSet<Product> Products { get; }
+    DbSet<ProductPriceChange> ProductPriceChanges { get; }
+    DbSet<StockBatch> StockBatches { get; }
+    DbSet<StockMovement> StockMovements { get; }
+    DbSet<StockReceipt> StockReceipts { get; }
+    DbSet<StockReceiptLine> StockReceiptLines { get; }
+    DbSet<StockAdjustment> StockAdjustments { get; }
+    DbSet<StockAdjustmentLine> StockAdjustmentLines { get; }
+    DbSet<InventorySettings> InventorySettings { get; }
 
     /// <summary>For explicit transactions (BeginTransactionAsync) in multi-step operations.</summary>
     DatabaseFacade Database { get; }

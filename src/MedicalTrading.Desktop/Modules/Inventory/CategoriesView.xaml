@@ -1,0 +1,38 @@
+<UserControl x:Class="MedicalTrading.Desktop.Modules.Inventory.CategoriesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:inv="clr-namespace:MedicalTrading.Desktop.Modules.Inventory"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=inv:CategoriesViewModel}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MaxWidth="560" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="360" />
+        </Grid.ColumnDefinitions>
+        <DataGrid ItemsSource="{Binding Categories}" SelectedItem="{Binding Selected}" AutoGenerateColumns="False" IsReadOnly="True"
+                  CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" SelectionMode="Single">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="{DynamicResource Inv.NameAr}" Width="*" Binding="{Binding NameAr}" />
+                <DataGridTextColumn Header="{DynamicResource Inv.NameEn}" Width="*" Binding="{Binding NameEn}" />
+                <DataGridCheckBoxColumn Header="{DynamicResource Inv.Col.Active}" Width="60" Binding="{Binding IsActive, Mode=OneWay}" />
+            </DataGrid.Columns>
+        </DataGrid>
+        <StackPanel Grid.Column="2" IsEnabled="{Binding CanManage}">
+            <Button Command="{Binding NewCommand}" Content="{DynamicResource Inv.NewCategory}" HorizontalAlignment="Left" Padding="12,5" />
+            <TextBlock Text="{DynamicResource Inv.NameAr}" Style="{StaticResource Text.FieldLabel}" />
+            <TextBox Text="{Binding NameAr, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" />
+            <TextBlock Text="{DynamicResource Inv.NameEn}" Style="{StaticResource Text.FieldLabel}" />
+            <TextBox Text="{Binding NameEn, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" FlowDirection="LeftToRight" />
+            <CheckBox IsChecked="{Binding IsActive}" Content="{DynamicResource Inv.Active}" Margin="0,10,0,0" />
+            <Button Command="{Binding SaveCommand}" Content="{DynamicResource Common.Save}" Style="{DynamicResource AccentButtonStyle}"
+                    HorizontalAlignment="Left" Padding="20,6" Margin="0,12,0,0" />
+            <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}"
+                       Visibility="{Binding ErrorMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+            <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource Brush.Online}" Margin="0,8,0,0"
+                       Visibility="{Binding StatusMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

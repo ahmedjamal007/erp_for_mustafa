@@ -35,6 +35,18 @@ public static class Permissions
         public const string Backup = "admin.backup";
     }
 
+    /// <summary>Products, batches and stock (plan 06 §7).</summary>
+    public static class Inventory
+    {
+        public const string View = "inventory.view";
+        /// <summary>Buying prices, stock value and profit columns.</summary>
+        public const string CostsView = "inventory.costs.view";
+        public const string ProductsManage = "inventory.products.manage";
+        public const string ReceiptsCreate = "inventory.receipts.create";
+        public const string AdjustmentsRequest = "inventory.adjustments.request";
+        public const string AdjustmentsApprove = "inventory.adjustments.approve";
+    }
+
     /// <summary>
     /// SDG/USD exchange rates. The rate in effect now is readable by every signed-in user
     /// (status bar, sales); these codes guard the history and setting a new rate.
