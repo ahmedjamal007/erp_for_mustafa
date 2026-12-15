@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    WPF desktop client (presentation layer only). Talks to the API through MedicalTrading.ApiClient;
+    it never connects to MySQL and never references Domain/Application/Infrastructure.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>MedicalTrading.Desktop</AssemblyName>
+    <!-- WPF0001: Fluent ThemeMode is flagged experimental; it is the supported way to get the Windows 11 look. -->
+    <!-- CA1822: WPF binds to instance properties, so "make it static" is wrong advice for view models. -->
+    <NoWarn>$(NoWarn);WPF0001;CA1822</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MedicalTrading.Contracts\MedicalTrading.Contracts.csproj" />
+    <ProjectReference Include="..\MedicalTrading.ApiClient\MedicalTrading.ApiClient.csproj" />
+    <ProjectReference Include="..\MedicalTrading.Reporting\MedicalTrading.Reporting.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Serilog.Extensions.Hosting" />
+    <PackageReference Include="Serilog.Settings.Configuration" />
+    <PackageReference Include="Serilog.Sinks.File" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

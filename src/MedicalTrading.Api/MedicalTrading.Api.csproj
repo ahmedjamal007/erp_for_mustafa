@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!--
+    The only process that talks to MySQL. Runs on the Main Computer as a Windows service;
+    desktop clients (and later mobile / Telegram) call it over the LAN.
+  -->
+  <PropertyGroup>
+    <UserSecretsId>medical-trading-api-6f2c1e7a</UserSecretsId>
+    <AssemblyName>MedicalTrading.Api</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MedicalTrading.Infrastructure\MedicalTrading.Infrastructure.csproj" />
+    <ProjectReference Include="..\MedicalTrading.Reporting\MedicalTrading.Reporting.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+    <PackageReference Include="Scalar.AspNetCore" />
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Serilog.Settings.Configuration" />
+    <PackageReference Include="Serilog.Sinks.File" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Template only; the real appsettings.Production.json is created on the Main Computer and never committed. -->
+    <Content Update="appsettings.Production.template.json" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

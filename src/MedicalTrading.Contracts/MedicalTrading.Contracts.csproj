@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The public "language" of the API: request/response DTOs, route constants, permission codes.
+    Shared by the API, the desktop client and any future client (mobile app, Telegram bot).
+    Must stay dependency-free.
+  -->
+</Project>

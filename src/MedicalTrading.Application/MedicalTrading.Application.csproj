@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Business logic (use cases) for every module. Depends only on Domain + Contracts and on
+    EF Core's abstractions (DbSet/LINQ), never on MySQL, ASP.NET Core or WPF.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\MedicalTrading.Domain\MedicalTrading.Domain.csproj" />
+    <ProjectReference Include="..\MedicalTrading.Contracts\MedicalTrading.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MedicalTrading.Tests" />
+  </ItemGroup>
+</Project>
