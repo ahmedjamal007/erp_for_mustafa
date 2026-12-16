@@ -99,6 +99,11 @@ public partial class App
         builder.Services.AddTransient<Modules.Customers.CustomersViewModel>().AddTransient<Modules.Customers.CustomerImportViewModel>()
             .AddTransient<Modules.Customers.OverdueCustomersViewModel>().AddTransient<Modules.Customers.CustomerStatementViewModel>()
             .AddTransient<Modules.Customers.CustomersPageViewModel>();
+        builder.Services.AddTransient<Modules.Sales.InvoicePrinter>().AddTransient<Modules.Sales.PosViewModel>()
+            .AddTransient<Modules.Sales.SalesInvoicesViewModel>().AddTransient<Modules.Sales.SalesPageViewModel>();
+        builder.Services.AddTransient<Modules.Treasury.CashBoxViewModel>().AddTransient<Modules.Treasury.BankAccountsViewModel>()
+            .AddTransient<Modules.Treasury.BanksViewModel>().AddTransient<Modules.Treasury.ChequesViewModel>()
+            .AddTransient<Modules.Treasury.TreasuryPageViewModel>();
         builder.Services.AddTransient<Modules.Administration.UsersViewModel>().AddTransient<Modules.Administration.RolesViewModel>()
             .AddTransient<Modules.Administration.AuditViewModel>().AddTransient<Modules.Administration.AdministrationPageViewModel>();
 

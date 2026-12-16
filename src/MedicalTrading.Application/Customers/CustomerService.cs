@@ -34,6 +34,9 @@ public interface ICustomerService
     /// <summary>Autocomplete of the customer transactions screen: name, phone or code; inactive customers included.</summary>
     Task<IReadOnlyList<CustomerLookupDto>> LookupAsync(string? q, CancellationToken cancellationToken = default);
 
+    /// <summary>One customer as the autocomplete shows it (with the overdue badge); null when not found. Used by POS.</summary>
+    Task<CustomerLookupDto?> GetLookupAsync(long id, CancellationToken cancellationToken = default);
+
     /// <summary>All overdue customers, most days first (plan 09 §8, D1/D2/D4). Empty when the alert is off.</summary>
     Task<IReadOnlyList<OverdueCustomerDto>> GetOverdueAsync(CancellationToken cancellationToken = default);
 
@@ -109,6 +112,8 @@ internal sealed class CustomerService(
         if (customer.Version != request.Version)
             throw new ConflictException("This customer was changed by another user after you opened it. Reload and apply your changes again.");
         await EnsureMobileFreeAsync(input.Mobile, id, cancellationToken);
+        if (customer.IsCashCustomer && !request.IsActive)
+            throw new BusinessRuleException("The cash customer is built in and cannot be deactivated.");
         customer.Name = input.Name;
         customer.Mobile = input.Mobile;
         customer.MobileKey = Customer.MobileKeyOf(input.Mobile);
@@ -125,7 +130,10 @@ internal sealed class CustomerService(
         if (!await permissions.IsAdministratorAsync(cancellationToken))
             throw new ForbiddenException("Only an administrator can delete a customer. Deactivate it instead.");
         var customer = await db.Customers.FirstOrDefaultAsync(c => c.Id == id, cancellationToken) ?? throw new NotFoundException("Customer", id);
-        if (await db.CustomerLedgerEntries.AnyAsync(e => e.CustomerId == id, cancellationToken))
+        if (customer.IsCashCustomer)
+            throw new BusinessRuleException("The cash customer is built in and cannot be deleted.");
+        if (await db.CustomerLedgerEntries.AnyAsync(e => e.CustomerId == id, cancellationToken)
+            || await db.SalesInvoices.AnyAsync(i => i.CustomerId == id, cancellationToken))
             throw new BusinessRuleException("This customer has transactions and cannot be deleted. Deactivate it instead.");
         db.Customers.Remove(customer);
         await db.SaveChangesAsync(cancellationToken);
@@ -268,6 +276,15 @@ internal sealed class CustomerService(
             .ToListAsync(cancellationToken);
         var overdue = await OverdueAsync(await AlertDaysAsync(cancellationToken), [.. rows.Select(r => r.Id)], cancellationToken);
         return [.. rows.Select(c => new CustomerLookupDto(c.Id, c.Code, c.Name, c.Mobile, c.BalanceSdg, c.IsActive, overdue.GetValueOrDefault(c.Id)))];
+    }
+
+    public async Task<CustomerLookupDto?> GetLookupAsync(long id, CancellationToken cancellationToken = default)
+    {
+        var c = await db.Customers.AsNoTracking().Where(x => x.Id == id)
+            .Select(x => new { x.Id, x.Code, x.Name, x.Mobile, x.BalanceSdg, x.IsActive }).FirstOrDefaultAsync(cancellationToken);
+        if (c is null) return null;
+        var overdue = await OverdueAsync(await AlertDaysAsync(cancellationToken), [id], cancellationToken);
+        return new CustomerLookupDto(c.Id, c.Code, c.Name, c.Mobile, c.BalanceSdg, c.IsActive, overdue.GetValueOrDefault(id));
     }
 
     public async Task<IReadOnlyList<OverdueCustomerDto>> GetOverdueAsync(CancellationToken cancellationToken = default)

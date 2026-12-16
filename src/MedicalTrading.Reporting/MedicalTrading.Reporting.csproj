@@ -5,6 +5,10 @@
   -->
   <ItemGroup>
     <PackageReference Include="ClosedXML" />
+    <PackageReference Include="QuestPDF" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MedicalTrading.Contracts\MedicalTrading.Contracts.csproj" />
   </ItemGroup>
 </Project>

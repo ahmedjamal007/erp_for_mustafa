@@ -13,6 +13,9 @@ public class NumberSequence : Entity
     public const string StockAdjustment = "StockAdjustment";
     public const string Customer = "Customer";
 
+    /// <summary>Sales invoices are numbered per year: "SalesInvoice-2026".</summary>
+    public static string SalesInvoice(int year) => "SalesInvoice-" + year.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     public required string Name { get; set; }
     public long NextValue { get; set; } = 1;
 }

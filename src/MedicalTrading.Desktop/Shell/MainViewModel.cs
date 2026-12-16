@@ -59,14 +59,19 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
 
         // The order follows the user's daily work. Each module replaces its placeholder when it is built
         // and gets a RequiredPermission at the same time.
+        // One Sales page for the whole session: open invoice tabs survive going to another page and back (a second copy of the
+        // same drafts would autosave over each other).
+        Modules.Sales.SalesPageViewModel? salesPage = null;
         List<NavigationItem?> items =
         [
             new(loc["Nav.Home"], "", null, () => new HomePageViewModel($"{loc["Home.Welcome"]}, {UserFullName}", loc["Home.Body"])),
-            Placeholder("Nav.Sales", ""),
+            Modules.Sales.SalesPageViewModel.IsAvailableTo(session)
+                ? new(loc["Nav.Sales"], "", null, () => salesPage ??= services.GetRequiredService<Modules.Sales.SalesPageViewModel>()) : null,
             _inventoryItem,
             new(loc["Nav.Customers"], "", Permissions.Customers.View, () => services.GetRequiredService<Modules.Customers.CustomersPageViewModel>()),
             Placeholder("Nav.Suppliers", ""),
-            Placeholder("Nav.Treasury", ""),
+            Modules.Treasury.TreasuryPageViewModel.IsAvailableTo(session)
+                ? new(loc["Nav.Treasury"], "", null, () => services.GetRequiredService<Modules.Treasury.TreasuryPageViewModel>()) : null,
             Placeholder("Nav.Reports", ""),
             _administrationItem,
             _settingsItem,
@@ -81,6 +86,9 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         // The debt alert days changed on any computer: open customer screens reload their alerts (plan 09 §8).
         hub.CustomerAlertsChanged += (_, _) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(
             () => WeakReferenceMessenger.Default.Send(new Modules.Customers.CustomerAlertsChangedMessage()));
+        // Real-time stock for the POS (receipts, adjustments, sales on any computer).
+        hub.StockChanged += (_, ids) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(
+            () => WeakReferenceMessenger.Default.Send(new Modules.Sales.StockChangedMessage(ids)));
 
         _ = MonitorServerAsync(_monitor.Token);
     }

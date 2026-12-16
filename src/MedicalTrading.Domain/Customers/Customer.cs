@@ -29,6 +29,12 @@ public class Customer : AuditableEntity
     public bool IsActive { get; set; } = true;
 
     /// <summary>
+    /// The built-in "عميل نقدي" for walk-in sales (plan 10 C8): created at start-up, cannot be deleted or deactivated,
+    /// and its invoices must be fully paid.
+    /// </summary>
+    public bool IsCashCustomer { get; set; }
+
+    /// <summary>
     /// Σ debit − Σ credit of the customer's ledger, in SDG (plan 09 §3). Changed only together with a ledger row, so the
     /// ledger is its audit trail. The USD balance is never stored: it is this ÷ today's rate (Q1).
     /// </summary>

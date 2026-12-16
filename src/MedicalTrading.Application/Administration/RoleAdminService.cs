@@ -34,13 +34,13 @@ internal sealed class RoleAdminService(IApplicationDbContext db, IUserAccessServ
         var roles = await db.Roles.AsNoTracking().OrderByDescending(r => r.IsSystem).ThenBy(r => r.Name)
             .Select(r => new
             {
-                r.Id, r.Name, r.Description, r.IsSystem, r.Version,
+                r.Id, r.Name, r.Description, r.IsSystem, r.Version, r.MaxDiscountPercent,
                 Permissions = r.Permissions.Select(p => p.Permission).ToList(),
                 Users = r.UserRoles.Count,
             })
             .ToListAsync(cancellationToken);
         return [.. roles.Select(r => Complete(new RoleDto(r.Id, r.Name, r.Description, r.IsSystem,
-            [.. r.Permissions.Order(StringComparer.Ordinal)], r.Users, r.Version)))];
+            [.. r.Permissions.Order(StringComparer.Ordinal)], r.Users, r.Version, r.IsSystem ? 100 : r.MaxDiscountPercent)))];
     }
 
     public async Task<IReadOnlyList<RoleOptionDto>> GetRoleOptionsAsync(CancellationToken cancellationToken = default) =>
@@ -53,7 +53,8 @@ internal sealed class RoleAdminService(IApplicationDbContext db, IUserAccessServ
     public async Task<RoleDto> CreateRoleAsync(SaveRoleRequest request, CancellationToken cancellationToken = default)
     {
         var (name, description, permissions) = await ValidateAsync(request, null, cancellationToken);
-        var role = new Role { Name = name, NormalizedName = name.ToUpperInvariant(), Description = description };
+        var role = new Role { Name = name, NormalizedName = name.ToUpperInvariant(), Description = description,
+            MaxDiscountPercent = request.MaxDiscountPercent };
         foreach (var code in permissions) role.Permissions.Add(new RolePermission { Role = role, Permission = code });
         db.Roles.Add(role);
         await db.SaveChangesAsync(cancellationToken);
@@ -74,6 +75,7 @@ internal sealed class RoleAdminService(IApplicationDbContext db, IUserAccessServ
         role.Name = name;
         role.NormalizedName = name.ToUpperInvariant();
         role.Description = description;
+        role.MaxDiscountPercent = request.MaxDiscountPercent;
         var old = role.Permissions.Select(p => p.Permission).Order(StringComparer.Ordinal).ToList();
         if (!old.SequenceEqual(permissions))
         {
@@ -107,6 +109,8 @@ internal sealed class RoleAdminService(IApplicationDbContext db, IUserAccessServ
         var errors = new Dictionary<string, string[]>();
         var name = request.Name?.Trim();
         var description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+        if (request.MaxDiscountPercent is < 0 or > 100)
+            throw new ValidationException("MaxDiscountPercent", "Enter a maximum discount from 0 to 100 %.");
         if (string.IsNullOrEmpty(name) || name.Length > NameMaxLength) errors["Name"] = [$"Enter the role name (at most {NameMaxLength} characters)."];
         else if (string.Equals(name, SystemRoles.Administrator, StringComparison.OrdinalIgnoreCase)) errors["Name"] = ["This name is reserved."];
         if (description?.Length > DescriptionMaxLength) errors["Description"] = [$"The description must be at most {DescriptionMaxLength} characters."];

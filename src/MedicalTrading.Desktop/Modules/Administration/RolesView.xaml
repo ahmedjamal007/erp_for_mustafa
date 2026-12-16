@@ -33,6 +33,12 @@
                     <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="64" MaxWidth="400" HorizontalAlignment="Left" Width="400" />
                     <TextBlock Text="{DynamicResource Admin.Description}" Style="{StaticResource Text.FieldLabel}" />
                     <TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" TextWrapping="Wrap" />
+                    <TextBlock Text="{DynamicResource Admin.MaxDiscount}" Style="{StaticResource Text.FieldLabel}" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBox Text="{Binding MaxDiscountText, UpdateSourceTrigger=PropertyChanged}" Width="80" FlowDirection="LeftToRight" />
+                        <TextBlock Text="%" VerticalAlignment="Center" Margin="6,0,0,0" />
+                        <TextBlock Text="{DynamicResource Admin.MaxDiscountHint}" Style="{StaticResource Text.Muted}" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </StackPanel>
                     <TextBlock Text="{DynamicResource Admin.Permissions}" Style="{StaticResource Text.FieldLabel}" FontWeight="SemiBold" />
                     <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
                         <ItemsControl.ItemsPanel>

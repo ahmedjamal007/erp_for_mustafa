@@ -23,6 +23,15 @@ public interface IDbLocks
     /// <summary>Locks customer rows (id order) before their balance changes (plan 09 §3).</summary>
     Task LockCustomersAsync(IReadOnlyCollection<long> customerIds, CancellationToken cancellationToken);
 
+    /// <summary>Locks a POS draft before it is saved or confirmed (exactly once, plan 10 §5).</summary>
+    Task LockDraftAsync(long draftId, CancellationToken cancellationToken);
+
+    /// <summary>Locks cash box rows (id order) before their balance changes.</summary>
+    Task LockCashBoxesAsync(IReadOnlyCollection<long> ids, CancellationToken cancellationToken);
+
+    /// <summary>Locks company bank account rows (id order) before their balance changes.</summary>
+    Task LockBankAccountsAsync(IReadOnlyCollection<long> ids, CancellationToken cancellationToken);
+
     /// <summary>Locks a number sequence row until the transaction ends.</summary>
     Task LockSequenceAsync(string name, CancellationToken cancellationToken);
 }
@@ -34,6 +43,9 @@ public interface IDbLocks
 public interface INotificationSignal
 {
     void Changed();
+
+    /// <summary>Stock of these products changed (receipt, adjustment, sale, ...): open POS screens re-read it at once.</summary>
+    void StockChanged(IReadOnlyCollection<long> productIds) { }
 }
 
 /// <summary>Tells connected clients that something they show changed (sent after the change is committed).</summary>

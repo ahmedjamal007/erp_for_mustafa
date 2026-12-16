@@ -18,6 +18,9 @@ public sealed class NotificationsHubClient(ApiEndpoint endpoint, AuthSession ses
     /// <summary>The debt alert days changed (plan 09 §8): customer screens reload their alerts. Raised on a thread-pool thread.</summary>
     public event EventHandler? CustomerAlertsChanged;
 
+    /// <summary>Stock of these products changed on the server (empty = re-read everything). Raised on a thread-pool thread.</summary>
+    public event EventHandler<IReadOnlyList<long>>? StockChanged;
+
     public async Task StartAsync(CancellationToken ct = default)
     {
         if (_connection is not null) return;
@@ -39,10 +42,12 @@ public sealed class NotificationsHubClient(ApiEndpoint endpoint, AuthSession ses
             .Build();
         _connection.On(ApiRoutes.Notifications.ChangedEvent, () => Changed?.Invoke(this, EventArgs.Empty));
         _connection.On(ApiRoutes.Notifications.CustomerAlertsChangedEvent, () => CustomerAlertsChanged?.Invoke(this, EventArgs.Empty));
+        _connection.On<long[]>(ApiRoutes.Notifications.StockChangedEvent, ids => StockChanged?.Invoke(this, ids ?? []));
         // After a reconnect something may have been missed: check once.
         _connection.Reconnected += _ =>
         {
             Changed?.Invoke(this, EventArgs.Empty);
+            StockChanged?.Invoke(this, []);
             return Task.CompletedTask;
         };
 

@@ -99,6 +99,12 @@ internal sealed class InventoryPurgeService(
     /// <summary>Removes the products and everything that refers to them (one SaveChanges: EF orders the deletes).</summary>
     private async Task<PurgeResultDto> RemoveAsync(List<long> ids, List<Product> products, CancellationToken cancellationToken)
     {
+        // Plan 10: sold products stay — invoices are permanent records (stock, customer accounts and the cash box refer to them).
+        var sold = await db.SalesInvoiceLines.Where(l => ids.Contains(l.ProductId)).Select(l => l.ProductCode).Distinct().Take(10)
+            .ToListAsync(cancellationToken);
+        if (sold.Count > 0)
+            throw new BusinessRuleException($"These products appear on sales invoices and cannot be deleted: {string.Join(", ", sold)}. " +
+                "Disable them instead.");
         var movements = await db.StockMovements.Where(m => ids.Contains(m.ProductId)).ToListAsync(cancellationToken);
         var receipts = await db.StockReceipts.Include(r => r.Lines).Where(r => r.Lines.Any(l => ids.Contains(l.ProductId))).ToListAsync(cancellationToken);
         var adjustments = await db.StockAdjustments.Include(a => a.Lines).Where(a => a.Lines.Any(l => ids.Contains(l.ProductId))).ToListAsync(cancellationToken);

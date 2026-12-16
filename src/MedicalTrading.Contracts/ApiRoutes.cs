@@ -65,6 +65,38 @@ public static class ApiRoutes
         public const string Settings = Prefix + "/settings";
     }
 
+    /// <summary>Point of sale (plan 10). Templates contain {id}: build URLs with <see cref="WithId"/>.</summary>
+    public static class Sales
+    {
+        public const string Prefix = Base + "/sales";
+        /// <summary>What the POS screen needs: accounts, banks, rate, the user's discount limit, the cash customer.</summary>
+        public const string Options = Prefix + "/options";
+        /// <summary>Customer autocomplete for the cashier (same result as the statement's lookup, but needs only sales.pos).</summary>
+        public const string Customers = Prefix + "/customers";
+        public const string Products = Prefix + "/products";
+        public const string ProductBatches = Products + "/{id}/batches";
+        public const string Drafts = Prefix + "/drafts";
+        public const string Draft = Drafts + "/{id}";
+        public const string ConfirmDraft = Draft + "/confirm";
+        public const string Invoices = Prefix + "/invoices";
+        public const string Invoice = Invoices + "/{id}";
+        public const string InvoicePrint = Invoice + "/print";
+    }
+
+    /// <summary>Cash box, bank accounts, banks and incoming cheques (plan 10 §2).</summary>
+    public static class Treasury
+    {
+        public const string Prefix = Base + "/treasury";
+        public const string CashBox = Prefix + "/cash-box";
+        public const string CashBoxMovements = CashBox + "/movements";
+        public const string BankAccounts = Prefix + "/bank-accounts";
+        public const string BankAccount = BankAccounts + "/{id}";
+        public const string BankAccountMovements = BankAccount + "/movements";
+        public const string Banks = Prefix + "/banks";
+        public const string Bank = Banks + "/{id}";
+        public const string Cheques = Prefix + "/cheques";
+    }
+
     /// <summary>Customers and their accounts (plan 09). Templates contain {id}: build URLs with <see cref="WithId"/>.</summary>
     public static class Customers
     {
@@ -109,6 +141,8 @@ public static class ApiRoutes
         public const string ChangedEvent = "changed";
         /// <summary>Sent when the debt alert days change: open customer screens reload their alerts (plan 09 §8).</summary>
         public const string CustomerAlertsChangedEvent = "customer-alerts-changed";
+        /// <summary>Payload: the ids of the products whose stock changed (empty = re-read everything).</summary>
+        public const string StockChangedEvent = "stock-changed";
     }
 
     public static string WithId(string template, long id) =>

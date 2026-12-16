@@ -2,6 +2,8 @@
 
 Status: **proposal, partly answered (see Decisions below)**. No POS code has been written. POS waits for its dependency modules.
 
+**2026-12-16:** the remaining questions were answered and the build plan is [plan 10](10-pos-plan.md) (POS now, with a minimal Treasury; this changes the order in §1).
+
 ## Decisions received (2026-12-15)
 
 | # | Answer | Effect on this plan |

@@ -30,10 +30,12 @@ public record UserQuery : PagedRequest
 
 public record RoleOptionDto(long Id, string Name, string? Description);
 
-public record RoleDto(long Id, string Name, string? Description, bool IsSystem, IReadOnlyList<string> Permissions, int UserCount, int Version);
+/// <param name="MaxDiscountPercent">The largest invoice discount users of this role may give (plan 10 P7).</param>
+public record RoleDto(long Id, string Name, string? Description, bool IsSystem, IReadOnlyList<string> Permissions, int UserCount, int Version,
+    decimal MaxDiscountPercent = 0);
 
 /// <param name="Permissions">Codes from the catalog (MedicalTrading.Contracts.Security.Permissions).</param>
-public record SaveRoleRequest(string Name, string? Description, IReadOnlyList<string> Permissions, int Version);
+public record SaveRoleRequest(string Name, string? Description, IReadOnlyList<string> Permissions, int Version, decimal MaxDiscountPercent = 0);
 
 // ------------------------------------------------------------------ audit log
 

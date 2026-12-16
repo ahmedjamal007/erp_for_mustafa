@@ -4,6 +4,8 @@ using MedicalTrading.Application.Abstractions;
 using MedicalTrading.Domain.Common;
 using MedicalTrading.Domain.Customers;
 using MedicalTrading.Domain.Inventory;
+using MedicalTrading.Domain.Sales;
+using MedicalTrading.Domain.Treasury;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
@@ -25,6 +27,15 @@ internal sealed class DbLocks(AppDbContext db) : IDbLocks
 
     public Task LockCustomersAsync(IReadOnlyCollection<long> customerIds, CancellationToken cancellationToken) =>
         LockRowsAsync<Customer>(customerIds, cancellationToken);
+
+    public Task LockDraftAsync(long draftId, CancellationToken cancellationToken) =>
+        LockRowsAsync<PosDraft>([draftId], cancellationToken);
+
+    public Task LockCashBoxesAsync(IReadOnlyCollection<long> ids, CancellationToken cancellationToken) =>
+        LockRowsAsync<CashBox>(ids, cancellationToken);
+
+    public Task LockBankAccountsAsync(IReadOnlyCollection<long> ids, CancellationToken cancellationToken) =>
+        LockRowsAsync<BankAccount>(ids, cancellationToken);
 
     private Task LockRowsAsync<T>(IReadOnlyCollection<long> rowIds, CancellationToken cancellationToken)
     {

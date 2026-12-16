@@ -8,6 +8,8 @@
         xmlns:inv="clr-namespace:MedicalTrading.Desktop.Modules.Inventory"
         xmlns:adm="clr-namespace:MedicalTrading.Desktop.Modules.Administration"
         xmlns:cust="clr-namespace:MedicalTrading.Desktop.Modules.Customers"
+        xmlns:sales="clr-namespace:MedicalTrading.Desktop.Modules.Sales"
+        xmlns:tre="clr-namespace:MedicalTrading.Desktop.Modules.Treasury"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=shell:MainViewModel}"
         Icon="/Assets/app.ico"
@@ -22,6 +24,12 @@
                 <TextBlock Text="{Binding Welcome}" Style="{StaticResource Text.PageTitle}" />
                 <TextBlock Text="{Binding Body}" Style="{StaticResource Text.Muted}" FontSize="15" MaxWidth="720" HorizontalAlignment="Left" />
             </StackPanel>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type sales:SalesPageViewModel}">
+            <sales:SalesPageView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type tre:TreasuryPageViewModel}">
+            <tre:TreasuryPageView />
         </DataTemplate>
         <DataTemplate DataType="{x:Type cust:CustomersPageViewModel}">
             <cust:CustomersPageView />

@@ -459,7 +459,7 @@ public sealed class OptionalExpiryTests : IDisposable
     [Fact]
     public async Task Import_creates_new_products_without_expiry_from_rows_without_a_date()
     {
-        OpeningStockRow Row(int n, string name, string? expiry) => new(n, null, null, name, null, null, "100", null, expiry, "5", "50");
+        static OpeningStockRow Row(int n, string name, string? expiry) => new(n, null, null, name, null, null, "100", null, expiry, "5", "50");
 
         var mixed = await _t.Import.ValidateAsync([Row(2, "Thermometer", null), Row(3, "Thermometer", "2028-01-31")], Ct);
         Assert.Contains(mixed.Errors, e => e.RowNumber == 3 && e.Message.Contains("must all have", StringComparison.Ordinal));

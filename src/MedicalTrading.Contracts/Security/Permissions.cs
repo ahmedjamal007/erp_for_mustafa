@@ -59,6 +59,26 @@ public static class Permissions
     /// SDG/USD exchange rates. The rate in effect now is readable by every signed-in user
     /// (status bar, sales); these codes guard the history and setting a new rate.
     /// </summary>
+    /// <summary>Point of sale (plan 10).</summary>
+    public static class Sales
+    {
+        public const string Pos = "sales.pos";
+        public const string Discount = "sales.discount";
+        public const string ChangePrice = "sales.change-price";
+        public const string Bonus = "sales.bonus";
+        public const string ViewAll = "sales.invoices.view-all";
+        public const string Reprint = "sales.reprint";
+    }
+
+    /// <summary>Cash box, company bank accounts, banks list and incoming cheques (plan 10 §2).</summary>
+    public static class Treasury
+    {
+        public const string View = "treasury.view";
+        public const string Manage = "treasury.manage";
+        public const string BanksManage = "banks.manage";
+        public const string ChequesView = "cheques.view";
+    }
+
     public static class Rates
     {
         public const string View = "rates.view";

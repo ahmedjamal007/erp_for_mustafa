@@ -32,6 +32,8 @@ public static class DependencyInjection
         services.AddTransient<NotificationsApi>();
         services.AddTransient<AdministrationApi>();
         services.AddTransient<CustomersApi>();
+        services.AddTransient<SalesApi>();
+        services.AddTransient<TreasuryApi>();
         services.AddTransient<NotificationsHubClient>();
         return services;
     }

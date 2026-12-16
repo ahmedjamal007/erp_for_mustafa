@@ -1,0 +1,329 @@
+<UserControl x:Class="MedicalTrading.Desktop.Modules.Sales.DraftView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:sales="clr-namespace:MedicalTrading.Desktop.Modules.Sales"
+             xmlns:cust="clr-namespace:MedicalTrading.Desktop.Modules.Customers"
+             mc:Ignorable="d" x:Name="Root" PreviewKeyDown="OnKeyDown"
+             d:DataContext="{d:DesignInstance Type=sales:DraftViewModel}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MinWidth="520" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="410" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ============================== left: customer, products, lines, warnings -->
+        <DockPanel>
+            <!-- Customer -->
+            <StackPanel DockPanel.Dock="Top">
+                <TextBlock Text="{DynamicResource Pos.Customer}" Style="{StaticResource Text.FieldLabel}" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="{DynamicResource Pos.CashCustomer}" Command="{Binding UseCashCustomerCommand}"
+                            Margin="8,0,0,0" Padding="10,4" />
+                    <Grid>
+                        <TextBox x:Name="CustomerBox" Text="{Binding CustomerSearchText, UpdateSourceTrigger=PropertyChanged}" FontSize="15" Padding="30,5,8,5"
+                                 PreviewKeyDown="OnCustomerKeyDown" ToolTip="{DynamicResource Pos.CustomerHint}" />
+                        <TextBlock Text="&#xE77B;" Style="{StaticResource Text.Icon}" FontSize="14" Foreground="{StaticResource Brush.Muted}"
+                                   HorizontalAlignment="Left" VerticalAlignment="Center" Margin="9,0,0,0" IsHitTestVisible="False" />
+                    </Grid>
+                </DockPanel>
+                <Popup IsOpen="{Binding IsCustomerListOpen}" PlacementTarget="{Binding ElementName=CustomerBox}" Placement="Bottom" StaysOpen="False"
+                       Width="{Binding ActualWidth, ElementName=CustomerBox}" AllowsTransparency="True">
+                    <Border Background="White" BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" CornerRadius="4" Margin="0,2,0,0" Padding="2">
+                        <ListBox x:Name="CustomerList" ItemsSource="{Binding CustomerSuggestions}" SelectedItem="{Binding HighlightedCustomer}" MaxHeight="340"
+                                 BorderThickness="0" PreviewMouseLeftButtonUp="OnCustomerClicked" HorizontalContentAlignment="Stretch">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="{x:Type cust:CustomerSuggestion}">
+                                    <Grid Margin="4,3">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" />
+                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource Text.Muted}" FontSize="12" />
+                                        </StackPanel>
+                                        <Border Grid.Column="1" Background="{StaticResource Brush.Error}" CornerRadius="9" Padding="8,1" Margin="8,0"
+                                                VerticalAlignment="Center" Visibility="{Binding OverdueBadge, Converter={StaticResource NotEmptyToVisibility}}">
+                                            <TextBlock Text="{Binding OverdueBadge}" Foreground="White" FontSize="12" FontWeight="SemiBold" />
+                                        </Border>
+                                        <TextBlock Grid.Column="2" Text="{Binding BalanceText}" VerticalAlignment="Center" MinWidth="90" TextAlignment="Right" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
+                </Popup>
+                <StackPanel Orientation="Horizontal" Margin="2,4,0,0">
+                    <TextBlock Text="{Binding CustomerInfo}" Style="{StaticResource Text.Muted}" VerticalAlignment="Center" />
+                    <Border Background="{StaticResource Brush.Error}" CornerRadius="9" Padding="10,2" Margin="10,0,0,0"
+                            Visibility="{Binding OverdueBadge, Converter={StaticResource NotEmptyToVisibility}}">
+                        <TextBlock Text="{Binding OverdueBadge}" Foreground="White" FontWeight="SemiBold" />
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Product search / barcode -->
+            <StackPanel DockPanel.Dock="Top" Margin="0,10,0,0">
+                <TextBlock Text="{DynamicResource Pos.Product}" Style="{StaticResource Text.FieldLabel}" />
+                <Grid>
+                    <TextBox x:Name="ProductBox" Text="{Binding ProductSearchText, UpdateSourceTrigger=PropertyChanged}" FontSize="15" Padding="30,5,8,5"
+                             PreviewKeyDown="OnProductKeyDown" ToolTip="{DynamicResource Pos.ProductHint}" />
+                    <TextBlock Text="&#xE8EC;" Style="{StaticResource Text.Icon}" FontSize="14" Foreground="{StaticResource Brush.Muted}"
+                               HorizontalAlignment="Left" VerticalAlignment="Center" Margin="9,0,0,0" IsHitTestVisible="False" />
+                </Grid>
+                <Popup IsOpen="{Binding IsProductListOpen}" PlacementTarget="{Binding ElementName=ProductBox}" Placement="Bottom" StaysOpen="False"
+                       Width="{Binding ActualWidth, ElementName=ProductBox}" AllowsTransparency="True">
+                    <Border Background="White" BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" CornerRadius="4" Margin="0,2,0,0" Padding="2">
+                        <ListBox x:Name="ProductList" ItemsSource="{Binding ProductSuggestions}" SelectedItem="{Binding HighlightedProduct}" MaxHeight="360"
+                                 BorderThickness="0" PreviewMouseLeftButtonUp="OnProductClicked" HorizontalContentAlignment="Stretch">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="{x:Type sales:ProductSuggestion}">
+                                    <Grid Margin="4,3">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" />
+                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource Text.Muted}" FontSize="12" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding StockText}" Style="{StaticResource Text.Muted}" VerticalAlignment="Center" Margin="8,0" />
+                                        <TextBlock Grid.Column="2" Text="{Binding PriceText}" FontWeight="SemiBold" VerticalAlignment="Center" MinWidth="80" TextAlignment="Right" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
+                </Popup>
+                <TextBlock Text="{Binding ProductMessage}" Foreground="{StaticResource Brush.Warning}" Margin="2,4,0,0"
+                           Visibility="{Binding ProductMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+            </StackPanel>
+
+            <!-- Warnings -->
+            <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding Warnings}" Margin="0,8,0,0" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type sales:WarningRow}">
+                        <Border x:Name="Box" Background="#FFF4E5" BorderBrush="{StaticResource Brush.Warning}" BorderThickness="1" CornerRadius="4"
+                                Padding="8,4" Margin="0,2">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="Icon" Text="&#xE7BA;" Style="{StaticResource Text.Icon}" Foreground="{StaticResource Brush.Warning}"
+                                           VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock x:Name="Message" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Blocking}" Value="True">
+                                <Setter TargetName="Box" Property="Background" Value="#FDECEA" />
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Brush.Error}" />
+                                <Setter TargetName="Icon" Property="Foreground" Value="{StaticResource Brush.Error}" />
+                                <Setter TargetName="Message" Property="Foreground" Value="{StaticResource Brush.Error}" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Lines -->
+            <DataGrid ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}" Margin="0,10,0,0" AutoGenerateColumns="False"
+                      CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" HeadersVisibility="Column"
+                      SelectionMode="Single" RowHeight="NaN" GridLinesVisibility="Horizontal">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="{DynamicResource Pos.Col.Product}" Width="*" MinWidth="180">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type sales:PosLineViewModel}">
+                                <StackPanel Margin="2,3">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Style="{StaticResource Text.Muted}" FontSize="11">
+                                        <Run Text="{Binding Code, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding AvailableText, Mode=OneWay}" />
+                                    </TextBlock>
+                                    <TextBlock x:Name="Alloc" Text="{Binding AllocationText}" Style="{StaticResource Text.Muted}" FontSize="11" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding HasProblem}" Value="True">
+                                        <Setter TargetName="Alloc" Property="Foreground" Value="{StaticResource Brush.Error}" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="{DynamicResource Pos.Col.Batch}" Width="190">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type sales:PosLineViewModel}">
+                                <ComboBox ItemsSource="{Binding Batches}" SelectedItem="{Binding SelectedBatch, UpdateSourceTrigger=PropertyChanged}"
+                                          DisplayMemberPath="Text" Margin="2" FontSize="12" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="{DynamicResource Pos.Col.Qty}" Width="70">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type sales:PosLineViewModel}">
+                                <TextBox Text="{Binding QuantityText, UpdateSourceTrigger=PropertyChanged}" Margin="2" FlowDirection="LeftToRight" TextAlignment="Center"
+                                         AutomationProperties.AutomationId="LineQuantity" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="{DynamicResource Pos.Col.Bonus}" Width="65">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type sales:PosLineViewModel}">
+                                <TextBox Text="{Binding BonusText, UpdateSourceTrigger=PropertyChanged}" Margin="2" FlowDirection="LeftToRight" TextAlignment="Center"
+                                         IsEnabled="{Binding DataContext.CanGiveBonus, ElementName=Root}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="{DynamicResource Pos.Col.Price}" Width="95">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type sales:PosLineViewModel}">
+                                <TextBox Text="{Binding PriceText, UpdateSourceTrigger=LostFocus}" Margin="2" FlowDirection="LeftToRight" TextAlignment="Right"
+                                         IsReadOnly="{Binding DataContext.PriceLocked, ElementName=Root}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="{DynamicResource Pos.Col.Total}" Binding="{Binding TotalText}" Width="105" IsReadOnly="True" FontWeight="SemiBold" />
+                    <DataGridTemplateColumn Width="36">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type sales:PosLineViewModel}">
+                                <Button Command="{Binding DataContext.RemoveLineCommand, ElementName=Root}" CommandParameter="{Binding}" Padding="4" AutomationProperties.AutomationId="RemoveLine"
+                                        ToolTip="{DynamicResource Pos.RemoveLine}" Background="Transparent" BorderThickness="0">
+                                    <TextBlock Text="&#xE74D;" Style="{StaticResource Text.Icon}" Foreground="{StaticResource Brush.Error}" />
+                                </Button>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+
+        <!-- ============================== right: totals, discount, payments, confirm -->
+        <DockPanel Grid.Column="2">
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" TextWrapping="Wrap"
+                           Visibility="{Binding ErrorMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+                <Button Command="{Binding ConfirmCommand}" Padding="10,10" FontSize="16" FontWeight="SemiBold" Margin="0,6,0,0"
+                        Background="{StaticResource Brush.Brand}" Foreground="{StaticResource Brush.BrandForeground}" ToolTip="F9">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE73E;" Style="{StaticResource Text.Icon}" Foreground="{StaticResource Brush.BrandForeground}"
+                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="{DynamicResource Pos.Confirm}" />
+                    </StackPanel>
+                </Button>
+                <TextBlock Text="{Binding SaveState}" Style="{StaticResource Text.Muted}" FontSize="11" HorizontalAlignment="Center" Margin="0,4,0,0" />
+            </StackPanel>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <!-- Totals -->
+                    <Border Background="{StaticResource Brush.Panel}" BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" CornerRadius="6" Padding="12,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="{DynamicResource Pos.Subtotal}" />
+                            <TextBlock Grid.Column="1" Text="{Binding SubtotalText}" />
+                            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,4" IsEnabled="{Binding CanDiscount}">
+                                <TextBlock Text="{DynamicResource Pos.Discount}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <ComboBox ItemsSource="{Binding DiscountTypes}" SelectedItem="{Binding DiscountType}" Width="90">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate><TextBlock Text="{Binding Converter={StaticResource EnumText}, ConverterParameter=Pos.Discount}" /></DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBox Text="{Binding DiscountText, UpdateSourceTrigger=PropertyChanged}" Width="70" Margin="6,0,0,0" FlowDirection="LeftToRight"
+                                         Visibility="{Binding HasDiscount, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding DiscountAmountText}" VerticalAlignment="Center" />
+                            <Separator Grid.Row="2" Grid.ColumnSpan="2" Margin="0,4" />
+                            <TextBlock Grid.Row="3" Text="{DynamicResource Pos.Net}" FontSize="17" FontWeight="Bold" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding NetText}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource Brush.Brand}" />
+                            <TextBlock Grid.Row="4" Text="{Binding RateText}" Style="{StaticResource Text.Muted}" FontSize="12" />
+                            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding NetUsdText}" Style="{StaticResource Text.Muted}" />
+                            <TextBlock Grid.Row="5" Grid.ColumnSpan="2" Text="{Binding AmountInWords}" TextWrapping="Wrap" FontSize="12" Margin="0,4" />
+                            <TextBlock Grid.Row="6" Text="{DynamicResource Pos.Paid}" />
+                            <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding PaidText}" />
+                            <TextBlock Grid.Row="7" Text="{DynamicResource Pos.Remaining}" FontWeight="SemiBold" />
+                            <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding RemainingText}" FontWeight="SemiBold" />
+                            <Border Grid.Row="8" Grid.ColumnSpan="2" Background="#E8F5E9" CornerRadius="4" Padding="8,4" Margin="0,6,0,0"
+                                    Visibility="{Binding ChangeText, Converter={StaticResource NotEmptyToVisibility}}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding ChangeText}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource Brush.Online}" />
+                                    <TextBlock Text="{DynamicResource Pos.Change}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource Brush.Online}" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- Payments -->
+                    <TextBlock Text="{DynamicResource Pos.Payments}" Style="{StaticResource Text.FieldLabel}" FontWeight="SemiBold" Margin="0,12,0,4" />
+                    <WrapPanel>
+                        <Button Content="{DynamicResource Pos.AddCashSdg}" Command="{Binding AddPaymentCommand}" CommandParameter="CashSdg" Margin="0,0,6,6" Padding="8,4" />
+                        <Button Content="{DynamicResource Pos.AddCashUsd}" Command="{Binding AddPaymentCommand}" CommandParameter="CashUsd" Margin="0,0,6,6" Padding="8,4" />
+                        <Button Content="{DynamicResource Pos.AddTransfer}" Command="{Binding AddPaymentCommand}" CommandParameter="Transfer" Margin="0,0,6,6" Padding="8,4" />
+                        <Button Content="{DynamicResource Pos.AddCheque}" Command="{Binding AddPaymentCommand}" CommandParameter="Cheque" Margin="0,0,6,6" Padding="8,4" />
+                    </WrapPanel>
+                    <ItemsControl ItemsSource="{Binding Payments}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type sales:PosPaymentViewModel}">
+                                <Border BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,0,0,6">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Command="{Binding DataContext.RemovePaymentCommand, ElementName=Root}" CommandParameter="{Binding}"
+                                                    Padding="4" Background="Transparent" BorderThickness="0" ToolTip="{DynamicResource Pos.RemovePayment}">
+                                                <TextBlock Text="&#xE74D;" Style="{StaticResource Text.Icon}" Foreground="{StaticResource Brush.Error}" />
+                                            </Button>
+                                            <TextBlock Text="{Binding Method, Converter={StaticResource EnumText}, ConverterParameter=Pos.Method}" FontWeight="SemiBold"
+                                                       VerticalAlignment="Center" Width="90" />
+                                            <ComboBox ItemsSource="{Binding Currencies}" SelectedItem="{Binding Currency}" Width="70" Margin="4,0" IsEnabled="{Binding IsBank}">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate><TextBlock Text="{Binding Converter={StaticResource EnumText}, ConverterParameter=Pos.Currency}" /></DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <TextBox Text="{Binding AmountText, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" TextAlignment="Right" FontWeight="SemiBold" />
+                                        </DockPanel>
+                                        <StackPanel Visibility="{Binding IsBank, Converter={StaticResource BoolToVisibility}}" Margin="0,4,0,0">
+                                            <StackPanel Visibility="{Binding IsCheque, Converter={StaticResource BoolToVisibility}}">
+                                                <TextBlock Text="{DynamicResource Pos.ChequeBank}" Style="{StaticResource Text.FieldLabel}" />
+                                                <ComboBox ItemsSource="{Binding Banks}" SelectedItem="{Binding Bank}" DisplayMemberPath="Name" />
+                                                <Grid Margin="0,4,0,0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition /><ColumnDefinition Width="6" /><ColumnDefinition />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{DynamicResource Pos.ChequeNo}" Style="{StaticResource Text.FieldLabel}" />
+                                                        <TextBox Text="{Binding ChequeNo, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2">
+                                                        <TextBlock Text="{DynamicResource Pos.ChequeDate}" Style="{StaticResource Text.FieldLabel}" />
+                                                        <DatePicker SelectedDate="{Binding ChequeDate}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </StackPanel>
+                                            <TextBlock Text="{DynamicResource Pos.TransferAccount}" Style="{StaticResource Text.FieldLabel}"
+                                                       Visibility="{Binding IsTransfer, Converter={StaticResource BoolToVisibility}}" />
+                                            <TextBlock Text="{DynamicResource Pos.DepositAccount}" Style="{StaticResource Text.FieldLabel}"
+                                                       Visibility="{Binding IsCheque, Converter={StaticResource BoolToVisibility}}" />
+                                            <ComboBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding Account}" DisplayMemberPath="Display" />
+                                            <TextBlock Text="{DynamicResource Pos.TransactionNo}" Style="{StaticResource Text.FieldLabel}" />
+                                            <TextBox Text="{Binding TransactionNo, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
+                                            <TextBlock Text="{DynamicResource Pos.Notes}" Style="{StaticResource Text.FieldLabel}" />
+                                            <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="{DynamicResource Pos.InvoiceNotes}" Style="{StaticResource Text.FieldLabel}" />
+                    <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="44" MaxLength="500" />
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Grid>
+</UserControl>

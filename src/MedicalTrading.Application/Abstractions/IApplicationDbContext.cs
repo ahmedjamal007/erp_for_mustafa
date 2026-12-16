@@ -4,6 +4,8 @@ using MedicalTrading.Domain.Customers;
 using MedicalTrading.Domain.Identity;
 using MedicalTrading.Domain.Inventory;
 using MedicalTrading.Domain.Notifications;
+using MedicalTrading.Domain.Sales;
+using MedicalTrading.Domain.Treasury;
 using MedicalTrading.Domain.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -44,6 +46,21 @@ public interface IApplicationDbContext
     DbSet<StockAdjustment> StockAdjustments { get; }
     DbSet<StockAdjustmentLine> StockAdjustmentLines { get; }
     DbSet<InventorySettings> InventorySettings { get; }
+
+    // Treasury (plan 10 §2)
+    DbSet<CashBox> CashBoxes { get; }
+    DbSet<BankAccount> BankAccounts { get; }
+    DbSet<Bank> Banks { get; }
+    DbSet<TreasuryMovement> TreasuryMovements { get; }
+    DbSet<IncomingCheque> IncomingCheques { get; }
+
+    // Sales (plan 10)
+    DbSet<PosDraft> PosDrafts { get; }
+    DbSet<PosDraftLine> PosDraftLines { get; }
+    DbSet<PosDraftPayment> PosDraftPayments { get; }
+    DbSet<SalesInvoice> SalesInvoices { get; }
+    DbSet<SalesInvoiceLine> SalesInvoiceLines { get; }
+    DbSet<SalesInvoicePayment> SalesInvoicePayments { get; }
 
     // Customers
     DbSet<Customer> Customers { get; }

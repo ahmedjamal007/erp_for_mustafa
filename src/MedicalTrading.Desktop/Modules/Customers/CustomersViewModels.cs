@@ -288,8 +288,11 @@ public sealed partial class CustomerStatementViewModel : ViewModelBase, ICustome
     private CancellationTokenSource? _typing;
     private bool _settingText;
 
-    public CustomerStatementViewModel(CustomersApi api, LocalizationService loc, Dialogs dialogs, IExcelExporter excel)
+    private readonly Sales.InvoicePrinter _printer;
+
+    public CustomerStatementViewModel(CustomersApi api, LocalizationService loc, Dialogs dialogs, IExcelExporter excel, Sales.InvoicePrinter printer)
     {
+        _printer = printer;
         _api = api;
         _loc = loc;
         _dialogs = dialogs;
@@ -397,13 +400,9 @@ public sealed partial class CustomerStatementViewModel : ViewModelBase, ICustome
         _ = ShowAsync();
     }
 
-    /// <summary>Invoice details are part of POS (not built yet): the row is ready, the details window comes with POS.</summary>
+    /// <summary>The invoice pop-up with its details (plan 10 §6, R14 first part).</summary>
     [RelayCommand]
-    private void OpenInvoice(StatementRow? row)
-    {
-        if (row is { IsInvoice: true })
-            _dialogs.Info(string.Format(CultureInfo.CurrentCulture, _loc["Cust.InvoiceDetailsLater"], row.Document));
-    }
+    private Task OpenInvoiceAsync(StatementRow? row) => row is { IsInvoice: true } ? _printer.ShowInvoiceAsync(row.SourceId) : Task.CompletedTask;
 
     [RelayCommand]
     private void Export()

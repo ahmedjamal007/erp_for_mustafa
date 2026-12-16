@@ -256,6 +256,9 @@ public sealed partial class RolesViewModel : ViewModelBase, IAdminTab
     [ObservableProperty] public partial bool IsSystem { get; set; }
     [ObservableProperty] public partial string? StatusMessage { get; set; }
 
+    /// <summary>Plan 10 P7: the largest invoice discount (%) users of this role may give, with the "give discount" permission.</summary>
+    [ObservableProperty] public partial string? MaxDiscountText { get; set; }
+
     /// <summary>The Administrator role cannot be edited; other roles only with roles.manage.</summary>
     public bool CanEdit => CanManage && !IsSystem;
 
@@ -270,6 +273,7 @@ public sealed partial class RolesViewModel : ViewModelBase, IAdminTab
         _version = value.Version;
         Name = value.Name;
         Description = value.Description;
+        MaxDiscountText = value.MaxDiscountPercent.ToString("0.##", CultureInfo.InvariantCulture);
         IsSystem = value.IsSystem;
         foreach (var item in Groups.SelectMany(g => g.Items)) item.IsChecked = value.Permissions.Contains(item.Code);
         HasRole = true;
@@ -283,6 +287,7 @@ public sealed partial class RolesViewModel : ViewModelBase, IAdminTab
         EditId = null;
         _version = 0;
         Name = Description = null;
+        MaxDiscountText = "0";
         IsSystem = false;
         foreach (var item in Groups.SelectMany(g => g.Items)) item.IsChecked = false;
         HasRole = true;
@@ -293,8 +298,13 @@ public sealed partial class RolesViewModel : ViewModelBase, IAdminTab
     private Task SaveAsync() => RunAsync(async () =>
     {
         StatusMessage = null;
+        if (!Numbers.TryParseDecimal(MaxDiscountText, out var maxDiscount) || maxDiscount is < 0 or > 100)
+        {
+            ErrorMessage = _loc["Admin.InvalidMaxDiscount"];
+            return;
+        }
         var saved = await _api.SaveRoleAsync(EditId, new SaveRoleRequest(Name ?? "", Description,
-            [.. Groups.SelectMany(g => g.Items).Where(i => i.IsChecked).Select(i => i.Code)], _version));
+            [.. Groups.SelectMany(g => g.Items).Where(i => i.IsChecked).Select(i => i.Code)], _version, maxDiscount));
         await ReloadAsync();
         Selected = Roles.FirstOrDefault(r => r.Id == saved.Id);
         StatusMessage = string.Format(CultureInfo.CurrentCulture, _loc["Admin.RoleSaved"], saved.Name);

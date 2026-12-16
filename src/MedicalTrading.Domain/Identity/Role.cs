@@ -12,6 +12,9 @@ public class Role : AuditableEntity
     /// <summary>System roles are created by the application and cannot be deleted or renamed.</summary>
     public bool IsSystem { get; set; }
 
+    /// <summary>The largest invoice discount (in % of the subtotal) users of this role may give (plan 10 P7). 0 = none.</summary>
+    public decimal MaxDiscountPercent { get; set; }
+
     public ICollection<RolePermission> Permissions { get; set; } = [];
     public ICollection<UserRole> UserRoles { get; set; } = [];
 }

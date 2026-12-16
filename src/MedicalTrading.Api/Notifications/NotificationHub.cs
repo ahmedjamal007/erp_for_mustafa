@@ -17,6 +17,11 @@ internal sealed class NotificationHubSignal(IHubContext<NotificationHub> hub, IL
 {
     public void Changed() => Publish(ApiRoutes.Notifications.ChangedEvent);
 
+    public void StockChanged(IReadOnlyCollection<long> productIds) =>
+        _ = hub.Clients.All.SendAsync(ApiRoutes.Notifications.StockChangedEvent, productIds.ToArray()).ContinueWith(
+            t => logger.LogWarning(t.Exception, "Could not send the live event {Event}", ApiRoutes.Notifications.StockChangedEvent),
+            TaskContinuationOptions.OnlyOnFaulted);
+
     /// <summary>Other live events on the same connection (e.g. customer alerts changed).</summary>
     public void Publish(string eventName) =>
         _ = hub.Clients.All.SendAsync(eventName).ContinueWith(

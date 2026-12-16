@@ -6,6 +6,8 @@ using MedicalTrading.Domain.Customers;
 using MedicalTrading.Domain.Identity;
 using MedicalTrading.Domain.Inventory;
 using MedicalTrading.Domain.Notifications;
+using MedicalTrading.Domain.Sales;
+using MedicalTrading.Domain.Treasury;
 using MedicalTrading.Domain.Settings;
 using MedicalTrading.Infrastructure.Persistence.Auditing;
 using MedicalTrading.Infrastructure.Persistence.Conventions;
@@ -20,16 +22,27 @@ public sealed class AppDbContext(
     INotificationSignal? notificationSignal = null) : DbContext(options), IApplicationDbContext
 {
     private bool _signalPending;
+    private readonly HashSet<long> _stockChanged = [];
 
     /// <summary>Called when the data is committed (see NotificationSignalInterceptor).</summary>
     internal void PublishPendingSignal()
     {
+        if (_stockChanged.Count > 0)
+        {
+            long[] products = [.. _stockChanged];
+            _stockChanged.Clear();
+            notificationSignal?.StockChanged(products);
+        }
         if (!_signalPending) return;
         _signalPending = false;
         notificationSignal?.Changed();
     }
 
-    internal void DiscardPendingSignal() => _signalPending = false;
+    internal void DiscardPendingSignal()
+    {
+        _signalPending = false;
+        _stockChanged.Clear();
+    }
 
     public DbSet<User> Users => Set<User>();
     public DbSet<Role> Roles => Set<Role>();
@@ -52,6 +65,17 @@ public sealed class AppDbContext(
     public DbSet<StockAdjustment> StockAdjustments => Set<StockAdjustment>();
     public DbSet<StockAdjustmentLine> StockAdjustmentLines => Set<StockAdjustmentLine>();
     public DbSet<InventorySettings> InventorySettings => Set<InventorySettings>();
+    public DbSet<CashBox> CashBoxes => Set<CashBox>();
+    public DbSet<BankAccount> BankAccounts => Set<BankAccount>();
+    public DbSet<Bank> Banks => Set<Bank>();
+    public DbSet<TreasuryMovement> TreasuryMovements => Set<TreasuryMovement>();
+    public DbSet<IncomingCheque> IncomingCheques => Set<IncomingCheque>();
+    public DbSet<PosDraft> PosDrafts => Set<PosDraft>();
+    public DbSet<PosDraftLine> PosDraftLines => Set<PosDraftLine>();
+    public DbSet<PosDraftPayment> PosDraftPayments => Set<PosDraftPayment>();
+    public DbSet<SalesInvoice> SalesInvoices => Set<SalesInvoice>();
+    public DbSet<SalesInvoiceLine> SalesInvoiceLines => Set<SalesInvoiceLine>();
+    public DbSet<SalesInvoicePayment> SalesInvoicePayments => Set<SalesInvoicePayment>();
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<CustomerLedgerEntry> CustomerLedgerEntries => Set<CustomerLedgerEntry>();
     public DbSet<CustomerSettings> CustomerSettings => Set<CustomerSettings>();
@@ -102,6 +126,10 @@ public sealed class AppDbContext(
         if (notificationSignal is not null
             && ChangeTracker.Entries<Notification>().Any(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
             _signalPending = true;
+        // Every stock change is a stock movement row: POS screens showing these products are told after the commit.
+        if (notificationSignal is not null)
+            foreach (var movement in ChangeTracker.Entries<StockMovement>().Where(e => e.State == EntityState.Added))
+                _stockChanged.Add(movement.Entity.ProductId);
         try
         {
             return await SaveWithAuditAsync(acceptAllChangesOnSuccess, cancellationToken);

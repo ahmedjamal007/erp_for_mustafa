@@ -43,6 +43,8 @@
   </ItemGroup>
   <ItemGroup Label="Reporting">
     <PackageVersion Include="ClosedXML" Version="0.105.1" />
+    <!-- PDF / print (plan 10 §7). Community licence: free for companies under USD 1M yearly revenue. -->
+    <PackageVersion Include="QuestPDF" Version="2026.9.2" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftVersion)" />
   </ItemGroup>
   <ItemGroup Label="Tests">
