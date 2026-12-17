@@ -7,6 +7,7 @@ using MedicalTrading.Contracts.Inventory;
 using MedicalTrading.Contracts.Security;
 using MedicalTrading.Infrastructure.Persistence;
 using MedicalTrading.Tests.Support;
+using Microsoft.EntityFrameworkCore;
 
 namespace MedicalTrading.Tests.Inventory;
 
@@ -61,9 +62,14 @@ internal sealed class InventoryTestContext : IDisposable
         await Catalog.CreateProductAsync(new SaveProductRequest(barcode, name, null, null, null, price, minStock, null, true, 0),
             TestContext.Current.CancellationToken);
 
-    public async Task<StockReceiptDto> ReceiveAsync(long productId, int quantity, decimal cost, DateOnly expiry, string? batch = null) =>
+    /// <summary>Receives stock; the selling price defaults to the product's current price (no price change).</summary>
+    public async Task<StockReceiptDto> ReceiveAsync(long productId, int quantity, decimal cost, DateOnly expiry, string? batch = null, decimal? retail = null) =>
         await Stock.CreateReceiptAsync(new CreateStockReceiptRequest(Today, null,
-            [new StockReceiptLineInput(productId, batch, expiry, quantity, cost)], Guid.NewGuid()), TestContext.Current.CancellationToken);
+            [new StockReceiptLineInput(productId, batch, expiry, quantity, cost, retail ?? await PriceAsync(productId))], Guid.NewGuid()),
+            TestContext.Current.CancellationToken);
+
+    public Task<decimal> PriceAsync(long productId) =>
+        Db.Products.Where(p => p.Id == productId).Select(p => p.RetailPriceSdg).SingleAsync(TestContext.Current.CancellationToken);
 }
 
 /// <summary>Permissions per user id, for reading notifications (all permissions unless set).</summary>

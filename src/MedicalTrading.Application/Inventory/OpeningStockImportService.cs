@@ -89,7 +89,7 @@ internal sealed class OpeningStockImportService(
         // 2. One Opening receipt for every row.
         var receipt = await stock.CreateReceiptCoreAsync(new CreateStockReceiptRequest(
             clock.Today, "Opening stock import", [.. parsed.Select(r => new StockReceiptLineInput(
-                r.ProductId ?? created[r.NewProductKey!].Id, r.BatchNo, r.Expiry, r.Quantity, r.UnitCost))],
+                r.ProductId ?? created[r.NewProductKey!].Id, r.BatchNo, r.Expiry, r.Quantity, r.UnitCost, r.RetailPrice))],
             request.RequestId, StockReceiptKindDto.Opening), cancellationToken);
 
         if (transaction is not null) await transaction.CommitAsync(cancellationToken);
@@ -117,9 +117,9 @@ internal sealed class OpeningStockImportService(
         var codes = rows.Select(r => Text.Clean(r.ProductCode)).OfType<string>().Distinct().ToList();
         var barcodes = rows.Select(r => Text.Clean(r.Barcode)).OfType<string>().Distinct().ToList();
         var byCode = await db.Products.AsNoTracking().Where(p => codes.Contains(p.Code))
-            .Select(p => new { p.Id, p.Code, p.IsActive, p.HasExpiry }).ToDictionaryAsync(p => p.Code, StringComparer.OrdinalIgnoreCase, cancellationToken);
+            .Select(p => new { p.Id, p.Code, p.IsActive, p.HasExpiry, p.RetailPriceSdg }).ToDictionaryAsync(p => p.Code, StringComparer.OrdinalIgnoreCase, cancellationToken);
         var byBarcode = await db.Products.AsNoTracking().Where(p => p.Barcode != null && barcodes.Contains(p.Barcode))
-            .Select(p => new { p.Id, Barcode = p.Barcode!, p.IsActive, p.HasExpiry }).ToDictionaryAsync(p => p.Barcode, StringComparer.OrdinalIgnoreCase, cancellationToken);
+            .Select(p => new { p.Id, Barcode = p.Barcode!, p.IsActive, p.HasExpiry, p.RetailPriceSdg }).ToDictionaryAsync(p => p.Barcode, StringComparer.OrdinalIgnoreCase, cancellationToken);
         var seen = new HashSet<(string, string, DateOnly?)>();
         var newProductHasExpiry = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
 
@@ -136,13 +136,14 @@ internal sealed class OpeningStockImportService(
 
             if (code is not null)
             {
-                if (byCode.TryGetValue(code, out var p)) { productId = p.Id; hasExpiry = p.HasExpiry; if (!p.IsActive) problems.Add($"product {code} is disabled"); }
+                if (byCode.TryGetValue(code, out var p)) { productId = p.Id; hasExpiry = p.HasExpiry; retail = p.RetailPriceSdg; if (!p.IsActive) problems.Add($"product {code} is disabled"); }
                 else problems.Add($"no product has the code {code}");
             }
             else if (barcode is not null && byBarcode.TryGetValue(barcode, out var b))
             {
                 productId = b.Id;
                 hasExpiry = b.HasExpiry;
+                retail = b.RetailPriceSdg;
                 if (!b.IsActive) problems.Add($"the product with barcode {barcode} is disabled");
             }
             else
@@ -151,10 +152,19 @@ internal sealed class OpeningStockImportService(
                 if (nameAr is null) problems.Add("new product: enter the Arabic name (or an existing code / barcode)");
                 else if (nameAr.Length > Product.NameMaxLength) problems.Add($"the name must be at most {Product.NameMaxLength} characters");
                 if (barcode is { Length: > Product.BarcodeMaxLength }) problems.Add("the barcode is too long");
-                if (!TryDecimal(row.RetailPrice, out retail) || retail < 0) problems.Add("new product: enter the retail price");
+                if (!TryDecimal(row.RetailPrice, out retail) || retail <= 0) problems.Add("new product: enter the retail price (above zero)");
                 if (Text.Clean(row.Category) is { Length: > ProductCategory.NameMaxLength }) problems.Add("the category name is too long");
                 newKey = barcode ?? nameAr;
             }
+
+            // Plan 12 §2: every line has a selling price. For an existing product a price in the row replaces the product's price;
+            // an empty cell keeps it, but then the product must already have one.
+            if (productId is not null && Text.Clean(row.RetailPrice) is { } retailText)
+            {
+                if (!TryDecimal(retailText, out retail) || retail <= 0) problems.Add("enter a retail price above zero (or leave it empty to keep the product's price)");
+            }
+            else if (productId is not null && retail <= 0) problems.Add("this product has no retail price yet: enter it in the row");
+            if (retail > Product.MaxPrice || decimal.Round(retail, 2) != retail) problems.Add("the retail price is not valid (at most 2 decimal places)");
 
             var batchNo = Text.Clean(row.BatchNo) ?? "";
             if (batchNo.Length > StockBatch.BatchNoMaxLength) problems.Add("the batch number is too long");

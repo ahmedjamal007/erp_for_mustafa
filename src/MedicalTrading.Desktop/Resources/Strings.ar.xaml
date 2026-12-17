@@ -224,7 +224,7 @@
     <sys:String x:Key="Inv.NewReceipt">استلام مخزون جديد</sys:String>
     <sys:String x:Key="Inv.AddItemsHint">إضافة أصناف (بحث أو مسح باركود):</sys:String>
     <sys:String x:Key="Inv.SaveReceipt">حفظ الاستلام</sys:String>
-    <sys:String x:Key="Inv.LineIncomplete">السطر {0}: أدخل تاريخ الانتهاء والكمية وسعر الشراء.</sys:String>
+    <sys:String x:Key="Inv.LineIncomplete">السطر {0}: أدخل تاريخ الانتهاء والكمية وسعر الشراء (0 للهدايا) وسعر بيع أكبر من صفر.</sys:String>
     <sys:String x:Key="Inv.AddItems">أضف صنفاً واحداً على الأقل.</sys:String>
     <sys:String x:Key="Inv.ConfirmReceipt">هل تريد حفظ هذا الاستلام ({0} سطر، {1} قطعة)؟ ستُضاف الكميات إلى المخزون فوراً.</sys:String>
     <sys:String x:Key="Inv.ReceiptSaved">تم حفظ الاستلام {0} وإضافة الكميات.</sys:String>
@@ -277,7 +277,7 @@
     <sys:String x:Key="Inv.StockSummary">{0} صنف · القيمة بسعر البيع {1} جنيه · القيمة بسعر الشراء {2} جنيه</sys:String>
     <sys:String x:Key="Inv.ExpiringSummary">{0} تشغيلة منتهية · {1} قاربت على الانتهاء</sys:String>
     <sys:String x:Key="Inv.LowStockSummary">{0} صنف عند الحد الأدنى أو أقل</sys:String>
-    <sys:String x:Key="Inv.ImportIntro">1. حمّل النموذج واملأ سطراً لكل صنف وتشغيلة: إما صنف موجود (الكود أو الباركود) أو صنف جديد (الاسم بالعربي وسعر البيع). تاريخ الانتهاء والكمية وسعر الشراء مطلوبة. 2. اختر الملف: يتم فحص كل سطر. 3. استيراد: لا يُحفظ شيء ما دام هناك سطر به خطأ.</sys:String>
+    <sys:String x:Key="Inv.ImportIntro">1. حمّل النموذج واملأ سطراً لكل صنف وتشغيلة: إما صنف موجود (الكود أو الباركود) أو صنف جديد (الاسم بالعربي وسعر البيع). تاريخ الانتهاء والكمية وسعر الشراء (0 للهدايا) مطلوبة. سعر البيع أكبر من صفر مطلوب للصنف الجديد، وللصنف الموجود يحل محل سعره الحالي، أو اتركه فارغاً للإبقاء عليه. 2. اختر الملف: يتم فحص كل سطر. 3. استيراد: لا يُحفظ شيء ما دام هناك سطر به خطأ.</sys:String>
     <sys:String x:Key="Inv.DownloadTemplate">تحميل النموذج</sys:String>
     <sys:String x:Key="Inv.ChooseFile">اختيار ملف Excel...</sys:String>
     <sys:String x:Key="Inv.Import">استيراد</sys:String>

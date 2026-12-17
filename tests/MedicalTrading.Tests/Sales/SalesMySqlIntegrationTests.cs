@@ -135,7 +135,7 @@ public sealed class SalesMySqlIntegrationTests
                 product1 = (await s.Catalog().CreateProductAsync(new SaveProductRequest(null, "Gloves", null, null, null, 100m, 0, null, true, 0), Ct)).Id;
                 product2 = (await s.Catalog().CreateProductAsync(new SaveProductRequest(null, "Masks", null, null, null, 100m, 0, null, true, 0), Ct)).Id;
                 await s.Stock().CreateReceiptAsync(new CreateStockReceiptRequest(DateOnly.FromDateTime(DateTime.Today), null,
-                    [new(product1, "A", expiry, 5, 60m), new(product2, "B", expiry, 50, 60m)], Guid.NewGuid()), Ct);
+                    [new(product1, "A", expiry, 5, 60m, 100m), new(product2, "B", expiry, 50, 60m, 100m)], Guid.NewGuid()), Ct);
             }
 
             // 1. Two cashiers sell 4 of the last 5 pieces at the same moment: exactly one invoice, stock 1, never negative.

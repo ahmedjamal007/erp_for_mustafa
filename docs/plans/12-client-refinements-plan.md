@@ -1,7 +1,7 @@
 # Plan: Client refinements, round 1 (POS, Inventory, Customers, Suppliers)
 
-Status: **approved** (2026-12-17, "go", with the proposals below as the answers) · **step 12a built, awaiting the client's test**.
-Still to answer before their step: Q3, Q5–Q8 (12b–12d), and Q4 must be confirmed before 12c. Requirement: R18 in [REQUIREMENTS-LOG.md](../REQUIREMENTS-LOG.md).
+Status: **approved** (2026-12-17, "go", with the proposals below as the answers) · **steps 12a and 12b built, awaiting the client's test**.
+Q3 answered 2026-12-17: gifts may have buying price 0. Still to answer before their step: Q5–Q8 (12c–12d), and Q4 must be confirmed before 12c. Requirement: R18 in [REQUIREMENTS-LOG.md](../REQUIREMENTS-LOG.md).
 These are changes to modules that are already built (plans 06, 09, 10, 11). Following the one-module-at-a-time rule, they are built
 in four steps. The client tests each step before the next one starts:
 
@@ -48,6 +48,8 @@ Proposal:
 - The receipt stores the selling price per line, so the receipt and its PDF show it later.
 - The selling price is shown wherever a product appears: product picker, POS search results, receipt lines, movement card, inventory
   reports (already in the products list and purchase invoice).
+
+**Built (12b, 2026-12-17):** answers used: Q2 = one selling price per product (proposal); Q3 = buying price required, **0 allowed** (gifts), selling price required and **above zero**. Receipt lines store `retail_price_sdg` (migration `AddReceiptSellingPrice`, empty for older receipts). The form pre-fills the product's price; it is read-only without *inventory.products.manage*. The buying price starts empty, so it has to be typed. A different price updates the product with a history entry "Stock receipt SR-…". One product cannot have two prices on one receipt. **Excel opening import**: a new product needs a price above zero; for an existing product a price in the row replaces the current one and an empty cell keeps it (the product must already have a price). Shown in: receipt form and details, product picker (every Inventory tab), movement card header. It was already shown in the products list, stock report, POS search and purchase invoice. **Not changed:** the purchase invoice still allows an empty "new selling price" (keeps the current one); whether a product with price 0 must get a price there is for 12d.
 
 **Q2.** One selling price **per product**, updated by the receipt? Or a selling price **per batch**, where each batch sells at the price
 it was received with? (Per batch is a much bigger change: the POS would have to choose a price by batch.)

@@ -130,6 +130,9 @@ public class StockReceiptLine : AuditableEntity
     public DateOnly ExpiryDate { get; set; }
     public int Quantity { get; set; }
     public decimal UnitCostSdg { get; set; }
+
+    /// <summary>The selling price entered on the receipt (plan 12 §2); null for receipts saved before it was asked.</summary>
+    public decimal? RetailPriceSdg { get; set; }
 }
 
 public enum AdjustmentReason

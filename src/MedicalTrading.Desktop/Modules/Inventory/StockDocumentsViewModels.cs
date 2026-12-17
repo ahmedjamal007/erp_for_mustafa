@@ -23,6 +23,11 @@ public sealed partial class ReceiptLineRow : ObservableObject
     [ObservableProperty] public partial DateTime? Expiry { get; set; }
     [ObservableProperty] public partial string? QuantityText { get; set; }
     [ObservableProperty] public partial string? CostText { get; set; }
+    /// <summary>The selling price, filled with the product's price; changing it updates the product (plan 12 §2).</summary>
+    [ObservableProperty] public partial string? RetailText { get; set; }
+    /// <summary>Only users who may manage products can change the selling price.</summary>
+    public bool CanEditRetail { get; init; }
+    public bool RetailLocked => !CanEditRetail;
 }
 
 /// <summary>Stock receipts tab: list with details, and a new-receipt editor (plan 06 §4).</summary>
@@ -40,10 +45,13 @@ public sealed partial class ReceiptsViewModel : ViewModelBase, IInventoryTab
         _dialogs = dialogs;
         CanCreate = session.Has(Permissions.Inventory.ReceiptsCreate);
         SeeCosts = session.Has(Permissions.Inventory.CostsView);
+        var canChangePrice = session.Has(Permissions.Inventory.ProductsManage);
         Picker = new ProductPicker(api, loc);
+        // The buying price is left empty on purpose: it must be typed (0 is fine for gifts and samples).
         Picker.Chosen += (_, p) => Lines.Add(new ReceiptLineRow
         {
-            ProductId = p.Id, Product = $"{p.Code}  {p.NameAr}", HasExpiry = p.HasExpiry, QuantityText = "1", CostText = "0",
+            ProductId = p.Id, Product = $"{p.Code}  {p.NameAr}", HasExpiry = p.HasExpiry, QuantityText = "1",
+            RetailText = p.RetailPriceSdg > 0 ? Numbers.Money(p.RetailPriceSdg) : null, CanEditRetail = canChangePrice,
         });
     }
 
@@ -110,12 +118,13 @@ public sealed partial class ReceiptsViewModel : ViewModelBase, IInventoryTab
             var l = Lines[i];
             if ((l.HasExpiry && l.Expiry is null)
                 || !int.TryParse(l.QuantityText?.Trim().Replace(",", "", StringComparison.Ordinal), NumberStyles.Integer, CultureInfo.InvariantCulture, out var qty)
-                || !Numbers.TryParseDecimal(l.CostText, out var cost))
+                || !Numbers.TryParseDecimal(l.CostText, out var cost) || cost < 0
+                || !Numbers.TryParseDecimal(l.RetailText, out var retail) || retail <= 0)
             {
                 ErrorMessage = string.Format(CultureInfo.CurrentCulture, _loc["Inv.LineIncomplete"], i + 1);
                 return Task.CompletedTask;
             }
-            input.Add(new StockReceiptLineInput(l.ProductId, l.BatchNo, l.HasExpiry ? InvTexts.ToDate(l.Expiry) : null, qty, cost));
+            input.Add(new StockReceiptLineInput(l.ProductId, l.BatchNo, l.HasExpiry ? InvTexts.ToDate(l.Expiry) : null, qty, cost, retail));
         }
         if (input.Count == 0)
         {

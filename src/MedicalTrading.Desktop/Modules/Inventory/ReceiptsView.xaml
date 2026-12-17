@@ -46,6 +46,7 @@
                     <DataGridTextColumn Header="{DynamicResource Inv.Col.Expiry}" Width="100" Binding="{Binding ExpiryDate, StringFormat=yyyy-MM-dd, TargetNullValue='-'}" />
                     <DataGridTextColumn Header="{DynamicResource Inv.Col.Quantity}" Width="80" Binding="{Binding Quantity, StringFormat=#\,##0}" />
                     <DataGridTextColumn Header="{DynamicResource Inv.Col.Cost}" Width="90" Binding="{Binding UnitCostSdg, StringFormat=#\,##0.####}" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.RetailPrice}" Width="100" Binding="{Binding RetailPriceSdg, StringFormat=#\,##0.##, TargetNullValue='-'}" />
                 </DataGrid.Columns>
             </DataGrid>
             <DataGrid ItemsSource="{Binding Receipts}" SelectedItem="{Binding Selected}" AutoGenerateColumns="False" IsReadOnly="True"
@@ -106,6 +107,14 @@
                     </DataGridTemplateColumn>
                     <DataGridTextColumn Header="{DynamicResource Inv.Col.Quantity}" Width="90" Binding="{Binding QuantityText, UpdateSourceTrigger=PropertyChanged}" />
                     <DataGridTextColumn Header="{DynamicResource Inv.Col.Cost}" Width="110" Binding="{Binding CostText, UpdateSourceTrigger=PropertyChanged}" />
+                    <DataGridTemplateColumn Header="{DynamicResource Inv.Col.RetailPrice}" Width="110">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type inv:ReceiptLineRow}">
+                                <TextBox Text="{Binding RetailText, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding RetailLocked}"
+                                         BorderThickness="0" Background="Transparent" FlowDirection="LeftToRight" TextAlignment="Right" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                     <DataGridTemplateColumn Width="50">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate DataType="{x:Type inv:ReceiptLineRow}">

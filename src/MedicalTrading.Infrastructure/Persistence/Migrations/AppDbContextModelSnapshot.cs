@@ -1407,6 +1407,11 @@ namespace MedicalTrading.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("quantity");
 
+                    b.Property<decimal?>("RetailPriceSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("retail_price_sdg");
+
                     b.Property<long>("StockReceiptId")
                         .HasColumnType("bigint")
                         .HasColumnName("stock_receipt_id");

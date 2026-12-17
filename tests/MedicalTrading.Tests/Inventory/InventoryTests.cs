@@ -162,7 +162,7 @@ public sealed class StockTests : IDisposable
         var p = await _t.ProductAsync();
         var expiry = _t.Today.AddYears(1);
         await _t.Stock.CreateReceiptAsync(new CreateStockReceiptRequest(_t.Today, null,
-            [new(p.Id, "X", expiry, 10, 10m), new(p.Id, "X", expiry, 30, 30m)], Guid.NewGuid()), Ct);
+            [new(p.Id, "X", expiry, 10, 10m, 100m), new(p.Id, "X", expiry, 30, 30m, 100m)], Guid.NewGuid()), Ct);
 
         var batch = await BatchAsync(p.Id);
         Assert.Equal((40, 25m), (batch.QuantityOnHand, batch.UnitCostSdg));
@@ -172,7 +172,7 @@ public sealed class StockTests : IDisposable
     public async Task Repeating_a_request_returns_the_first_receipt()
     {
         var p = await _t.ProductAsync();
-        var request = new CreateStockReceiptRequest(_t.Today, null, [new(p.Id, null, _t.Today.AddYears(1), 10, 10m)], Guid.NewGuid());
+        var request = new CreateStockReceiptRequest(_t.Today, null, [new(p.Id, null, _t.Today.AddYears(1), 10, 10m, 100m)], Guid.NewGuid());
 
         var first = await _t.Stock.CreateReceiptAsync(request, Ct);
         var again = await _t.Stock.CreateReceiptAsync(request, Ct);
@@ -187,11 +187,50 @@ public sealed class StockTests : IDisposable
         var p = await _t.ProductAsync();
         var ex = await Assert.ThrowsAsync<ValidationException>(() => _t.Stock.CreateReceiptAsync(new CreateStockReceiptRequest(
             _t.Today.AddDays(1), null,
-            [new(p.Id, null, default, 0, -1m), new(999, null, _t.Today, 1, 1m)], Guid.NewGuid()), Ct));
+            [new(p.Id, null, default, 0, -1m, null), new(999, null, _t.Today, 1, 1m, 100m)], Guid.NewGuid()), Ct));
 
         Assert.Contains("ReceiptDate", ex.Errors.Keys);
-        Assert.Equal(4, ex.Errors["Lines"].Length); // expiry, quantity, price, unknown product
+        Assert.Equal(5, ex.Errors["Lines"].Length); // expiry, quantity, buying price, selling price, unknown product
         Assert.Empty(await _t.Db.StockBatches.ToListAsync(Ct));
+    }
+
+    [Fact]
+    public async Task A_receipt_needs_a_selling_price_and_a_new_one_becomes_the_products_price()
+    {
+        // Plan 12 §2: buying price 0 is fine (a gift), the selling price is required and above zero.
+        var p = await _t.ProductAsync(price: 100m);
+        var expiry = _t.Today.AddYears(1);
+        StockReceiptLineInput L(decimal cost, decimal? retail) => new(p.Id, null, expiry, 5, cost, retail);
+        foreach (var retail in new decimal?[] { null, 0m, -5m, 10.555m })
+            await Assert.ThrowsAsync<ValidationException>(() =>
+                _t.Stock.CreateReceiptAsync(new CreateStockReceiptRequest(_t.Today, null, [L(10m, retail)], Guid.NewGuid()), Ct));
+        var twoPrices = await Assert.ThrowsAsync<ValidationException>(() =>
+            _t.Stock.CreateReceiptAsync(new CreateStockReceiptRequest(_t.Today, null, [L(10m, 120m), L(10m, 130m)], Guid.NewGuid()), Ct));
+        Assert.Contains(twoPrices.Errors["Lines"], e => e.Contains("two different selling prices", StringComparison.Ordinal));
+        Assert.Empty(await _t.Db.StockReceipts.ToListAsync(Ct));
+
+        var gift = await _t.Stock.CreateReceiptAsync(new CreateStockReceiptRequest(_t.Today, null, [L(0m, 100m)], Guid.NewGuid()), Ct);
+        Assert.Equal((0m, 100m), (Assert.Single(gift.Lines).UnitCostSdg, gift.Lines[0].RetailPriceSdg));
+        Assert.Empty(await _t.Db.ProductPriceChanges.ToListAsync(Ct)); // same price: no history
+
+        var dearer = await _t.Stock.CreateReceiptAsync(new CreateStockReceiptRequest(_t.Today, null, [L(80m, 125m)], Guid.NewGuid()), Ct);
+        Assert.Equal(125m, await _t.PriceAsync(p.Id));
+        Assert.Equal(125m, (await _t.Stock.GetReceiptAsync(dearer.Id, Ct)).Lines[0].RetailPriceSdg);
+        var change = Assert.Single(await _t.Catalog.GetPriceHistoryAsync(p.Id, Ct));
+        Assert.Equal((100m, 125m, $"Stock receipt {dearer.Number}"), (change.OldPriceSdg, change.NewPriceSdg, change.Reason));
+    }
+
+    [Fact]
+    public async Task Only_users_who_manage_products_may_change_the_selling_price_on_a_receipt()
+    {
+        var p = await _t.ProductAsync(price: 100m);
+        _t.Permissions.Granted.Remove(Permissions.Inventory.ProductsManage);
+
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => _t.ReceiveAsync(p.Id, 5, 50m, _t.Today.AddYears(1), retail: 150m));
+        Assert.Contains(ex.Errors["Lines"], e => e.Contains("may not change the selling price", StringComparison.Ordinal));
+
+        await _t.ReceiveAsync(p.Id, 5, 50m, _t.Today.AddYears(1), retail: 100m); // the current price is always accepted
+        Assert.Equal(100m, await _t.PriceAsync(p.Id));
     }
 
     // ------------------------------------------------------------ adjustments
@@ -394,6 +433,27 @@ public sealed class OpeningStockImportTests : IDisposable
     }
 
     [Fact]
+    public async Task Imported_rows_carry_a_selling_price_and_may_replace_an_existing_products_price()
+    {
+        // Plan 12 §2: a new product needs a price above zero; for an existing product a price replaces it, an empty cell keeps it.
+        var kept = await _t.ProductAsync("Gauze", price: 40m);
+        var changed = await _t.ProductAsync("Cotton", price: 30m);
+        var free = await _t.ProductAsync("Sample", price: 0m);
+
+        var bad = await _t.Import.ValidateAsync([Row(2, name: "Masks", retail: "0"), Row(3, code: free.Code), Row(4, code: kept.Code, retail: "-1")], Ct);
+        Assert.Equal([2, 3, 4], bad.Errors.Select(e => e.RowNumber));
+
+        var result = await _t.Import.ImportAsync(new OpeningStockImportRequest(
+            [Row(2, code: kept.Code), Row(3, code: changed.Code, retail: "35", cost: "0")], Guid.NewGuid()), Ct);
+
+        Assert.True(result.IsValid);
+        Assert.Equal((40m, 35m), (await _t.PriceAsync(kept.Id), await _t.PriceAsync(changed.Id)));
+        var lines = await _t.Db.StockReceiptLines.OrderBy(l => l.LineNo).ToListAsync(Ct);
+        Assert.Equal([40m, 35m], lines.Select(l => l.RetailPriceSdg));
+        Assert.Equal(0m, lines[1].UnitCostSdg);
+    }
+
+    [Fact]
     public async Task New_products_need_the_products_permission()
     {
         _t.Permissions.Granted.Remove(Permissions.Inventory.ProductsManage);
@@ -424,8 +484,8 @@ public sealed class OptionalExpiryTests : IDisposable
     private Task<ProductDto> NoExpiryProductAsync(string name = "Digital thermometer") =>
         _t.Catalog.CreateProductAsync(new SaveProductRequest(null, name, null, null, null, 3500m, 0, null, true, 0, HasExpiry: false), Ct);
 
-    private Task<StockReceiptDto> ReceiveAsync(long productId, DateOnly? expiry, int qty = 5, string? batch = null) =>
-        _t.Stock.CreateReceiptAsync(new CreateStockReceiptRequest(_t.Today, null, [new(productId, batch, expiry, qty, 100m)], Guid.NewGuid()), Ct);
+    private async Task<StockReceiptDto> ReceiveAsync(long productId, DateOnly? expiry, int qty = 5, string? batch = null) =>
+        await _t.Stock.CreateReceiptAsync(new CreateStockReceiptRequest(_t.Today, null, [new(productId, batch, expiry, qty, 100m, await _t.PriceAsync(productId))], Guid.NewGuid()), Ct);
 
     [Fact]
     public async Task A_product_without_expiry_is_received_without_a_date_and_never_expires()
@@ -492,7 +552,7 @@ public sealed class PurgeTests : IDisposable
         var gone = await _t.ProductAsync("Gloves");
         var kept = await _t.ProductAsync("Masks");
         await _t.Stock.CreateReceiptAsync(new CreateStockReceiptRequest(_t.Today, null,
-            [new(gone.Id, null, _t.Today.AddYears(1), 10, 1m), new(kept.Id, null, _t.Today.AddYears(1), 10, 1m)], Guid.NewGuid()), Ct); // shared receipt
+            [new(gone.Id, null, _t.Today.AddYears(1), 10, 1m, 100m), new(kept.Id, null, _t.Today.AddYears(1), 10, 1m, 100m)], Guid.NewGuid()), Ct); // shared receipt
         await _t.ReceiveAsync(gone.Id, 5, 1m, _t.Today.AddYears(2)); // receipt with only the deleted product
         await _t.Catalog.UpdateProductAsync(gone.Id, new SaveProductRequest(null, "Gloves", null, null, null, 120m, 0, null, true, 1), Ct);
 

@@ -32,6 +32,7 @@
                         <Run Text="{Binding Code, Mode=OneWay}" FontWeight="SemiBold" />
                         <Run Text="{Binding NameAr, Mode=OneWay}" />
                         <Run Text="{Binding QuantityOnHand, Mode=OneWay, StringFormat=' ({0:#,##0})'}" Foreground="{StaticResource Brush.Muted}" />
+                        <Run Text="{Binding RetailPriceSdg, Mode=OneWay, StringFormat=' · {0:#,##0.##}'}" Foreground="{StaticResource Brush.Brand}" />
                     </TextBlock>
                 </DataTemplate>
             </ListBox.ItemTemplate>

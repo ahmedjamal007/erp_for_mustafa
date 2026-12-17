@@ -73,7 +73,7 @@ public sealed class InventoryMySqlIntegrationTests
             {
                 productId = (await s.Catalog().CreateProductAsync(new SaveProductRequest(null, "Gloves", null, null, null, 10m, 0, null, true, 0), Ct)).Id;
                 await s.Stock().CreateReceiptAsync(new CreateStockReceiptRequest(DateOnly.FromDateTime(DateTime.Today), null,
-                    [new(productId, "A", expiry, 10, 5m)], Guid.NewGuid()), Ct);
+                    [new(productId, "A", expiry, 10, 5m, 10m)], Guid.NewGuid()), Ct);
                 batchId = await s.Db.StockBatches.Where(b => b.ProductId == productId).Select(b => b.Id).SingleAsync(Ct);
             }
 
@@ -99,7 +99,7 @@ public sealed class InventoryMySqlIntegrationTests
             {
                 await using var s = new Scope(connection, 1);
                 return await s.Stock().CreateReceiptAsync(new CreateStockReceiptRequest(DateOnly.FromDateTime(DateTime.Today), null,
-                    [new(productId, "B", newExpiry, 3, 7m)], Guid.NewGuid()), Ct);
+                    [new(productId, "B", newExpiry, 3, 7m, 10m)], Guid.NewGuid()), Ct);
             }));
             Assert.Equal(10, receipts.Select(r => r.Number).Distinct().Count());
 

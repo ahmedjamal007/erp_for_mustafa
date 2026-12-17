@@ -224,7 +224,7 @@
     <sys:String x:Key="Inv.NewReceipt">New stock receipt</sys:String>
     <sys:String x:Key="Inv.AddItemsHint">Add items (search or scan):</sys:String>
     <sys:String x:Key="Inv.SaveReceipt">Save receipt</sys:String>
-    <sys:String x:Key="Inv.LineIncomplete">Line {0}: enter the expiry date, a whole quantity and the buying price.</sys:String>
+    <sys:String x:Key="Inv.LineIncomplete">Line {0}: enter the expiry date, a whole quantity, the buying price (0 for a gift) and a selling price above zero.</sys:String>
     <sys:String x:Key="Inv.AddItems">Add at least one item.</sys:String>
     <sys:String x:Key="Inv.ConfirmReceipt">Save this receipt ({0} lines, {1} pieces)? Stock is added immediately.</sys:String>
     <sys:String x:Key="Inv.ReceiptSaved">Receipt {0} saved; stock added.</sys:String>
@@ -277,7 +277,7 @@
     <sys:String x:Key="Inv.StockSummary">{0} products · retail value {1} SDG · cost value {2} SDG</sys:String>
     <sys:String x:Key="Inv.ExpiringSummary">{0} expired batches · {1} expiring soon</sys:String>
     <sys:String x:Key="Inv.LowStockSummary">{0} products at or below their minimum</sys:String>
-    <sys:String x:Key="Inv.ImportIntro">1. Download the template and fill one row per product and batch: either an existing product (code or barcode) or a new product (Arabic name and retail price). Expiry date, quantity and buying price are required. 2. Choose the file: every row is checked. 3. Import: nothing is saved while any row has an error.</sys:String>
+    <sys:String x:Key="Inv.ImportIntro">1. Download the template and fill one row per product and batch: either an existing product (code or barcode) or a new product (Arabic name and retail price). Expiry date, quantity and buying price (0 for a gift) are required. A retail price above zero is required for new products; for an existing product it replaces the product's price, or leave it empty to keep it. 2. Choose the file: every row is checked. 3. Import: nothing is saved while any row has an error.</sys:String>
     <sys:String x:Key="Inv.DownloadTemplate">Download template</sys:String>
     <sys:String x:Key="Inv.ChooseFile">Choose Excel file...</sys:String>
     <sys:String x:Key="Inv.Import">Import</sys:String>

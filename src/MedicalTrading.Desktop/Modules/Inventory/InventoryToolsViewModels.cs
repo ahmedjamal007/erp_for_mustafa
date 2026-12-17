@@ -33,7 +33,7 @@ public sealed partial class MovementCardViewModel : ViewModelBase, IInventoryTab
         Picker.Chosen += async (_, p) =>
         {
             _product = p;
-            ProductText = $"{p.Code}  {p.NameAr}";
+            ProductText = $"{p.Code}  {p.NameAr}  ·  {_loc["Inv.Col.RetailPrice"]}: {Numbers.Money(p.RetailPriceSdg)}";
             await ShowAsync();
         };
     }

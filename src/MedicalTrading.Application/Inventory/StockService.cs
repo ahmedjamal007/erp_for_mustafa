@@ -90,8 +90,10 @@ internal sealed class StockService(
                 ExpiryDate = line.ExpiryDate,
                 Quantity = line.Quantity,
                 UnitCostSdg = line.UnitCostSdg,
+                RetailPriceSdg = line.RetailPriceSdg,
             });
         }
+        await UpdateSellingPricesAsync(lines, number, cancellationToken);
 
         db.StockReceipts.Add(receipt);
         await db.SaveChangesAsync(cancellationToken); // gives the receipt and new batches their ids
@@ -100,7 +102,27 @@ internal sealed class StockService(
         return receipt;
     }
 
-    private sealed record ReceiptLine(long ProductId, string BatchNo, DateOnly ExpiryDate, int Quantity, decimal UnitCostSdg);
+    private sealed record ReceiptLine(long ProductId, string BatchNo, DateOnly ExpiryDate, int Quantity, decimal UnitCostSdg, decimal RetailPriceSdg);
+
+    /// <summary>
+    /// A selling price typed on the receipt becomes the product's price, with its history (plan 12 §2, like purchase invoices).
+    /// Runs after the products are locked, so it compares with the price as it is now.
+    /// </summary>
+    private async Task UpdateSellingPricesAsync(List<ReceiptLine> lines, string number, CancellationToken cancellationToken)
+    {
+        var prices = lines.GroupBy(l => l.ProductId).ToDictionary(g => g.Key, g => g.First().RetailPriceSdg);
+        var ids = prices.Keys.ToList();
+        foreach (var product in await db.Products.Where(p => ids.Contains(p.Id)).ToListAsync(cancellationToken))
+        {
+            var price = prices[product.Id];
+            if (price == product.RetailPriceSdg) continue;
+            db.ProductPriceChanges.Add(new ProductPriceChange
+            {
+                ProductId = product.Id, OldPriceSdg = product.RetailPriceSdg, NewPriceSdg = price, Reason = $"Stock receipt {number}",
+            });
+            product.RetailPriceSdg = price;
+        }
+    }
 
     private async Task<List<ReceiptLine>> ValidateReceiptAsync(CreateStockReceiptRequest request, CancellationToken cancellationToken)
     {
@@ -115,7 +137,8 @@ internal sealed class StockService(
 
         var productIds = input.Select(l => l.ProductId).Distinct().ToList();
         var products = await db.Products.AsNoTracking().Where(p => productIds.Contains(p.Id))
-            .Select(p => new { p.Id, p.NameAr, p.IsActive, p.HasExpiry }).ToDictionaryAsync(p => p.Id, cancellationToken);
+            .Select(p => new { p.Id, p.NameAr, p.IsActive, p.HasExpiry, p.RetailPriceSdg }).ToDictionaryAsync(p => p.Id, cancellationToken);
+        bool? mayChangePrice = null;
 
         var lines = new List<ReceiptLine>();
         for (var i = 0; i < input.Count; i++)
@@ -133,11 +156,22 @@ internal sealed class StockService(
             if (l.Quantity is <= 0 or > MaxQuantity) errors.Add("Lines", $"{at}: enter a quantity greater than zero.");
             if (l.UnitCostSdg < 0 || l.UnitCostSdg > Product.MaxPrice) errors.Add("Lines", $"{at}: enter a valid buying price.");
             else if (decimal.Round(l.UnitCostSdg, 4) != l.UnitCostSdg) errors.Add("Lines", $"{at}: the buying price can have at most 4 decimal places.");
-            lines.Add(new ReceiptLine(l.ProductId, batchNo, l.ExpiryDate ?? StockBatch.NoExpiry, l.Quantity, l.UnitCostSdg));
+            // Plan 12 §2: the selling price is required on every receipt line (the buying price may be 0, the selling price may not).
+            if (l.RetailPriceSdg is not { } retail || retail <= 0 || retail > Product.MaxPrice)
+                errors.Add("Lines", $"{at}: enter the selling price of {product.NameAr} (above zero).");
+            else if (decimal.Round(retail, 2) != retail) errors.Add("Lines", $"{at}: the selling price can have at most 2 decimal places.");
+            else if (retail != product.RetailPriceSdg && !(mayChangePrice ??= await MayChangePricesAsync(cancellationToken)))
+                errors.Add("Lines", $"{at}: you may not change the selling price of {product.NameAr} (needs the products permission).");
+            lines.Add(new ReceiptLine(l.ProductId, batchNo, l.ExpiryDate ?? StockBatch.NoExpiry, l.Quantity, l.UnitCostSdg, l.RetailPriceSdg ?? 0));
         }
+        if (lines.GroupBy(l => l.ProductId).Any(g => g.Select(l => l.RetailPriceSdg).Distinct().Count() > 1))
+            errors.Add("Lines", "A product appears with two different selling prices: a product has one selling price.");
         errors.ThrowIfAny();
         return lines;
     }
+
+    private async Task<bool> MayChangePricesAsync(CancellationToken cancellationToken) =>
+        await permissions.HasAsync(Permissions.Inventory.ProductsManage, cancellationToken) || await permissions.IsAdministratorAsync(cancellationToken);
 
     private async Task<StockReceiptDto?> FindReceiptByRequestAsync(Guid requestId, CancellationToken cancellationToken)
     {
@@ -185,7 +219,7 @@ internal sealed class StockService(
             where ids.Contains(l.StockReceiptId)
             join p in db.Products.AsNoTracking() on l.ProductId equals p.Id
             orderby l.LineNo
-            select new { l.StockReceiptId, Dto = new StockReceiptLineDto(l.LineNo, l.ProductId, p.Code, p.NameAr, l.BatchNo, StockBatch.Shown(l.ExpiryDate), l.Quantity, l.UnitCostSdg) })
+            select new { l.StockReceiptId, Dto = new StockReceiptLineDto(l.LineNo, l.ProductId, p.Code, p.NameAr, l.BatchNo, StockBatch.Shown(l.ExpiryDate), l.Quantity, l.UnitCostSdg, l.RetailPriceSdg) })
             .ToListAsync(cancellationToken);
 
         return [.. headers.Select(h => new StockReceiptDto(h.Id, h.Number, (StockReceiptKindDto)h.Kind, h.ReceiptDate, h.Notes, h.CreatedAtUtc,
