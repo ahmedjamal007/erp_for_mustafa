@@ -229,6 +229,32 @@ public sealed class SalesTests : IDisposable
     }
 
     [Fact]
+    public async Task An_empty_invoice_has_only_input_warnings_which_the_desktop_holds_back_until_confirm()
+    {
+        await _t.SeedAsync();
+        var customer = await _t.CustomerAsync();
+        var (product, _) = await _t.StockedProductAsync(price: 100m, quantity: 2, cost: 150m);
+
+        // Plan 12 §1: a new invoice only lacks input, so nothing is shown before Confirm.
+        var empty = await _t.DraftAsync(null, []);
+        Assert.Equal(["NoCustomer", "NoLines"], empty.Warnings.Select(w => w.Code).Order());
+        Assert.All(empty.Warnings, w => Assert.True(DraftWarningCodes.IsInput(w.Code)));
+
+        // Payment input warnings carry the payment's number, so the desktop can outline that row.
+        var payments = await _t.DraftAsync(customer, [Line(product, 1)], [Cash(0), Transfer(100, _t.SdgAccountId, reference: " ")]);
+        Assert.Contains(payments.Warnings, w => w.Code == "PaymentAmount" && w.Args![0] == "1");
+        Assert.Contains(payments.Warnings, w => w.Code == "TransferReference" && w.Args![0] == "2");
+        Assert.All(payments.Warnings.Where(w => DraftWarningCodes.PaymentInput.Contains(w.Code)), w => Assert.NotEmpty(w.Args!));
+
+        // Business warnings are shown live, never held back.
+        var shortage = await _t.DraftAsync(customer, [Line(product, 5)]);
+        Assert.Contains(shortage.Warnings, w => w.Code == "NotEnoughStock");
+        var belowCost = await _t.DraftAsync(customer, [Line(product, 2)]);
+        Assert.Contains(belowCost.Warnings, w => w.Code == "BelowCost");
+        Assert.DoesNotContain(shortage.Warnings.Concat(belowCost.Warnings), w => DraftWarningCodes.IsInput(w.Code));
+    }
+
+    [Fact]
     public async Task Cheques_are_recorded_pending_without_credit_and_a_cheque_number_is_used_once_per_bank()
     {
         await _t.SeedAsync();

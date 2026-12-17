@@ -1,0 +1,135 @@
+# Plan: Client refinements, round 1 (POS, Inventory, Customers, Suppliers)
+
+Status: **approved** (2026-12-17, "go", with the proposals below as the answers) · **step 12a built, awaiting the client's test**.
+Still to answer before their step: Q3, Q5–Q8 (12b–12d), and Q4 must be confirmed before 12c. Requirement: R18 in [REQUIREMENTS-LOG.md](../REQUIREMENTS-LOG.md).
+These are changes to modules that are already built (plans 06, 09, 10, 11). Following the one-module-at-a-time rule, they are built
+in four steps. The client tests each step before the next one starts:
+
+| Step | Module | Items |
+|---|---|---|
+| 12a | POS | §1 validation only after Confirm |
+| 12b | Inventory | §2 buying and selling price required on receipts; selling price shown everywhere |
+| 12c | Customers | §3 USD debt at historical rates (list, statement header, debt payment, overdue list); debt payment: choose method and currency |
+| 12d | Suppliers | §4 smaller purchase invoice window, summary, payment currency, new product from the invoice |
+
+## 0. What the code does today (checked 2026-12-17)
+
+| Item | Today |
+|---|---|
+| POS errors | After each autosave the server returns the draft's warnings, so an empty draft already shows *"Choose the customer"*, *"Add at least one item"*, and payment errors in red. |
+| Receipts | Each line has a buying price (0 is accepted) and **no selling price**. The product has one selling price (`RetailPriceSdg`). It is shown in the products list and the purchase invoice, but **not** in the product picker, the POS search, stock receipts or the movement card. |
+| Customer USD | The balance is kept in **SDG**. The USD figure is `balance SDG ÷ today's rate` (Customers list, statement header, debt payment). Each ledger entry and each sales invoice already stores its own rate and USD amount, so the historical USD can be calculated **without a new column**. |
+| Debt payment | **Pay all** creates a **Cash** row on its own. Cash is SDG only (plan 11 P5). The currency is chosen only for a cheque. A transfer takes the bank account's currency. |
+| Overdue list | Columns: customer, mobile, overdue SDG, days. No USD. |
+| Purchase invoice | A 1280 × 820 window with the lines on the left and a 340 px payment panel on the right. Totals are one line of text. Paid-at-once rows: cash is SDG, USD only by transfer or cheque from a USD account. New products **cannot** be added from the invoice (plan 11 P7). |
+
+## 1. POS: validation only after Confirm (12a)
+
+Proposal:
+- An **input error** (*no customer, no items, payment amount / account / cheque details missing*) is **not shown** while the user works.
+  On **Confirm**, all of them are shown together (under the invoice and in the "fix these first" message) and the wrong fields are
+  outlined in red. Once Confirm has been pressed, the list updates live as the user fixes each one. It hides again on a new or reloaded draft.
+- **Business alerts stay live** because they help while selling, and the client asked for real-time stock (tested 2026-12-16):
+  not enough stock, expired batch, overdue customer, sold below cost, discount above the limit, no exchange rate.
+- Server-side checks do not change. Only the display changes.
+
+**Built (12a, 2026-12-17):** `DraftWarningCodes` (Contracts) lists the input codes: NoCustomer, NoLines and the payment codes (amount, transfer account / currency / reference, cheque bank / details, deposit account, cheque twice / already recorded). The POS holds them back until the first Confirm on that invoice tab. After that they show and clear live. The customer box, the product search and the faulty payment rows are outlined in red. Discount above the limit, non-cash overpayment, stock, expiry, overdue, below cost and missing rate stay live. No text changes. Test: `An_empty_invoice_has_only_input_warnings_which_the_desktop_holds_back_until_confirm`. Videos 01, 06 and 08 (not made yet, plan 10 S6) must show this behaviour.
+
+**Q1.** Is this split right: input errors hidden until Confirm, business alerts still live? Or should **every** message wait for Confirm?
+
+## 2. Inventory: buying and selling price on receipts (12b)
+
+Proposal:
+- The receipt line (and the opening-stock form and Excel import) gets a **selling price** column. It is pre-filled with the product's current
+  selling price. Both prices are **required**.
+- The product keeps **one selling price** (as today). A different price typed on a receipt **updates the product** when the receipt is
+  saved, and the price history keeps the old one. The purchase invoice already works this way (plan 11 A7). Only users who may manage
+  products can change it. Other users see it read-only.
+- The receipt stores the selling price per line, so the receipt and its PDF show it later.
+- The selling price is shown wherever a product appears: product picker, POS search results, receipt lines, movement card, inventory
+  reports (already in the products list and purchase invoice).
+
+**Q2.** One selling price **per product**, updated by the receipt? Or a selling price **per batch**, where each batch sells at the price
+it was received with? (Per batch is a much bigger change: the POS would have to choose a price by batch.)
+**Q3.** "Required" means **above zero**? Then free stock (gifts, samples) can no longer be received at cost 0. Should gifts be allowed
+cost 0 (only the selling price required > 0)?
+
+## 3. Customers and debts (12c)
+
+### 3.1 / 3.4 USD at the historical rate
+
+Proposal (the debt stays in **SDG**, as today):
+- Payments settle the **oldest debts first**, the same rule the overdue alert already uses.
+- The USD balance = Σ over the debts that are still open of **(what is still unpaid in SDG ÷ that debt's own rate)**.
+  Example: invoice A 100,000 SDG at rate 500 (= 200 USD), invoice B 60,000 SDG at rate 600 (= 100 USD), payment 50,000 SDG.
+  A has 50,000 SDG left → 100 USD. B is untouched → 100 USD. **Balance 110,000 SDG = 200 USD**. Today's rate is not used.
+- Used in: Customers list (USD column and the total), statement header, debt payment screen, overdue customers.
+- **Overdue customers** gets a **USD** column: the overdue part (debts older than N days) in USD the same way, plus the whole balance in
+  USD if you want both.
+- The statement's transactions table does not change (3.2).
+
+**Q4.** This is the key question. **Is the customer's debt in SDG or in USD?**
+- (a) **SDG** (proposal above): the customer owes the SDG amount. The USD figure is only for information, at each invoice's rate. If
+  the customer pays in USD, the dollars are converted at **today's** rate, as today.
+- (b) **USD for USD invoices**: the customer owes dollars, so 200 USD paid later clears 200 USD whatever the rate. This changes how the
+  balance is kept (two balances, payments in either currency) and is a much larger change.
+
+**Q5.** In the overdue list: USD of the **overdue part** only, of the **whole balance**, or both?
+
+### 3.3 Debt payment: choose method, then currency
+
+Proposal:
+- **Pay all** no longer creates a Cash row. The user picks the **method** (Cash / Bank transfer / Cheque), then the **currency** (SDG / USD),
+  then the amount. **Pay all** then fills in the open amount in that currency (at today's rate for USD).
+- **Confirm payment** stays disabled until each row has a method and a currency. Its tooltip says: *"Choose the payment method and
+  currency first."* (Arabic and English.)
+- For a transfer or cheque, the bank account list shows only accounts in the chosen currency.
+
+**Q6.** **Cash in USD**: today the cash box holds SDG only. Should cash be possible in USD? If yes, we add a **USD cash box** (Treasury
+change: its own balance, movements and daily totals). If no, Cash fixes the currency to SDG on its own.
+**Q7.** Should the same "choose method and currency" rule also apply to **paying a supplier** and to **POS payments**? They use the same
+payment rows.
+
+## 4. Suppliers and purchases (12d)
+
+### 4.1 Window layout
+Proposal: a window about **1100 × 700** that opens centred (not full screen). A compact header (supplier, numbers, dates, currency and
+rate in two rows). The lines grid takes the full width, with the less-used columns (last cost, margin) narrower. Below it: alerts, then the
+**summary** (4.2) and the **payment** section side by side. The 340 px side panel goes away. It scrolls on small screens.
+
+### 4.2 Summary (below the alerts, live)
+Items · Total SDG · Total USD · Exchange rate. It updates on every change to a line, quantity, price or discount.
+
+**Q8.** "Total items": the **number of lines** (products), or the **number of pieces** (and should bonus pieces count)?
+
+### 4.3 Payment currency
+Proposal: each paid-at-once row has a **currency** (SDG / USD). The screen shows the invoice total in both currencies, and **Pay all**
+fills in the remaining amount converted to the chosen currency. The conversion uses **the invoice's rate**, since the payment is made with
+the invoice. The row stores amount, currency and rate. A later payment (Suppliers → Pay a supplier) still uses the payment day's rate
+(plan 11 §5).
+
+**Q9.** Is the invoice's rate right for paying at once? The rate of a back-dated invoice is the rate of its date (plan 11 P4).
+(Cash in USD depends on Q6.)
+
+### 4.4 New product from the invoice
+This replaces plan 11 P7 ("new products are created in Inventory first").
+Proposal: a **"New product"** button next to the product search opens a small form: name (Arabic, required), English name,
+category, barcode, has expiry date, selling price (required), minimum stock. The code is automatic. On save, the product is created and
+**added as a line** of the current invoice. If the invoice is not saved, the product still exists but has no stock. Only users who may
+manage products see the button.
+
+**Q10.** Are those fields enough for a quick add, or do you want the full product form?
+
+## 5. Data changes
+
+- `stock_receipt_lines.retail_price_sdg` (12b).
+- Supplier payment parts / purchase paid-at-once rows: store the **rate used** per row (12d).
+- No new column for 3.1: the historical USD comes from the ledger rates. If Q4 = (b), a separate design is needed.
+- If Q6 = yes: USD cash box (Treasury).
+
+## 6. Tests
+
+POS: an empty draft shows no input errors, Confirm shows them all, and business alerts still show live. Receipts: prices required and the
+product price updated with history. Historical USD: several debts at different rates, partial payments oldest-first, and a change to
+today's rate leaves the result unchanged. Overdue USD column. Debt payment: Confirm disabled without method or currency. Purchase summary
+totals and conversion at the invoice rate. Quick-add product appears on the invoice and in Inventory.

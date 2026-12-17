@@ -59,6 +59,25 @@ public enum DraftWarningKind { BelowCost = 1, ExpiredBatch = 2, NotEnoughStock =
 /// <param name="Code">Text key for the desktop ("Pos.Warn.{Code}", formatted with <paramref name="Args"/>); <paramref name="Message"/> is the English fallback.</param>
 public record DraftWarningDto(DraftWarningKind Kind, int? LineNo, string Message, bool Blocking, string Code = "", IReadOnlyList<string>? Args = null);
 
+/// <summary>
+/// Warning codes that only mean "something is not filled in yet" (plan 12 §1). Clients show them after the user presses Confirm,
+/// not while the invoice is being typed; every other warning (stock, expiry, overdue, below cost, discount, rate) is shown at once.
+/// </summary>
+public static class DraftWarningCodes
+{
+    public const string NoCustomer = "NoCustomer";
+    public const string NoLines = "NoLines";
+
+    /// <summary>Payment warnings: <c>Args[0]</c> is the payment's number (1 = first payment row).</summary>
+    public static readonly IReadOnlySet<string> PaymentInput = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "PaymentAmount", "TransferAccount", "TransferCurrency", "TransferReference", "ChequeBank", "ChequeDetails", "DepositAccount",
+        "ChequeTwice", "ChequeExists",
+    };
+
+    public static bool IsInput(string? code) => code is NoCustomer or NoLines || (code is not null && PaymentInput.Contains(code));
+}
+
 public record DraftDto(
     long Id, long OwnerUserId, string? OwnerName, CustomerLookupDto? Customer, DiscountTypeDto DiscountType, decimal DiscountValue, string? Notes,
     IReadOnlyList<DraftLineDto> Lines, IReadOnlyList<DraftPaymentInput> Payments, SalesTotals Totals, decimal? Rate, string AmountInWords,

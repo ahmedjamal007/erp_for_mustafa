@@ -270,6 +270,8 @@ public sealed partial class PosPaymentViewModel : ObservableObject
     [ObservableProperty] public partial string? TransactionNo { get; set; }
     [ObservableProperty] public partial DateTime? ChequeDate { get; set; }
     [ObservableProperty] public partial string? Notes { get; set; }
+    /// <summary>Something is missing or wrong in this payment (shown only after Confirm was pressed).</summary>
+    [ObservableProperty] public partial bool HasError { get; set; }
 
     partial void OnCurrencyChanged(CurrencyDto value)
     {
@@ -305,6 +307,11 @@ public sealed partial class DraftViewModel : ViewModelBase, IDisposable
     private string? _suggestedFor;
     private int _version;
     private IReadOnlyList<DraftWarningDto> _serverWarnings = [];
+    /// <summary>
+    /// False until the user presses Confirm: missing customer, items or payment details are not shown while the invoice is being typed
+    /// (plan 12 §1). After the first Confirm they are shown and updated live as the user fixes them.
+    /// </summary>
+    private bool _showInputErrors;
 
     public DraftViewModel(SalesApi api, LocalizationService loc, Dialogs dialogs, PosOptionsDto options, DraftDto draft)
     {
@@ -366,6 +373,10 @@ public sealed partial class DraftViewModel : ViewModelBase, IDisposable
     [ObservableProperty] public partial string? AmountInWords { get; set; }
     [ObservableProperty] public partial string? SaveState { get; set; }
     [ObservableProperty] public partial bool HasBlocking { get; set; }
+    /// <summary>Confirm was pressed without a customer: the customer box is outlined in red.</summary>
+    [ObservableProperty] public partial bool CustomerMissing { get; set; }
+    /// <summary>Confirm was pressed without items: the product search is outlined in red.</summary>
+    [ObservableProperty] public partial bool LinesMissing { get; set; }
 
     public decimal RemainingSdg { get; private set; }
 
@@ -650,12 +661,28 @@ public sealed partial class DraftViewModel : ViewModelBase, IDisposable
     {
         Warnings.Clear();
         foreach (var w in local) Warnings.Add(w);
+        var badPayments = new HashSet<int>();
+        var customerMissing = false;
+        var linesMissing = false;
         foreach (var w in _serverWarnings)
         {
             if (w.Code is "DiscountTooHigh" or "ExcessNonCash") continue; // shown live above
+            if (DraftWarningCodes.IsInput(w.Code))
+            {
+                if (!_showInputErrors) continue;
+                customerMissing |= w.Code == DraftWarningCodes.NoCustomer;
+                linesMissing |= w.Code == DraftWarningCodes.NoLines;
+                if (DraftWarningCodes.PaymentInput.Contains(w.Code) && w.Args is [var no, ..]
+                    && int.TryParse(no, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n))
+                    badPayments.Add(n);
+            }
             Warnings.Add(new WarningRow(Text(w), w.Blocking));
         }
         HasBlocking = Warnings.Any(w => w.Blocking);
+        CustomerMissing = customerMissing;
+        LinesMissing = linesMissing;
+        // The server numbers the payments in the order they are sent: all rows, 1 = first.
+        for (var i = 0; i < Payments.Count; i++) Payments[i].HasError = badPayments.Contains(i + 1);
     }
 
     private string Text(DraftWarningDto w)
@@ -856,6 +883,7 @@ public sealed partial class DraftViewModel : ViewModelBase, IDisposable
     private Task ConfirmAsync() => RunAsync(async () =>
     {
         _saveDelay?.Cancel();
+        _showInputErrors = true; // from now on, missing details are shown (plan 12 §1)
         _dirty = true; // always send the latest state before confirming
         if (!await SaveAsync()) return;
         var blocking = Warnings.Where(w => w.Blocking).Select(w => w.Text).ToList();

@@ -22,12 +22,24 @@
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Content="{DynamicResource Pos.CashCustomer}" Command="{Binding UseCashCustomerCommand}"
                             Margin="8,0,0,0" Padding="10,4" />
-                    <Grid>
-                        <TextBox x:Name="CustomerBox" Text="{Binding CustomerSearchText, UpdateSourceTrigger=PropertyChanged}" FontSize="15" Padding="30,5,8,5"
-                                 PreviewKeyDown="OnCustomerKeyDown" ToolTip="{DynamicResource Pos.CustomerHint}" />
-                        <TextBlock Text="&#xE77B;" Style="{StaticResource Text.Icon}" FontSize="14" Foreground="{StaticResource Brush.Muted}"
-                                   HorizontalAlignment="Left" VerticalAlignment="Center" Margin="9,0,0,0" IsHitTestVisible="False" />
-                    </Grid>
+                    <Border CornerRadius="5" BorderThickness="2">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="BorderBrush" Value="Transparent" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding CustomerMissing}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource Brush.Error}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <TextBox x:Name="CustomerBox" Text="{Binding CustomerSearchText, UpdateSourceTrigger=PropertyChanged}" FontSize="15" Padding="30,5,8,5"
+                                     PreviewKeyDown="OnCustomerKeyDown" ToolTip="{DynamicResource Pos.CustomerHint}" />
+                            <TextBlock Text="&#xE77B;" Style="{StaticResource Text.Icon}" FontSize="14" Foreground="{StaticResource Brush.Muted}"
+                                       HorizontalAlignment="Left" VerticalAlignment="Center" Margin="9,0,0,0" IsHitTestVisible="False" />
+                        </Grid>
+                    </Border>
                 </DockPanel>
                 <Popup IsOpen="{Binding IsCustomerListOpen}" PlacementTarget="{Binding ElementName=CustomerBox}" Placement="Bottom" StaysOpen="False"
                        Width="{Binding ActualWidth, ElementName=CustomerBox}" AllowsTransparency="True">
@@ -69,12 +81,24 @@
             <!-- Product search / barcode -->
             <StackPanel DockPanel.Dock="Top" Margin="0,10,0,0">
                 <TextBlock Text="{DynamicResource Pos.Product}" Style="{StaticResource Text.FieldLabel}" />
-                <Grid>
-                    <TextBox x:Name="ProductBox" Text="{Binding ProductSearchText, UpdateSourceTrigger=PropertyChanged}" FontSize="15" Padding="30,5,8,5"
-                             PreviewKeyDown="OnProductKeyDown" ToolTip="{DynamicResource Pos.ProductHint}" />
-                    <TextBlock Text="&#xE8EC;" Style="{StaticResource Text.Icon}" FontSize="14" Foreground="{StaticResource Brush.Muted}"
-                               HorizontalAlignment="Left" VerticalAlignment="Center" Margin="9,0,0,0" IsHitTestVisible="False" />
-                </Grid>
+                <Border CornerRadius="5" BorderThickness="2">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="BorderBrush" Value="Transparent" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding LinesMissing}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource Brush.Error}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                    <Grid>
+                        <TextBox x:Name="ProductBox" Text="{Binding ProductSearchText, UpdateSourceTrigger=PropertyChanged}" FontSize="15" Padding="30,5,8,5"
+                                 PreviewKeyDown="OnProductKeyDown" ToolTip="{DynamicResource Pos.ProductHint}" />
+                        <TextBlock Text="&#xE8EC;" Style="{StaticResource Text.Icon}" FontSize="14" Foreground="{StaticResource Brush.Muted}"
+                                   HorizontalAlignment="Left" VerticalAlignment="Center" Margin="9,0,0,0" IsHitTestVisible="False" />
+                    </Grid>
+                </Border>
                 <Popup IsOpen="{Binding IsProductListOpen}" PlacementTarget="{Binding ElementName=ProductBox}" Placement="Bottom" StaysOpen="False"
                        Width="{Binding ActualWidth, ElementName=ProductBox}" AllowsTransparency="True">
                     <Border Background="White" BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" CornerRadius="4" Margin="0,2,0,0" Padding="2">
@@ -270,7 +294,18 @@
                     <ItemsControl ItemsSource="{Binding Payments}" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type sales:PosPaymentViewModel}">
-                                <Border BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,0,0,6">
+                                <Border BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,0,0,6">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="BorderBrush" Value="{StaticResource Brush.Border}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasError}" Value="True">
+                                                    <Setter Property="BorderBrush" Value="{StaticResource Brush.Error}" />
+                                                    <Setter Property="BorderThickness" Value="2" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
                                     <StackPanel>
                                         <DockPanel>
                                             <Button DockPanel.Dock="Right" Command="{Binding DataContext.RemovePaymentCommand, ElementName=Root}" CommandParameter="{Binding}"
