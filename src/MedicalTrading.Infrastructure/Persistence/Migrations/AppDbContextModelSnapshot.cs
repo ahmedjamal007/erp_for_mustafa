@@ -316,6 +316,201 @@ namespace MedicalTrading.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MedicalTrading.Domain.Customers.CustomerPayment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AmountInWords")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("amount_in_words");
+
+                    b.Property<decimal>("AmountSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("amount_sdg");
+
+                    b.Property<decimal>("AmountUsd")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("amount_usd");
+
+                    b.Property<decimal>("BalanceAfterSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("balance_after_sdg");
+
+                    b.Property<decimal>("BalanceBeforeSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("balance_before_sdg");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<decimal>("CreditedSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("credited_sdg");
+
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("customer_id");
+
+                    b.Property<decimal>("ExchangeRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("exchange_rate");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<DateTime>("PaidAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("paid_at_utc");
+
+                    b.Property<string>("PaymentNo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("payment_no");
+
+                    b.Property<int>("PrintCount")
+                        .HasColumnType("int")
+                        .HasColumnName("print_count");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("request_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_customer_payments");
+
+                    b.HasIndex("PaymentNo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_customer_payments_payment_no");
+
+                    b.HasIndex("RequestId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_customer_payments_request_id");
+
+                    b.HasIndex("CustomerId", "PaidAtUtc")
+                        .HasDatabaseName("ix_customer_payments_customer_id_paid_at_utc");
+
+                    b.ToTable("customer_payments");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Customers.CustomerPaymentPart", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("amount");
+
+                    b.Property<decimal>("AmountSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("amount_sdg");
+
+                    b.Property<decimal>("AmountUsd")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("amount_usd");
+
+                    b.Property<long?>("BankAccountId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("bank_account_id");
+
+                    b.Property<long?>("BankId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("bank_id");
+
+                    b.Property<DateTime?>("ChequeDate")
+                        .HasColumnType("date")
+                        .HasColumnName("cheque_date");
+
+                    b.Property<string>("ChequeNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("cheque_no");
+
+                    b.Property<int>("Currency")
+                        .HasColumnType("int")
+                        .HasColumnName("currency");
+
+                    b.Property<long>("CustomerPaymentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("customer_payment_id");
+
+                    b.Property<long?>("IncomingChequeId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("incoming_cheque_id");
+
+                    b.Property<int>("LineNo")
+                        .HasColumnType("int")
+                        .HasColumnName("line_no");
+
+                    b.Property<int>("Method")
+                        .HasColumnType("int")
+                        .HasColumnName("method");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("TransactionNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("transaction_no");
+
+                    b.HasKey("Id")
+                        .HasName("pk_customer_payment_parts");
+
+                    b.HasIndex("BankAccountId")
+                        .HasDatabaseName("ix_customer_payment_parts_bank_account_id");
+
+                    b.HasIndex("BankId")
+                        .HasDatabaseName("ix_customer_payment_parts_bank_id");
+
+                    b.HasIndex("CustomerPaymentId")
+                        .HasDatabaseName("ix_customer_payment_parts_customer_payment_id");
+
+                    b.HasIndex("IncomingChequeId")
+                        .HasDatabaseName("ix_customer_payment_parts_incoming_cheque_id");
+
+                    b.ToTable("customer_payment_parts");
+                });
+
             modelBuilder.Entity("MedicalTrading.Domain.Customers.CustomerSettings", b =>
                 {
                     b.Property<long>("Id")
@@ -2141,6 +2336,800 @@ namespace MedicalTrading.Infrastructure.Persistence.Migrations
                     b.ToTable("exchange_rates");
                 });
 
+            modelBuilder.Entity("MedicalTrading.Domain.Suppliers.OutgoingCheque", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("amount");
+
+                    b.Property<decimal>("AmountSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("amount_sdg");
+
+                    b.Property<long>("BankAccountId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("bank_account_id");
+
+                    b.Property<DateTime>("ChequeDate")
+                        .HasColumnType("date")
+                        .HasColumnName("cheque_date");
+
+                    b.Property<string>("ChequeNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("cheque_no");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<int>("Currency")
+                        .HasColumnType("int")
+                        .HasColumnName("currency");
+
+                    b.Property<DateTime?>("DecidedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("decided_at_utc");
+
+                    b.Property<long?>("DecidedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("decided_by_user_id");
+
+                    b.Property<DateTime>("IssuedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("issued_at_utc");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)")
+                        .HasColumnName("notes");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int")
+                        .HasColumnName("status");
+
+                    b.Property<long>("SupplierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("supplier_id");
+
+                    b.Property<long>("SupplierPaymentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("supplier_payment_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_outgoing_cheques");
+
+                    b.HasIndex("SupplierId")
+                        .HasDatabaseName("ix_outgoing_cheques_supplier_id");
+
+                    b.HasIndex("SupplierPaymentId")
+                        .HasDatabaseName("ix_outgoing_cheques_supplier_payment_id");
+
+                    b.HasIndex("BankAccountId", "ChequeNo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_outgoing_cheques_bank_account_id_cheque_no");
+
+                    b.HasIndex("Status", "ChequeDate")
+                        .HasDatabaseName("ix_outgoing_cheques_status_cheque_date");
+
+                    b.ToTable("outgoing_cheques");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Suppliers.PurchaseAttachment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("mediumblob")
+                        .HasColumnName("content");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("content_type");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("file_name");
+
+                    b.Property<long>("PurchaseInvoiceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("purchase_invoice_id");
+
+                    b.Property<int>("SizeBytes")
+                        .HasColumnType("int")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<DateTime>("UploadedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("uploaded_at_utc");
+
+                    b.Property<long?>("UploadedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("uploaded_by_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_purchase_attachments");
+
+                    b.HasIndex("PurchaseInvoiceId")
+                        .HasDatabaseName("ix_purchase_attachments_purchase_invoice_id");
+
+                    b.HasIndex("UploadedByUserId")
+                        .HasDatabaseName("ix_purchase_attachments_uploaded_by_user_id");
+
+                    b.ToTable("purchase_attachments");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Suppliers.PurchaseInvoice", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<int>("Currency")
+                        .HasColumnType("int")
+                        .HasColumnName("currency");
+
+                    b.Property<decimal>("DiscountAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("discount_amount");
+
+                    b.Property<int>("DiscountType")
+                        .HasColumnType("int")
+                        .HasColumnName("discount_type");
+
+                    b.Property<decimal>("DiscountValue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("discount_value");
+
+                    b.Property<DateTime>("DueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("due_date");
+
+                    b.Property<decimal>("ExchangeRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("exchange_rate");
+
+                    b.Property<DateTime>("InvoiceDate")
+                        .HasColumnType("date")
+                        .HasColumnName("invoice_date");
+
+                    b.Property<string>("InvoiceNo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("invoice_no");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<decimal>("Paid")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("paid");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("request_id");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int")
+                        .HasColumnName("status");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("subtotal");
+
+                    b.Property<long>("SupplierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("supplier_id");
+
+                    b.Property<string>("SupplierInvoiceNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("supplier_invoice_no");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("total");
+
+                    b.Property<decimal>("TotalSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("total_sdg");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_purchase_invoices");
+
+                    b.HasIndex("InvoiceDate")
+                        .HasDatabaseName("ix_purchase_invoices_invoice_date");
+
+                    b.HasIndex("InvoiceNo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_purchase_invoices_invoice_no");
+
+                    b.HasIndex("RequestId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_purchase_invoices_request_id");
+
+                    b.HasIndex("Status", "DueDate")
+                        .HasDatabaseName("ix_purchase_invoices_status_due_date");
+
+                    b.HasIndex("SupplierId", "SupplierInvoiceNo")
+                        .HasDatabaseName("ix_purchase_invoices_supplier_id_supplier_invoice_no");
+
+                    b.ToTable("purchase_invoices");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Suppliers.PurchaseInvoiceLine", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<long>("BatchId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("batch_id");
+
+                    b.Property<string>("BatchNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("batch_no");
+
+                    b.Property<int>("BonusQuantity")
+                        .HasColumnType("int")
+                        .HasColumnName("bonus_quantity");
+
+                    b.Property<DateTime>("ExpiryDate")
+                        .HasColumnType("date")
+                        .HasColumnName("expiry_date");
+
+                    b.Property<int>("LineNo")
+                        .HasColumnType("int")
+                        .HasColumnName("line_no");
+
+                    b.Property<decimal>("LineTotal")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("line_total");
+
+                    b.Property<decimal?>("NewRetailPriceSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("new_retail_price_sdg");
+
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("product_id");
+
+                    b.Property<long>("PurchaseInvoiceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("purchase_invoice_id");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int")
+                        .HasColumnName("quantity");
+
+                    b.Property<decimal>("UnitCostSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("unit_cost_sdg");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("unit_price");
+
+                    b.HasKey("Id")
+                        .HasName("pk_purchase_invoice_lines");
+
+                    b.HasIndex("BatchId")
+                        .HasDatabaseName("ix_purchase_invoice_lines_batch_id");
+
+                    b.HasIndex("PurchaseInvoiceId")
+                        .HasDatabaseName("ix_purchase_invoice_lines_purchase_invoice_id");
+
+                    b.HasIndex("ProductId", "PurchaseInvoiceId")
+                        .HasDatabaseName("ix_purchase_invoice_lines_product_id_purchase_invoice_id");
+
+                    b.ToTable("purchase_invoice_lines");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Suppliers.Supplier", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)")
+                        .HasColumnName("address");
+
+                    b.Property<decimal>("BalanceSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("balance_sdg");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("ContactPerson")
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)")
+                        .HasColumnName("contact_person");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<int>("DefaultCurrency")
+                        .HasColumnType("int")
+                        .HasColumnName("default_currency");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<int>("PaymentTermsDays")
+                        .HasColumnType("int")
+                        .HasColumnName("payment_terms_days");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("phone");
+
+                    b.Property<string>("PhoneKey")
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("phone_key");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_suppliers");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_suppliers_code");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_suppliers_name");
+
+                    b.HasIndex("PhoneKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_suppliers_phone_key");
+
+                    b.ToTable("suppliers");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Suppliers.SupplierLedgerEntry", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("BalanceAfterSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("balance_after_sdg");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<decimal>("CreditSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("credit_sdg");
+
+                    b.Property<decimal>("DebitSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("debit_sdg");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("DocumentNumber")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("document_number");
+
+                    b.Property<DateTime>("EntryDateUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("entry_date_utc");
+
+                    b.Property<int>("EntryType")
+                        .HasColumnType("int")
+                        .HasColumnName("entry_type");
+
+                    b.Property<decimal>("ExchangeRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("exchange_rate");
+
+                    b.Property<long>("SourceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("source_id");
+
+                    b.Property<long>("SupplierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("supplier_id");
+
+                    b.Property<decimal>("UsdAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("usd_amount");
+
+                    b.HasKey("Id")
+                        .HasName("pk_supplier_ledger_entries");
+
+                    b.HasIndex("EntryType", "SourceId")
+                        .HasDatabaseName("ix_supplier_ledger_entries_entry_type_source_id");
+
+                    b.HasIndex("SupplierId", "EntryDateUtc")
+                        .HasDatabaseName("ix_supplier_ledger_entries_supplier_id_entry_date_utc");
+
+                    b.ToTable("supplier_ledger_entries");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Suppliers.SupplierPayment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<decimal>("ExchangeRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("exchange_rate");
+
+                    b.Property<decimal>("LedgerSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("ledger_sdg");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<DateTime>("PaymentDate")
+                        .HasColumnType("date")
+                        .HasColumnName("payment_date");
+
+                    b.Property<string>("PaymentNo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("payment_no");
+
+                    b.Property<int>("PrintCount")
+                        .HasColumnType("int")
+                        .HasColumnName("print_count");
+
+                    b.Property<long?>("PurchaseInvoiceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("purchase_invoice_id");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("request_id");
+
+                    b.Property<long>("SupplierId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("supplier_id");
+
+                    b.Property<decimal>("UnallocatedSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("unallocated_sdg");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<decimal>("ValueSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("value_sdg");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_supplier_payments");
+
+                    b.HasIndex("PaymentNo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_supplier_payments_payment_no");
+
+                    b.HasIndex("PurchaseInvoiceId")
+                        .HasDatabaseName("ix_supplier_payments_purchase_invoice_id");
+
+                    b.HasIndex("RequestId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_supplier_payments_request_id");
+
+                    b.HasIndex("SupplierId", "PaymentDate")
+                        .HasDatabaseName("ix_supplier_payments_supplier_id_payment_date");
+
+                    b.ToTable("supplier_payments");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Suppliers.SupplierPaymentAllocation", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<decimal>("LedgerSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("ledger_sdg");
+
+                    b.Property<long>("PurchaseInvoiceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("purchase_invoice_id");
+
+                    b.Property<long>("SupplierPaymentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("supplier_payment_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_supplier_payment_allocations");
+
+                    b.HasIndex("SupplierPaymentId")
+                        .HasDatabaseName("ix_supplier_payment_allocations_supplier_payment_id");
+
+                    b.HasIndex("PurchaseInvoiceId", "SupplierPaymentId")
+                        .HasDatabaseName("ix_supplier_payment_allocations_purchase_invoice_id_supplier_pa~");
+
+                    b.ToTable("supplier_payment_allocations");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Suppliers.SupplierPaymentPart", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("amount");
+
+                    b.Property<decimal>("AmountSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("amount_sdg");
+
+                    b.Property<long?>("BankAccountId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("bank_account_id");
+
+                    b.Property<DateTime?>("ChequeDate")
+                        .HasColumnType("date")
+                        .HasColumnName("cheque_date");
+
+                    b.Property<string>("ChequeNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("cheque_no");
+
+                    b.Property<int>("Currency")
+                        .HasColumnType("int")
+                        .HasColumnName("currency");
+
+                    b.Property<int>("LineNo")
+                        .HasColumnType("int")
+                        .HasColumnName("line_no");
+
+                    b.Property<int>("Method")
+                        .HasColumnType("int")
+                        .HasColumnName("method");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)")
+                        .HasColumnName("notes");
+
+                    b.Property<long?>("OutgoingChequeId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("outgoing_cheque_id");
+
+                    b.Property<long>("SupplierPaymentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("supplier_payment_id");
+
+                    b.Property<string>("TransactionNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("transaction_no");
+
+                    b.HasKey("Id")
+                        .HasName("pk_supplier_payment_parts");
+
+                    b.HasIndex("BankAccountId")
+                        .HasDatabaseName("ix_supplier_payment_parts_bank_account_id");
+
+                    b.HasIndex("OutgoingChequeId")
+                        .HasDatabaseName("ix_supplier_payment_parts_outgoing_cheque_id");
+
+                    b.HasIndex("SupplierPaymentId")
+                        .HasDatabaseName("ix_supplier_payment_parts_supplier_payment_id");
+
+                    b.ToTable("supplier_payment_parts");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Suppliers.SupplierSettings", b =>
+                {
+                    b.Property<long>("Id")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<int>("DueReminderDays")
+                        .HasColumnType("int")
+                        .HasColumnName("due_reminder_days");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_supplier_settings");
+
+                    b.ToTable("supplier_settings");
+                });
+
             modelBuilder.Entity("MedicalTrading.Domain.Treasury.Bank", b =>
                 {
                     b.Property<long>("Id")
@@ -2374,6 +3363,18 @@ namespace MedicalTrading.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("customer_id");
 
+                    b.Property<long?>("CustomerPaymentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("customer_payment_id");
+
+                    b.Property<DateTime?>("DecidedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("decided_at_utc");
+
+                    b.Property<long?>("DecidedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("decided_by_user_id");
+
                     b.Property<long?>("DepositBankAccountId")
                         .HasColumnType("bigint")
                         .HasColumnName("deposit_bank_account_id");
@@ -2431,6 +3432,9 @@ namespace MedicalTrading.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CustomerId")
                         .HasDatabaseName("ix_incoming_cheques_customer_id");
+
+                    b.HasIndex("CustomerPaymentId")
+                        .HasDatabaseName("ix_incoming_cheques_customer_payment_id");
 
                     b.HasIndex("DepositBankAccountId")
                         .HasDatabaseName("ix_incoming_cheques_deposit_bank_account_id");
@@ -2522,6 +3526,44 @@ namespace MedicalTrading.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_customer_ledger_entries_customers_customer_id");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Customers.CustomerPayment", b =>
+                {
+                    b.HasOne("MedicalTrading.Domain.Customers.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_customer_payments_customers_customer_id");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Customers.CustomerPaymentPart", b =>
+                {
+                    b.HasOne("MedicalTrading.Domain.Treasury.BankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("BankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_customer_payment_parts_bank_accounts_bank_account_id");
+
+                    b.HasOne("MedicalTrading.Domain.Treasury.Bank", null)
+                        .WithMany()
+                        .HasForeignKey("BankId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_customer_payment_parts_banks_bank_id");
+
+                    b.HasOne("MedicalTrading.Domain.Customers.CustomerPayment", null)
+                        .WithMany("Parts")
+                        .HasForeignKey("CustomerPaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_customer_payment_parts_customer_payments_customer_payment_id");
+
+                    b.HasOne("MedicalTrading.Domain.Treasury.IncomingCheque", null)
+                        .WithMany()
+                        .HasForeignKey("IncomingChequeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_customer_payment_parts_incoming_cheques_incoming_cheque_id");
                 });
 
             modelBuilder.Entity("MedicalTrading.Domain.Identity.RolePermission", b =>
@@ -2809,6 +3851,145 @@ namespace MedicalTrading.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_company_phones_company_profile_company_profile_id");
                 });
 
+            modelBuilder.Entity("MedicalTrading.Domain.Suppliers.OutgoingCheque", b =>
+                {
+                    b.HasOne("MedicalTrading.Domain.Treasury.BankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("BankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_outgoing_cheques_bank_accounts_bank_account_id");
+
+                    b.HasOne("MedicalTrading.Domain.Suppliers.Supplier", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_outgoing_cheques_suppliers_supplier_id");
+
+                    b.HasOne("MedicalTrading.Domain.Suppliers.SupplierPayment", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierPaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_outgoing_cheques_supplier_payments_supplier_payment_id");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Suppliers.PurchaseAttachment", b =>
+                {
+                    b.HasOne("MedicalTrading.Domain.Suppliers.PurchaseInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("PurchaseInvoiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_purchase_attachments_purchase_invoices_purchase_invoice_id");
+
+                    b.HasOne("MedicalTrading.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_purchase_attachments_users_uploaded_by_user_id");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Suppliers.PurchaseInvoice", b =>
+                {
+                    b.HasOne("MedicalTrading.Domain.Suppliers.Supplier", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_purchase_invoices_suppliers_supplier_id");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Suppliers.PurchaseInvoiceLine", b =>
+                {
+                    b.HasOne("MedicalTrading.Domain.Inventory.StockBatch", null)
+                        .WithMany()
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_purchase_invoice_lines_stock_batches_batch_id");
+
+                    b.HasOne("MedicalTrading.Domain.Inventory.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_purchase_invoice_lines_products_product_id");
+
+                    b.HasOne("MedicalTrading.Domain.Suppliers.PurchaseInvoice", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("PurchaseInvoiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_purchase_invoice_lines_purchase_invoices_purchase_invoice_id");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Suppliers.SupplierLedgerEntry", b =>
+                {
+                    b.HasOne("MedicalTrading.Domain.Suppliers.Supplier", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_supplier_ledger_entries_suppliers_supplier_id");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Suppliers.SupplierPayment", b =>
+                {
+                    b.HasOne("MedicalTrading.Domain.Suppliers.PurchaseInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("PurchaseInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_supplier_payments_purchase_invoices_purchase_invoice_id");
+
+                    b.HasOne("MedicalTrading.Domain.Suppliers.Supplier", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_supplier_payments_suppliers_supplier_id");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Suppliers.SupplierPaymentAllocation", b =>
+                {
+                    b.HasOne("MedicalTrading.Domain.Suppliers.PurchaseInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("PurchaseInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_supplier_payment_allocations_purchase_invoices_purchase_invo~");
+
+                    b.HasOne("MedicalTrading.Domain.Suppliers.SupplierPayment", null)
+                        .WithMany("Allocations")
+                        .HasForeignKey("SupplierPaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_supplier_payment_allocations_supplier_payments_supplier_paym~");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Suppliers.SupplierPaymentPart", b =>
+                {
+                    b.HasOne("MedicalTrading.Domain.Treasury.BankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("BankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_supplier_payment_parts_bank_accounts_bank_account_id");
+
+                    b.HasOne("MedicalTrading.Domain.Suppliers.OutgoingCheque", null)
+                        .WithMany()
+                        .HasForeignKey("OutgoingChequeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_supplier_payment_parts_outgoing_cheques_outgoing_cheque_id");
+
+                    b.HasOne("MedicalTrading.Domain.Suppliers.SupplierPayment", null)
+                        .WithMany("Parts")
+                        .HasForeignKey("SupplierPaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_supplier_payment_parts_supplier_payments_supplier_payment_id");
+                });
+
             modelBuilder.Entity("MedicalTrading.Domain.Treasury.IncomingCheque", b =>
                 {
                     b.HasOne("MedicalTrading.Domain.Treasury.Bank", null)
@@ -2825,11 +4006,22 @@ namespace MedicalTrading.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_incoming_cheques_customers_customer_id");
 
+                    b.HasOne("MedicalTrading.Domain.Customers.CustomerPayment", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerPaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_incoming_cheques_customer_payments_customer_payment_id");
+
                     b.HasOne("MedicalTrading.Domain.Treasury.BankAccount", null)
                         .WithMany()
                         .HasForeignKey("DepositBankAccountId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_incoming_cheques_bank_accounts_deposit_bank_account_id");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Customers.CustomerPayment", b =>
+                {
+                    b.Navigation("Parts");
                 });
 
             modelBuilder.Entity("MedicalTrading.Domain.Identity.Role", b =>
@@ -2878,6 +4070,18 @@ namespace MedicalTrading.Infrastructure.Persistence.Migrations
                     b.Navigation("Locations");
 
                     b.Navigation("Phones");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Suppliers.PurchaseInvoice", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Suppliers.SupplierPayment", b =>
+                {
+                    b.Navigation("Allocations");
+
+                    b.Navigation("Parts");
                 });
 #pragma warning restore 612, 618
         }

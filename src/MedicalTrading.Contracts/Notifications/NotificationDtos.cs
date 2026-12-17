@@ -8,6 +8,7 @@ public enum NotificationTypeDto
     ExpiringStock = 11,
     BackupProblem = 20,
     ExchangeRateNotSet = 21,
+    SupplierInvoicesDue = 30,
 }
 
 public enum NotificationSeverityDto { Info = 1, Warning = 2, Critical = 3 }

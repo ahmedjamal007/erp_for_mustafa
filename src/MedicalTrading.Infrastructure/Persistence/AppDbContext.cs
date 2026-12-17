@@ -9,6 +9,7 @@ using MedicalTrading.Domain.Notifications;
 using MedicalTrading.Domain.Sales;
 using MedicalTrading.Domain.Treasury;
 using MedicalTrading.Domain.Settings;
+using MedicalTrading.Domain.Suppliers;
 using MedicalTrading.Infrastructure.Persistence.Auditing;
 using MedicalTrading.Infrastructure.Persistence.Conventions;
 using Microsoft.EntityFrameworkCore;
@@ -79,6 +80,18 @@ public sealed class AppDbContext(
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<CustomerLedgerEntry> CustomerLedgerEntries => Set<CustomerLedgerEntry>();
     public DbSet<CustomerSettings> CustomerSettings => Set<CustomerSettings>();
+    public DbSet<Supplier> Suppliers => Set<Supplier>();
+    public DbSet<SupplierSettings> SupplierSettings => Set<SupplierSettings>();
+    public DbSet<SupplierLedgerEntry> SupplierLedgerEntries => Set<SupplierLedgerEntry>();
+    public DbSet<PurchaseInvoice> PurchaseInvoices => Set<PurchaseInvoice>();
+    public DbSet<PurchaseInvoiceLine> PurchaseInvoiceLines => Set<PurchaseInvoiceLine>();
+    public DbSet<PurchaseAttachment> PurchaseAttachments => Set<PurchaseAttachment>();
+    public DbSet<SupplierPayment> SupplierPayments => Set<SupplierPayment>();
+    public DbSet<SupplierPaymentPart> SupplierPaymentParts => Set<SupplierPaymentPart>();
+    public DbSet<SupplierPaymentAllocation> SupplierPaymentAllocations => Set<SupplierPaymentAllocation>();
+    public DbSet<OutgoingCheque> OutgoingCheques => Set<OutgoingCheque>();
+    public DbSet<CustomerPayment> CustomerPayments => Set<CustomerPayment>();
+    public DbSet<CustomerPaymentPart> CustomerPaymentParts => Set<CustomerPaymentPart>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<NotificationRead> NotificationReads => Set<NotificationRead>();
 

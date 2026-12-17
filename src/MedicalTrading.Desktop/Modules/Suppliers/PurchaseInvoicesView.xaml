@@ -1,0 +1,73 @@
+<UserControl x:Class="MedicalTrading.Desktop.Modules.Suppliers.PurchaseInvoicesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:core="clr-namespace:MedicalTrading.Desktop.Core"
+             xmlns:sup="clr-namespace:MedicalTrading.Desktop.Modules.Suppliers"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=sup:PurchaseInvoicesViewModel}">
+    <DockPanel>
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Button Command="{Binding NewCommand}" Style="{DynamicResource AccentButtonStyle}" Padding="12,5" Margin="0,0,10,6"
+                    Visibility="{Binding CanCreate, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE8FA;" Style="{StaticResource Text.Icon}" FontSize="13" Margin="0,0,6,0" />
+                    <TextBlock Text="{DynamicResource Pur.New}" />
+                </StackPanel>
+            </Button>
+            <core:PartySearchBox DataContext="{Binding SupplierSearch}" Width="240" Margin="0,0,8,6" />
+            <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="170" Margin="0,0,8,6" ToolTip="{DynamicResource Pur.SearchHint}"
+                     VerticalAlignment="Top">
+                <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding FindCommand}" /></TextBox.InputBindings>
+            </TextBox>
+            <ComboBox ItemsSource="{Binding Statuses}" SelectedItem="{Binding Status}" DisplayMemberPath="Text" Width="110" Margin="0,0,8,6" VerticalAlignment="Top" />
+            <TextBlock Text="{DynamicResource Rates.From}" VerticalAlignment="Top" Margin="0,6,6,0" />
+            <DatePicker SelectedDate="{Binding FromDate}" Width="125" VerticalAlignment="Top" />
+            <TextBlock Text="{DynamicResource Rates.To}" VerticalAlignment="Top" Margin="8,6,6,0" />
+            <DatePicker SelectedDate="{Binding ToDate}" Width="125" VerticalAlignment="Top" />
+            <CheckBox IsChecked="{Binding UnpaidOnly}" Content="{DynamicResource Pur.UnpaidOnly}" Margin="10,6,0,0" VerticalAlignment="Top" />
+            <Button Content="{DynamicResource Pos.Find}" Command="{Binding FindCommand}" Margin="10,0,0,6" Padding="12,4" VerticalAlignment="Top" />
+            <Button Content="{DynamicResource Tre.ClearFilters}" Command="{Binding ClearFiltersCommand}" Margin="8,0,0,6" Padding="12,4" VerticalAlignment="Top" />
+        </WrapPanel>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,6,0,0">
+            <Button Content="{DynamicResource Pur.Open}" Command="{Binding OpenCommand}" Padding="12,4" />
+            <Button Content="{DynamicResource Sup.PayThis}" Command="{Binding PayCommand}" Padding="12,4" Margin="8,0,0,0"
+                    Visibility="{Binding CanPay, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Text="{Binding Summary}" Style="{StaticResource Text.Muted}" VerticalAlignment="Center" Margin="16,0,0,0" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}"
+                   Visibility="{Binding ErrorMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+        <DataGrid x:Name="Grid" ItemsSource="{Binding Invoices}" SelectedItem="{Binding Selected}" AutoGenerateColumns="False" IsReadOnly="True"
+                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" SelectionMode="Single">
+            <DataGrid.InputBindings>
+                <MouseBinding Gesture="LeftDoubleClick" Command="{Binding OpenCommand}" CommandParameter="{Binding SelectedItem, ElementName=Grid}" />
+            </DataGrid.InputBindings>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="{DynamicResource Pos.Col.InvoiceNo}" Binding="{Binding InvoiceNo}" Width="140" />
+                <DataGridTextColumn Header="{DynamicResource Pur.SupplierInvoiceNo}" Binding="{Binding SupplierInvoiceNo}" Width="120" />
+                <DataGridTextColumn Header="{DynamicResource Pur.Supplier}" Binding="{Binding SupplierName}" Width="*" />
+                <DataGridTextColumn Header="{DynamicResource Inv.Col.Date}" Binding="{Binding InvoiceDate, StringFormat={}{0:yyyy-MM-dd}}" Width="95" />
+                <DataGridTemplateColumn Header="{DynamicResource Pur.DueDate}" Width="95" SortMemberPath="DueDate">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock x:Name="Due" Text="{Binding DueDate, StringFormat={}{0:yyyy-MM-dd}}" />
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsOverdue}" Value="True">
+                                    <Setter TargetName="Due" Property="Foreground" Value="{StaticResource Brush.Error}" />
+                                    <Setter TargetName="Due" Property="FontWeight" Value="SemiBold" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="{DynamicResource Tre.Currency}" Binding="{Binding Currency, Converter={StaticResource EnumText}, ConverterParameter=Pos.Currency}" Width="55" />
+                <DataGridTextColumn Header="{DynamicResource Pos.Col.Total}" Binding="{Binding Total, StringFormat=#\,##0.##}" Width="105" />
+                <DataGridTextColumn Header="{DynamicResource Pur.Paid}" Binding="{Binding Paid, StringFormat=#\,##0.##}" Width="100" />
+                <DataGridTextColumn Header="{DynamicResource Pur.Remaining}" Binding="{Binding Remaining, StringFormat=#\,##0.##}" Width="100" />
+                <DataGridTextColumn Header="{DynamicResource Tre.Status}" Binding="{Binding Status, Converter={StaticResource EnumText}, ConverterParameter=Pur.Status}" Width="80" />
+                <DataGridTextColumn Header="{DynamicResource Pur.Col.Files}" Binding="{Binding AttachmentCount}" Width="40" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

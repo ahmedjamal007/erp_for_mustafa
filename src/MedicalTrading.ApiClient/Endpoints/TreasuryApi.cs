@@ -42,6 +42,13 @@ public sealed class TreasuryApi(ApiConnection api)
         return api.GetAsync<PagedResult<IncomingChequeDto>>(ApiRoutes.Treasury.Cheques + q, ct);
     }
 
+    /// <summary>The customer's cheque cleared into <see cref="ClearChequeRequest.DepositBankAccountId"/> (plan 11 P13).</summary>
+    public Task<IncomingChequeDto> ClearChequeAsync(long id, ClearChequeRequest request, CancellationToken ct = default) =>
+        api.PostAsync<ClearChequeRequest, IncomingChequeDto>(ApiRoutes.WithId(ApiRoutes.Treasury.ChequeClear, id), request, ct);
+
+    public Task<IncomingChequeDto> BounceChequeAsync(long id, BounceChequeRequest request, CancellationToken ct = default) =>
+        api.PostAsync<BounceChequeRequest, IncomingChequeDto>(ApiRoutes.WithId(ApiRoutes.Treasury.ChequeBounce, id), request, ct);
+
     private static string Query(PagedRequest query, DateOnly? from, DateOnly? to)
     {
         ArgumentNullException.ThrowIfNull(query);

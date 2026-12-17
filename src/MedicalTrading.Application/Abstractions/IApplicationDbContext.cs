@@ -7,6 +7,7 @@ using MedicalTrading.Domain.Notifications;
 using MedicalTrading.Domain.Sales;
 using MedicalTrading.Domain.Treasury;
 using MedicalTrading.Domain.Settings;
+using MedicalTrading.Domain.Suppliers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 
@@ -66,6 +67,18 @@ public interface IApplicationDbContext
     DbSet<Customer> Customers { get; }
     DbSet<CustomerLedgerEntry> CustomerLedgerEntries { get; }
     DbSet<CustomerSettings> CustomerSettings { get; }
+    DbSet<Supplier> Suppliers { get; }
+    DbSet<SupplierSettings> SupplierSettings { get; }
+    DbSet<SupplierLedgerEntry> SupplierLedgerEntries { get; }
+    DbSet<PurchaseInvoice> PurchaseInvoices { get; }
+    DbSet<PurchaseInvoiceLine> PurchaseInvoiceLines { get; }
+    DbSet<PurchaseAttachment> PurchaseAttachments { get; }
+    DbSet<SupplierPayment> SupplierPayments { get; }
+    DbSet<SupplierPaymentPart> SupplierPaymentParts { get; }
+    DbSet<SupplierPaymentAllocation> SupplierPaymentAllocations { get; }
+    DbSet<OutgoingCheque> OutgoingCheques { get; }
+    DbSet<CustomerPayment> CustomerPayments { get; }
+    DbSet<CustomerPaymentPart> CustomerPaymentParts { get; }
 
     // Notifications
     DbSet<Notification> Notifications { get; }

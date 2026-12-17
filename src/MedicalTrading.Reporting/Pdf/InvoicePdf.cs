@@ -30,22 +30,7 @@ public sealed class InvoicePdf : IInvoicePdf
     private const string Line = "#9E9E9E";
     private const string Shade = "#EEF3F8";
 
-    static InvoicePdf()
-    {
-        QuestPDF.Settings.License = LicenseType.Community;
-        // Tahoma (with Arabic) ships with every Windows. It is registered from the Windows fonts folder, not shipped with the app,
-        // so every PC prints the same; only if it is missing are the other installed fonts allowed.
-        var folder = Environment.GetFolderPath(Environment.SpecialFolder.Fonts);
-        var registered = 0;
-        foreach (var file in (string[])["tahoma.ttf", "tahomabd.ttf"])
-        {
-            var path = Path.Combine(folder, file);
-            if (!File.Exists(path)) continue;
-            FontManager.RegisterFontFromStream(new MemoryStream(File.ReadAllBytes(path)));
-            registered++;
-        }
-        if (registered == 0) QuestPDF.Settings.UseSystemFonts = true;
-    }
+    static InvoicePdf() => PdfSetup.Ensure();
 
     public byte[] Pdf(InvoicePrintDto model) => Build(model).GeneratePdf();
 

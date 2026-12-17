@@ -4,6 +4,7 @@ using MedicalTrading.Application.Inventory;
 using MedicalTrading.Contracts.Security;
 using MedicalTrading.Domain.Inventory;
 using MedicalTrading.Domain.Notifications;
+using MedicalTrading.Domain.Suppliers;
 using Microsoft.EntityFrameworkCore;
 
 namespace MedicalTrading.Application.Notifications;
@@ -68,6 +69,32 @@ internal sealed class DailyAlerts(IApplicationDbContext db, INotificationSink si
             await sink.CloseTypeAsync(NotificationType.ExchangeRateNotSet, null, cancellationToken);
             sink.NotifyPermission(NotificationType.ExchangeRateNotSet, NotificationSeverity.Warning, Permissions.Rates.Manage,
                 new Dictionary<string, string> { ["date"] = day }, dedupKey: rateKey);
+        }
+
+        // Supplier invoices due within the reminder days or overdue (plan 11 §7): one summary a day for those who pay suppliers.
+        var dueKey = $"SupplierDue:{day}";
+        if (!await sink.ExistsAsync(dueKey, cancellationToken))
+        {
+            await sink.CloseTypeAsync(NotificationType.SupplierInvoicesDue, null, cancellationToken);
+            var reminderDays = await db.SupplierSettings.Select(s => (int?)s.DueReminderDays).FirstOrDefaultAsync(cancellationToken)
+                ?? SupplierSettings.DefaultDueReminderDays;
+            var limit = today.AddDays(reminderDays);
+            var due = await db.PurchaseInvoices.Where(i => i.Status == PurchaseInvoiceStatus.Posted && i.Paid < i.Total && i.DueDate <= limit)
+                .Select(i => new { i.SupplierId, Overdue = i.DueDate < today }).ToListAsync(cancellationToken);
+            if (due.Count > 0)
+            {
+                var overdue = due.Count(d => d.Overdue);
+                sink.NotifyPermission(NotificationType.SupplierInvoicesDue, overdue > 0 ? NotificationSeverity.Critical : NotificationSeverity.Warning,
+                    Permissions.Suppliers.Pay,
+                    new Dictionary<string, string>
+                    {
+                        ["overdue"] = overdue.ToString(CultureInfo.InvariantCulture),
+                        ["soon"] = (due.Count - overdue).ToString(CultureInfo.InvariantCulture),
+                        ["suppliers"] = due.Select(d => d.SupplierId).Distinct().Count().ToString(CultureInfo.InvariantCulture),
+                        ["days"] = reminderDays.ToString(CultureInfo.InvariantCulture),
+                    },
+                    dedupKey: dueKey);
+            }
         }
 
         await db.SaveChangesAsync(cancellationToken);

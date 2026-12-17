@@ -66,6 +66,12 @@ public enum TreasuryMovementType
     OpeningBalance = 1,
     SaleCash = 10,
     SaleTransfer = 11,
+    SupplierCash = 20,
+    SupplierTransfer = 21,
+    OutgoingChequeCleared = 22,
+    CustomerPaymentCash = 30,
+    CustomerPaymentTransfer = 31,
+    IncomingChequeCleared = 32,
 }
 
 /// <summary>
@@ -123,10 +129,15 @@ public class IncomingCheque : AuditableEntity
     public long? SalesInvoiceId { get; set; }
     public long? SalesInvoicePaymentId { get; set; }
 
+    /// <summary>Set when the cheque came with a debt payment (سداد) instead of an invoice.</summary>
+    public long? CustomerPaymentId { get; set; }
+
     /// <summary>Company account that will receive the money (R7b); required to clear.</summary>
     public long? DepositBankAccountId { get; set; }
 
     public ChequeStatus Status { get; set; } = ChequeStatus.Pending;
     public DateTime ReceivedAtUtc { get; set; }
+    public DateTime? DecidedAtUtc { get; set; }
+    public long? DecidedByUserId { get; set; }
     public string? Notes { get; set; }
 }

@@ -1,0 +1,52 @@
+<UserControl x:Class="MedicalTrading.Desktop.Modules.Treasury.OutgoingChequesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:tre="clr-namespace:MedicalTrading.Desktop.Modules.Treasury"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=tre:OutgoingChequesViewModel}">
+    <DockPanel>
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="220" Margin="0,0,8,0" ToolTip="{DynamicResource Tre.OutChequeSearchHint}">
+                <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding FindCommand}" /></TextBox.InputBindings>
+            </TextBox>
+            <ComboBox ItemsSource="{Binding Statuses}" SelectedItem="{Binding Status}" DisplayMemberPath="Text" Width="120" Margin="0,0,8,0" />
+            <TextBlock Text="{DynamicResource Tre.ChequeDateFrom}" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <DatePicker SelectedDate="{Binding FromDate}" Width="130" />
+            <TextBlock Text="{DynamicResource Rates.To}" VerticalAlignment="Center" Margin="10,0,6,0" />
+            <DatePicker SelectedDate="{Binding ToDate}" Width="130" />
+            <Button Content="{DynamicResource Pos.Find}" Command="{Binding FindCommand}" Margin="10,0,0,0" Padding="12,4" />
+            <Button Content="{DynamicResource Tre.ClearFilters}" Command="{Binding ClearFiltersCommand}" Margin="8,0,0,0" Padding="12,4" />
+        </WrapPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Summary}" Style="{StaticResource Text.Muted}" Margin="0,6,0,0" />
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}">
+            <WrapPanel IsEnabled="{Binding IsPendingSelected}">
+                <Button Content="{DynamicResource Tre.MarkCleared}" Command="{Binding ClearChequeCommand}" Style="{DynamicResource AccentButtonStyle}"
+                        Padding="12,4" Margin="0,0,20,6" />
+                <TextBlock Text="{DynamicResource Tre.BounceReason}" VerticalAlignment="Center" Margin="0,0,6,6" />
+                <TextBox Text="{Binding BounceReason, UpdateSourceTrigger=PropertyChanged}" Width="220" Margin="0,0,8,6" MaxLength="300" />
+                <Button Content="{DynamicResource Tre.MarkBounced}" Command="{Binding BounceChequeCommand}" Padding="12,4" Margin="0,0,0,6"
+                        Foreground="{StaticResource Brush.Error}" />
+            </WrapPanel>
+            <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource Brush.Online}" FontWeight="SemiBold"
+                       Visibility="{Binding StatusMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" TextWrapping="Wrap"
+                   Visibility="{Binding ErrorMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+        <DataGrid ItemsSource="{Binding Cheques}" SelectedItem="{Binding Selected}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="{DynamicResource Pos.ChequeDate}" Binding="{Binding ChequeDate, StringFormat={}{0:yyyy-MM-dd}}" Width="100" />
+                <DataGridTextColumn Header="{DynamicResource Pos.ChequeNo}" Binding="{Binding ChequeNo}" Width="110" />
+                <DataGridTextColumn Header="{DynamicResource Pay.FromAccount}" Binding="{Binding Account}" Width="200" />
+                <DataGridTextColumn Header="{DynamicResource Pur.Supplier}" Binding="{Binding SupplierName}" Width="*" />
+                <DataGridTextColumn Header="{DynamicResource Pay.Col.No}" Binding="{Binding PaymentNo}" Width="130" />
+                <DataGridTextColumn Header="{DynamicResource Pos.Col.Amount}" Binding="{Binding Amount, StringFormat={}{0:#,##0.##}}" Width="100" />
+                <DataGridTextColumn Header="{DynamicResource Tre.Currency}" Binding="{Binding Currency, Converter={StaticResource EnumText}, ConverterParameter=Pos.Currency}" Width="60" />
+                <DataGridTextColumn Header="{DynamicResource Pos.Col.AmountSdg}" Binding="{Binding AmountSdg, StringFormat={}{0:#,##0.##}}" Width="110" />
+                <DataGridTextColumn Header="{DynamicResource Tre.Status}" Binding="{Binding Status, Converter={StaticResource EnumText}, ConverterParameter=Pos.ChequeStatus}" Width="90" />
+                <DataGridTextColumn Header="{DynamicResource Inv.Notes}" Binding="{Binding Notes}" Width="140" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

@@ -53,12 +53,28 @@ public static class Permissions
         public const string View = "customers.view";
         public const string Manage = "customers.manage";
         public const string Statement = "customers.statement";
+        /// <summary>Debt payments (سداد) and their receipts (plan 11 §5b).</summary>
+        public const string PaymentsReceive = "customers.payments.receive";
     }
 
-    /// <summary>
-    /// SDG/USD exchange rates. The rate in effect now is readable by every signed-in user
-    /// (status bar, sales); these codes guard the history and setting a new rate.
-    /// </summary>
+    /// <summary>Suppliers, their payments and statement (plan 11).</summary>
+    public static class Suppliers
+    {
+        /// <summary>Suppliers and purchase documents, with their costs.</summary>
+        public const string View = "suppliers.view";
+        public const string Manage = "suppliers.manage";
+        public const string Pay = "suppliers.pay";
+        public const string Statement = "suppliers.statement";
+    }
+
+    /// <summary>Purchase invoices (plan 11 §4).</summary>
+    public static class Purchases
+    {
+        public const string InvoicesCreate = "purchases.invoices.create";
+        /// <summary>Edit or cancel an invoice whose stock is untouched (A5).</summary>
+        public const string InvoicesEdit = "purchases.invoices.edit";
+    }
+
     /// <summary>Point of sale (plan 10).</summary>
     public static class Sales
     {
@@ -77,7 +93,16 @@ public static class Permissions
         public const string Manage = "treasury.manage";
         public const string BanksManage = "banks.manage";
         public const string ChequesView = "cheques.view";
+        /// <summary>Clear / bounce customers' cheques (plan 11 §5b).</summary>
+        public const string IncomingChequesManage = "treasury.cheques.in.manage";
+        /// <summary>Clear / bounce our own cheques to suppliers (plan 11 A8).</summary>
+        public const string OutgoingChequesManage = "treasury.cheques.out.manage";
     }
+
+    /// <summary>
+    /// SDG/USD exchange rates. The rate in effect now is readable by every signed-in user
+    /// (status bar, sales); these codes guard the history and setting a new rate.
+    /// </summary>
 
     public static class Rates
     {

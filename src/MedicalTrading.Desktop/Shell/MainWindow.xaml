@@ -10,6 +10,7 @@
         xmlns:cust="clr-namespace:MedicalTrading.Desktop.Modules.Customers"
         xmlns:sales="clr-namespace:MedicalTrading.Desktop.Modules.Sales"
         xmlns:tre="clr-namespace:MedicalTrading.Desktop.Modules.Treasury"
+        xmlns:sup="clr-namespace:MedicalTrading.Desktop.Modules.Suppliers"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=shell:MainViewModel}"
         Icon="/Assets/app.ico"
@@ -30,6 +31,9 @@
         </DataTemplate>
         <DataTemplate DataType="{x:Type tre:TreasuryPageViewModel}">
             <tre:TreasuryPageView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type sup:SuppliersPageViewModel}">
+            <sup:SuppliersPageView />
         </DataTemplate>
         <DataTemplate DataType="{x:Type cust:CustomersPageViewModel}">
             <cust:CustomersPageView />

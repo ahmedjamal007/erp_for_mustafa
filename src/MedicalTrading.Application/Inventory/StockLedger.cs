@@ -51,6 +51,21 @@ internal sealed class StockLedger(IApplicationDbContext db, ICurrentUser user, T
         return new PendingMovement(batch, quantity, unitCostSdg, type, batch.QuantityOnHand);
     }
 
+    /// <summary>
+    /// Takes back stock that came in at <paramref name="unitCostSdg"/> (a cancelled or edited purchase invoice): the batch cost
+    /// returns to the average of what stays. The quantity can never go below zero.
+    /// </summary>
+    public static PendingMovement Unreceive(StockBatch batch, int quantity, decimal unitCostSdg, StockMovementType type, string productName)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
+        var before = batch.QuantityOnHand;
+        var movement = Change(batch, -quantity, type, productName);
+        var left = batch.QuantityOnHand;
+        if (left > 0)
+            batch.UnitCostSdg = Math.Max(0, decimal.Round((before * batch.UnitCostSdg - quantity * unitCostSdg) / left, CostDecimals));
+        return movement with { UnitCostSdg = unitCostSdg };
+    }
+
     /// <summary>Adds or removes stock at the batch's own cost. The quantity can never go below zero.</summary>
     public static PendingMovement Change(StockBatch batch, int change, StockMovementType type, string productName)
     {

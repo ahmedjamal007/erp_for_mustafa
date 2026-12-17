@@ -1,3 +1,5 @@
+using MedicalTrading.Application.Common;
+using MedicalTrading.Application.Suppliers;
 using MedicalTrading.Application.Abstractions;
 using MedicalTrading.Application.Administration;
 using MedicalTrading.Application.Backup;
@@ -44,6 +46,15 @@ public static class DependencyInjection
         services.AddScoped<ITreasuryLedger, TreasuryLedger>();
         services.AddScoped<ITreasuryService, TreasuryService>();
         services.AddScoped<ISalesService, SalesService>();
+        services.AddScoped<ICustomerPaymentService, CustomerPaymentService>();
+
+        // Suppliers & purchases (plan 11).
+        services.AddScoped<RateBook>();
+        services.AddScoped<ISupplierLedger, SupplierLedger>();
+        services.AddScoped<SupplierAccounts>();
+        services.AddScoped<ISupplierService, SupplierService>();
+        services.AddScoped<IPurchaseService, PurchaseService>();
+        services.AddScoped<ISupplierPaymentService, SupplierPaymentService>();
 
         // Inventory (plan 06). StockLedger is the one place where stock quantities change; POS and purchases will use it too.
         services.AddScoped<InventoryClock>();

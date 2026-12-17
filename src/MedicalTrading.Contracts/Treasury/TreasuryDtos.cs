@@ -4,7 +4,11 @@ namespace MedicalTrading.Contracts.Treasury;
 
 public enum CurrencyDto { Sdg = 1, Usd = 2 }
 
-public enum TreasuryMovementTypeDto { OpeningBalance = 1, SaleCash = 10, SaleTransfer = 11 }
+public enum TreasuryMovementTypeDto
+{
+    OpeningBalance = 1, SaleCash = 10, SaleTransfer = 11, SupplierCash = 20, SupplierTransfer = 21, OutgoingChequeCleared = 22,
+    CustomerPaymentCash = 30, CustomerPaymentTransfer = 31, IncomingChequeCleared = 32,
+}
 
 public enum ChequeStatusDto { Pending = 1, Cleared = 2, Bounced = 3 }
 
@@ -36,13 +40,35 @@ public record SaveBankRequest(string NameAr, string? NameEn, bool IsActive, int 
 
 public record IncomingChequeDto(long Id, long BankId, string BankName, string ChequeNo, string TransactionNo, CurrencyDto Currency, decimal Amount,
     decimal AmountSdg, decimal AmountUsd, DateOnly ChequeDate, long CustomerId, string CustomerCode, string CustomerName, long? InvoiceId,
-    string? InvoiceNo, string? DepositAccount, ChequeStatusDto Status, DateTime ReceivedAtUtc, string? Notes);
+    string? InvoiceNo, string? DepositAccount, ChequeStatusDto Status, DateTime ReceivedAtUtc, string? Notes,
+    long? DepositBankAccountId = null, long? CustomerPaymentId = null, string? PaymentNo = null, DateTime? DecidedAtUtc = null, int Version = 0);
 
 /// <summary>Search: cheque no., transaction no., customer, invoice no.; filters by status, bank and cheque date (inclusive).</summary>
 public record ChequeQuery : PagedRequest
 {
     public ChequeStatusDto? Status { get; init; }
     public long? BankId { get; init; }
+    public DateOnly? From { get; init; }
+    public DateOnly? To { get; init; }
+}
+
+// ------------------------------------------------------------------ cheques: clear / bounce (plan 11 §5, §5b)
+
+/// <param name="DepositBankAccountId">Incoming cheques: the account receiving the money (same currency as the cheque); null = keep the one chosen.</param>
+/// <param name="Confirmed">The user confirmed a warning: clearing before the cheque date, or an account going below zero.</param>
+public record ClearChequeRequest(long? DepositBankAccountId, bool Confirmed, int Version);
+
+public record BounceChequeRequest(string? Reason, int Version);
+
+/// <summary>A cheque we gave a supplier.</summary>
+public record OutgoingChequeDto(long Id, long BankAccountId, string Account, string ChequeNo, CurrencyDto Currency, decimal Amount, decimal AmountSdg,
+    DateOnly ChequeDate, long SupplierId, string SupplierCode, string SupplierName, long PaymentId, string PaymentNo, ChequeStatusDto Status,
+    DateTime IssuedAtUtc, DateTime? DecidedAtUtc, string? Notes, int Version);
+
+public record OutgoingChequeQuery : PagedRequest
+{
+    public ChequeStatusDto? Status { get; init; }
+    public long? BankAccountId { get; init; }
     public DateOnly? From { get; init; }
     public DateOnly? To { get; init; }
 }

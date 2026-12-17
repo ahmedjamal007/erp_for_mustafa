@@ -12,9 +12,15 @@ public class NumberSequence : Entity
     public const string StockReceipt = "StockReceipt";
     public const string StockAdjustment = "StockAdjustment";
     public const string Customer = "Customer";
+    public const string Supplier = "Supplier";
 
     /// <summary>Sales invoices are numbered per year: "SalesInvoice-2026".</summary>
     public static string SalesInvoice(int year) => "SalesInvoice-" + year.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Yearly numbers of plan 11: purchase invoices, supplier payments, customer debt payments (receipts).</summary>
+    public static string PurchaseInvoice(int year) => "PurchaseInvoice-" + year.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    public static string SupplierPayment(int year) => "SupplierPayment-" + year.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    public static string CustomerPayment(int year) => "CustomerPayment-" + year.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     public required string Name { get; set; }
     public long NextValue { get; set; } = 1;

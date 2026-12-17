@@ -11,6 +11,7 @@
         <DataTemplate DataType="{x:Type cust:CustomerStatementViewModel}"><cust:CustomerStatementView /></DataTemplate>
         <DataTemplate DataType="{x:Type cust:OverdueCustomersViewModel}"><cust:OverdueCustomersView /></DataTemplate>
         <DataTemplate DataType="{x:Type cust:CustomerImportViewModel}"><cust:CustomerImportView /></DataTemplate>
+        <DataTemplate DataType="{x:Type cust:CustomerDebtPaymentViewModel}"><cust:CustomerDebtPaymentView /></DataTemplate>
     </UserControl.Resources>
     <DockPanel Margin="24,16">
         <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Nav.Customers}" Style="{StaticResource Text.PageTitle}" />

@@ -1,0 +1,50 @@
+<UserControl x:Class="MedicalTrading.Desktop.Core.PartySearchBox"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:core="clr-namespace:MedicalTrading.Desktop.Core"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=core:PartySearch}">
+    <StackPanel>
+        <Grid>
+            <TextBox x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" FontSize="15" Padding="32,5,8,5"
+                     PreviewKeyDown="OnSearchKeyDown" ToolTip="{Binding Hint}" />
+            <TextBlock Text="&#xE721;" Style="{StaticResource Text.Icon}" FontSize="14" Foreground="{StaticResource Brush.Muted}"
+                       HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0" IsHitTestVisible="False" />
+        </Grid>
+        <TextBlock Text="{Binding NoMatchText}" Style="{StaticResource Text.Muted}" Margin="2,3,0,0"
+                   Visibility="{Binding NoMatchText, Converter={StaticResource NotEmptyToVisibility}}" />
+        <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}"
+                   Visibility="{Binding ErrorMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+        <Popup IsOpen="{Binding IsSuggestionsOpen}" PlacementTarget="{Binding ElementName=SearchBox}" Placement="Bottom" StaysOpen="False"
+               Width="{Binding ActualWidth, ElementName=SearchBox}" AllowsTransparency="True">
+            <Border Background="White" BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" CornerRadius="4" Margin="0,2,0,0" Padding="2">
+                <ListBox x:Name="SuggestionList" ItemsSource="{Binding Suggestions}" SelectedItem="{Binding HighlightedSuggestion}" MaxHeight="380"
+                         BorderThickness="0" PreviewMouseLeftButtonUp="OnSuggestionClicked" HorizontalContentAlignment="Stretch">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type core:PartySuggestion}">
+                            <Grid Margin="4,3">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" />
+                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Text.Muted}" FontSize="12"
+                                               Visibility="{Binding Detail, Converter={StaticResource NotEmptyToVisibility}}" />
+                                </StackPanel>
+                                <Border Grid.Column="1" Background="{StaticResource Brush.Error}" CornerRadius="9" Padding="8,1" Margin="8,0"
+                                        VerticalAlignment="Center" Visibility="{Binding Badge, Converter={StaticResource NotEmptyToVisibility}}">
+                                    <TextBlock Text="{Binding Badge}" Foreground="White" FontSize="12" FontWeight="SemiBold" />
+                                </Border>
+                                <TextBlock Grid.Column="2" Text="{Binding Right}" VerticalAlignment="Center" MinWidth="80" TextAlignment="Right" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+        </Popup>
+    </StackPanel>
+</UserControl>

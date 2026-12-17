@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using MedicalTrading.ApiClient;
 using MedicalTrading.ApiClient.Endpoints;
 using MedicalTrading.Contracts.Security;
+using MedicalTrading.Contracts.Suppliers;
 using MedicalTrading.Contracts.Treasury;
 using MedicalTrading.Desktop.Core;
 using MedicalTrading.Desktop.Modules.Inventory;
@@ -24,12 +25,13 @@ public sealed partial class TreasuryPageViewModel : ObservableObject
     private readonly HashSet<ITreasuryTab> _loaded = [];
 
     public TreasuryPageViewModel(AuthSession session, CashBoxViewModel cashBox, BankAccountsViewModel accounts, BanksViewModel banks,
-        ChequesViewModel cheques)
+        ChequesViewModel cheques, OutgoingChequesViewModel outgoing)
     {
         List<ITreasuryTab> tabs = [];
         if (session.Has(Permissions.Treasury.View)) tabs.AddRange([cashBox, accounts]);
         if (session.Has(Permissions.Treasury.View) || session.Has(Permissions.Treasury.BanksManage)) tabs.Add(banks);
         if (session.Has(Permissions.Treasury.ChequesView)) tabs.Add(cheques);
+        if (session.Has(Permissions.Treasury.View)) tabs.Add(outgoing);
         Tabs = tabs;
         SelectedTab = tabs.FirstOrDefault();
     }
@@ -244,8 +246,70 @@ public sealed partial class BanksViewModel(TreasuryApi api, LocalizationService 
 public sealed record StatusOption(ChequeStatusDto? Value, string Text);
 
 /// <summary>Incoming cheques (recorded by POS as Pending; clearing / bouncing comes with the full treasury step).</summary>
-public sealed partial class ChequesViewModel(TreasuryApi api, LocalizationService loc, InvoicePrinter printer) : ViewModelBase, ITreasuryTab
+public sealed partial class ChequesViewModel(TreasuryApi api, LocalizationService loc, InvoicePrinter printer, AuthSession session, Dialogs dialogs)
+    : ViewModelBase, ITreasuryTab
 {
+    private IReadOnlyList<BankAccountDto> _accounts = [];
+
+    /// <summary>Clear / bounce customers' cheques (plan 11 §5b).</summary>
+    public bool CanManage => session.Has(Permissions.Treasury.IncomingChequesManage);
+    public bool CanChooseAccount => session.Has(Permissions.Treasury.View);
+    /// <summary>Accounts of the selected cheque's currency (a cheque is deposited in its own currency).</summary>
+    public IReadOnlyList<BankAccountDto> DepositAccounts => Selected is { } c ? [.. _accounts.Where(a => a.Currency == c.Currency && a.IsActive)] : [];
+    public bool IsPendingSelected => Selected?.Status == ChequeStatusDto.Pending;
+
+    [ObservableProperty] public partial BankAccountDto? DepositAccount { get; set; }
+    [ObservableProperty] public partial string? BounceReason { get; set; }
+    [ObservableProperty] public partial string? StatusMessage { get; set; }
+
+    partial void OnSelectedChanged(IncomingChequeDto? value)
+    {
+        OnPropertyChanged(nameof(DepositAccounts));
+        OnPropertyChanged(nameof(IsPendingSelected));
+        DepositAccount = value?.DepositBankAccountId is { } id ? _accounts.FirstOrDefault(a => a.Id == id) : DepositAccounts.FirstOrDefault();
+    }
+
+    [RelayCommand]
+    private Task ClearChequeAsync()
+    {
+        if (Selected is not { Status: ChequeStatusDto.Pending } c) return Task.CompletedTask;
+        if (!dialogs.Confirm(string.Format(CultureInfo.CurrentCulture, loc["Tre.ConfirmClearIn"], c.ChequeNo, Numbers.Money(c.Amount),
+                TreasuryTexts.Currency(c.Currency), DepositAccount?.Display ?? c.DepositAccount ?? "-")))
+            return Task.CompletedTask;
+        var accountId = DepositAccount?.Id;
+        return RunAsync(async () =>
+        {
+            if (await VoucherPrinter.WithConfirmationAsync(confirmed => api.ClearChequeAsync(c.Id, new ClearChequeRequest(accountId, confirmed, c.Version)),
+                    dialogs, loc))
+            {
+                StatusMessage = string.Format(CultureInfo.CurrentCulture, loc["Tre.ChequeCleared"], c.ChequeNo);
+                await FindCoreAsync();
+            }
+        }, loc);
+    }
+
+    [RelayCommand]
+    private Task BounceChequeAsync()
+    {
+        if (Selected is not { Status: ChequeStatusDto.Pending } c) return Task.CompletedTask;
+        if (string.IsNullOrWhiteSpace(BounceReason))
+        {
+            ErrorMessage = loc["Tre.BounceReasonNeeded"];
+            return Task.CompletedTask;
+        }
+        if (!dialogs.Confirm(string.Format(CultureInfo.CurrentCulture, loc["Tre.ConfirmBounceIn"], c.ChequeNo, Numbers.Money(c.Amount),
+                TreasuryTexts.Currency(c.Currency), c.CustomerName)))
+            return Task.CompletedTask;
+        var reason = BounceReason.Trim();
+        return RunAsync(async () =>
+        {
+            await api.BounceChequeAsync(c.Id, new BounceChequeRequest(reason, c.Version));
+            BounceReason = null;
+            StatusMessage = string.Format(CultureInfo.CurrentCulture, loc["Tre.ChequeBounced"], c.ChequeNo);
+            await FindCoreAsync();
+        }, loc);
+    }
+
     public string Title => loc["Tre.Tab.Cheques"];
     public ObservableCollection<IncomingChequeDto> Cheques { get; } = [];
     public ObservableCollection<BankDto> Banks { get; } = [];
@@ -269,6 +333,7 @@ public sealed partial class ChequesViewModel(TreasuryApi api, LocalizationServic
     {
         Banks.Clear();
         foreach (var b in await api.GetBanksAsync(includeInactive: true)) Banks.Add(b);
+        if (CanChooseAccount && CanManage) _accounts = await api.GetBankAccountsAsync(includeInactive: false);
         await FindCoreAsync();
     }, loc);
 
@@ -297,5 +362,100 @@ public sealed partial class ChequesViewModel(TreasuryApi api, LocalizationServic
         Cheques.Clear();
         foreach (var c in page.Items) Cheques.Add(c);
         Summary = string.Format(CultureInfo.CurrentCulture, loc["Tre.ChequesSummary"], page.TotalCount, Numbers.Money(page.Items.Sum(c => c.AmountSdg)));
+    }
+}
+
+/// <summary>Our cheques to suppliers (plan 11 A8): they leave the bank when they clear; a bounced cheque puts the debt back.</summary>
+public sealed partial class OutgoingChequesViewModel(SuppliersApi api, LocalizationService loc, AuthSession session, Dialogs dialogs)
+    : ViewModelBase, ITreasuryTab
+{
+    public string Title => loc["Tre.Tab.OutCheques"];
+    public bool CanManage => session.Has(Permissions.Treasury.OutgoingChequesManage);
+    public ObservableCollection<OutgoingChequeDto> Cheques { get; } = [];
+    public IReadOnlyList<StatusOption> Statuses { get; } =
+    [
+        new(null, loc["Tre.AllStatuses"]),
+        new(ChequeStatusDto.Pending, loc["Pos.ChequeStatus.Pending"]),
+        new(ChequeStatusDto.Cleared, loc["Pos.ChequeStatus.Cleared"]),
+        new(ChequeStatusDto.Bounced, loc["Pos.ChequeStatus.Bounced"]),
+    ];
+
+    [ObservableProperty] public partial string? Search { get; set; }
+    [ObservableProperty] public partial StatusOption? Status { get; set; }
+    [ObservableProperty] public partial DateTime? FromDate { get; set; }
+    [ObservableProperty] public partial DateTime? ToDate { get; set; }
+    [ObservableProperty] public partial OutgoingChequeDto? Selected { get; set; }
+    [ObservableProperty] public partial string? Summary { get; set; }
+    [ObservableProperty] public partial string? BounceReason { get; set; }
+    [ObservableProperty] public partial string? StatusMessage { get; set; }
+
+    public bool IsPendingSelected => Selected?.Status == ChequeStatusDto.Pending;
+
+    partial void OnSelectedChanged(OutgoingChequeDto? value) => OnPropertyChanged(nameof(IsPendingSelected));
+
+    public Task LoadAsync() => FindAsync();
+
+    [RelayCommand]
+    private Task FindAsync() => RunAsync(FindCoreAsync, loc);
+
+    [RelayCommand]
+    private void ClearFilters()
+    {
+        Search = null;
+        Status = Statuses[0];
+        FromDate = ToDate = null;
+        _ = FindAsync();
+    }
+
+    private async Task FindCoreAsync()
+    {
+        var page = await api.GetChequesAsync(new OutgoingChequeQuery
+        {
+            Search = Search, Status = Status?.Value, From = InvTexts.ToDate(FromDate), To = InvTexts.ToDate(ToDate), PageSize = 500,
+        });
+        Cheques.Clear();
+        foreach (var c in page.Items) Cheques.Add(c);
+        Summary = string.Format(CultureInfo.CurrentCulture, loc["Tre.OutChequesSummary"], page.TotalCount, Numbers.Money(page.Items.Sum(c => c.AmountSdg)),
+            Numbers.Money(page.Items.Where(c => c.Status == ChequeStatusDto.Pending).Sum(c => c.AmountSdg)));
+    }
+
+    [RelayCommand]
+    private Task ClearChequeAsync()
+    {
+        if (Selected is not { Status: ChequeStatusDto.Pending } c) return Task.CompletedTask;
+        if (!dialogs.Confirm(string.Format(CultureInfo.CurrentCulture, loc["Tre.ConfirmClearOut"], c.ChequeNo, Numbers.Money(c.Amount),
+                TreasuryTexts.Currency(c.Currency), c.Account)))
+            return Task.CompletedTask;
+        return RunAsync(async () =>
+        {
+            if (await VoucherPrinter.WithConfirmationAsync(confirmed => api.ClearChequeAsync(c.Id, new ClearChequeRequest(null, confirmed, c.Version)),
+                    dialogs, loc))
+            {
+                StatusMessage = string.Format(CultureInfo.CurrentCulture, loc["Tre.ChequeCleared"], c.ChequeNo);
+                await FindCoreAsync();
+            }
+        }, loc);
+    }
+
+    [RelayCommand]
+    private Task BounceChequeAsync()
+    {
+        if (Selected is not { Status: ChequeStatusDto.Pending } c) return Task.CompletedTask;
+        if (string.IsNullOrWhiteSpace(BounceReason))
+        {
+            ErrorMessage = loc["Tre.BounceReasonNeeded"];
+            return Task.CompletedTask;
+        }
+        if (!dialogs.Confirm(string.Format(CultureInfo.CurrentCulture, loc["Tre.ConfirmBounceOut"], c.ChequeNo, Numbers.Money(c.Amount),
+                TreasuryTexts.Currency(c.Currency), c.SupplierName)))
+            return Task.CompletedTask;
+        var reason = BounceReason.Trim();
+        return RunAsync(async () =>
+        {
+            await api.BounceChequeAsync(c.Id, new BounceChequeRequest(reason, c.Version));
+            BounceReason = null;
+            StatusMessage = string.Format(CultureInfo.CurrentCulture, loc["Tre.ChequeBounced"], c.ChequeNo);
+            await FindCoreAsync();
+        }, loc);
     }
 }

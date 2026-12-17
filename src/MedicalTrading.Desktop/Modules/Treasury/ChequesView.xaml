@@ -23,6 +23,22 @@
             <Button Content="{DynamicResource Pos.OpenInvoice}" Command="{Binding OpenInvoiceCommand}" Margin="8,0,0,0" Padding="12,4" />
         </WrapPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding Summary}" Style="{StaticResource Text.Muted}" Margin="0,6,0,0" />
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}">
+            <WrapPanel IsEnabled="{Binding IsPendingSelected}">
+                <TextBlock Text="{DynamicResource Pos.DepositAccount}" VerticalAlignment="Center" Margin="0,0,6,6"
+                           Visibility="{Binding CanChooseAccount, Converter={StaticResource BoolToVisibility}}" />
+                <ComboBox ItemsSource="{Binding DepositAccounts}" SelectedItem="{Binding DepositAccount}" DisplayMemberPath="Display" Width="240" Margin="0,0,8,6"
+                          Visibility="{Binding CanChooseAccount, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="{DynamicResource Tre.MarkCleared}" Command="{Binding ClearChequeCommand}" Style="{DynamicResource AccentButtonStyle}"
+                        Padding="12,4" Margin="0,0,20,6" />
+                <TextBlock Text="{DynamicResource Tre.BounceReason}" VerticalAlignment="Center" Margin="0,0,6,6" />
+                <TextBox Text="{Binding BounceReason, UpdateSourceTrigger=PropertyChanged}" Width="220" Margin="0,0,8,6" MaxLength="300" />
+                <Button Content="{DynamicResource Tre.MarkBounced}" Command="{Binding BounceChequeCommand}" Padding="12,4" Margin="0,0,0,6"
+                        Foreground="{StaticResource Brush.Error}" />
+            </WrapPanel>
+            <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource Brush.Online}" FontWeight="SemiBold"
+                       Visibility="{Binding StatusMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+        </StackPanel>
         <TextBlock DockPanel.Dock="Top" Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}"
                    Visibility="{Binding ErrorMessage, Converter={StaticResource NotEmptyToVisibility}}" />
         <DataGrid ItemsSource="{Binding Cheques}" SelectedItem="{Binding Selected}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column">
@@ -33,6 +49,7 @@
                 <DataGridTextColumn Header="{DynamicResource Pos.TransactionNo}" Binding="{Binding TransactionNo}" Width="120" />
                 <DataGridTextColumn Header="{DynamicResource Pos.Customer}" Binding="{Binding CustomerName}" Width="*" />
                 <DataGridTextColumn Header="{DynamicResource Pos.Col.InvoiceNo}" Binding="{Binding InvoiceNo}" Width="140" />
+                <DataGridTextColumn Header="{DynamicResource Pay.Col.No}" Binding="{Binding PaymentNo}" Width="130" />
                 <DataGridTextColumn Header="{DynamicResource Pos.Col.Amount}" Binding="{Binding Amount, StringFormat={}{0:#,##0.##}}" Width="100" />
                 <DataGridTextColumn Header="{DynamicResource Tre.Currency}" Binding="{Binding Currency, Converter={StaticResource EnumText}, ConverterParameter=Pos.Currency}" Width="60" />
                 <DataGridTextColumn Header="{DynamicResource Pos.Col.AmountSdg}" Binding="{Binding AmountSdg, StringFormat={}{0:#,##0.##}}" Width="110" />

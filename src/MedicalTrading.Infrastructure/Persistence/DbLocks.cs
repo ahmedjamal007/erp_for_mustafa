@@ -31,6 +31,9 @@ internal sealed class DbLocks(AppDbContext db) : IDbLocks
     public Task LockDraftAsync(long draftId, CancellationToken cancellationToken) =>
         LockRowsAsync<PosDraft>([draftId], cancellationToken);
 
+    public Task LockSuppliersAsync(IReadOnlyCollection<long> supplierIds, CancellationToken cancellationToken) =>
+        LockRowsAsync<Domain.Suppliers.Supplier>(supplierIds, cancellationToken);
+
     public Task LockCashBoxesAsync(IReadOnlyCollection<long> ids, CancellationToken cancellationToken) =>
         LockRowsAsync<CashBox>(ids, cancellationToken);
 

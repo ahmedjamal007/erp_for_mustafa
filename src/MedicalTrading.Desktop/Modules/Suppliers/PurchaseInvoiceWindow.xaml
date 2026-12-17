@@ -1,0 +1,254 @@
+<Window x:Class="MedicalTrading.Desktop.Modules.Suppliers.PurchaseInvoiceWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:core="clr-namespace:MedicalTrading.Desktop.Core"
+        xmlns:sup="clr-namespace:MedicalTrading.Desktop.Modules.Suppliers"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=sup:PurchaseInvoiceEditorViewModel}"
+        Icon="/Assets/app.ico"
+        Title="{Binding Header}"
+        FlowDirection="{DynamicResource App.FlowDirection}"
+        Width="1280" Height="820" MinWidth="980" MinHeight="600"
+        WindowStartupLocation="CenterOwner">
+    <Grid Margin="16,12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="14" />
+            <ColumnDefinition Width="340" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Invoice -->
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top">
+                <TextBlock Text="{Binding Header}" Style="{StaticResource Text.PageTitle}" Margin="0,0,0,6" />
+                <Border Background="#FDECEA" BorderBrush="{StaticResource Brush.Error}" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,0,8"
+                        Visibility="{Binding HasLockedReason, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding LockedReason}" Foreground="{StaticResource Brush.Error}" TextWrapping="Wrap" />
+                </Border>
+                <Grid IsEnabled="{Binding IsEditable}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="90" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Pur.Supplier}" Style="{StaticResource Text.FieldLabel}" />
+                        <core:PartySearchBox DataContext="{Binding SupplierSearch}" IsEnabled="{Binding DataContext.IsNew, RelativeSource={RelativeSource AncestorType=Window}}" />
+                        <TextBlock Text="{Binding SupplierName}" Style="{StaticResource Text.Muted}" FontSize="12" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="{DynamicResource Pur.SupplierInvoiceNo}" Style="{StaticResource Text.FieldLabel}" />
+                        <TextBox Text="{Binding SupplierInvoiceNo, UpdateSourceTrigger=PropertyChanged}" MaxLength="60" FlowDirection="LeftToRight" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="{DynamicResource Pur.InvoiceDate}" Style="{StaticResource Text.FieldLabel}" />
+                        <DatePicker SelectedDate="{Binding InvoiceDate}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="6">
+                        <TextBlock Text="{DynamicResource Pur.DueDate}" Style="{StaticResource Text.FieldLabel}" />
+                        <DatePicker SelectedDate="{Binding DueDate}" />
+                        <TextBlock Text="{Binding DueHint}" Style="{StaticResource Text.Muted}" FontSize="11" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="8">
+                        <TextBlock Text="{DynamicResource Tre.Currency}" Style="{StaticResource Text.FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding Currencies}" SelectedItem="{Binding Currency}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate><TextBlock Text="{Binding Converter={StaticResource EnumText}, ConverterParameter=Pos.Currency}" /></DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                </Grid>
+                <DockPanel Margin="0,10,0,6" Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}">
+                    <Button DockPanel.Dock="Right" Command="{Binding RemoveLineCommand}" Content="{DynamicResource Pur.RemoveLine}" Padding="10,4" Margin="8,0,0,0"
+                            VerticalAlignment="Top" />
+                    <core:PartySearchBox DataContext="{Binding ProductSearch}" />
+                </DockPanel>
+            </StackPanel>
+
+            <!-- Totals, discount, notes -->
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                <Grid IsEnabled="{Binding IsEditable}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="130" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Pos.Discount}" Style="{StaticResource Text.FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding DiscountTypes}" SelectedItem="{Binding DiscountType}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate><TextBlock Text="{Binding Converter={StaticResource EnumText}, ConverterParameter=Pos.Discount}" /></DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text=" " Style="{StaticResource Text.FieldLabel}" xml:space="preserve" />
+                        <TextBox Text="{Binding DiscountText, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" TextAlignment="Right" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="{DynamicResource Inv.Notes}" Style="{StaticResource Text.FieldLabel}" />
+                        <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding TotalsText}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource Brush.Brand}" TextWrapping="Wrap" Margin="0,10,0,0" />
+                <TextBlock Text="{Binding PaidText}" FontWeight="SemiBold" Margin="0,4,0,0" Visibility="{Binding PaidText, Converter={StaticResource NotEmptyToVisibility}}" />
+            </StackPanel>
+
+            <DataGrid ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}" AutoGenerateColumns="False" CanUserAddRows="False"
+                      CanUserDeleteRows="False" HeadersVisibility="Column" GridLinesVisibility="All" SelectionMode="Single" IsEnabled="{Binding IsEditable}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Code}" Binding="{Binding Code}" Width="75" IsReadOnly="True" />
+                    <DataGridTextColumn Header="{DynamicResource Pos.Col.Product}" Binding="{Binding Name}" Width="*" MinWidth="150" IsReadOnly="True" />
+                    <DataGridTemplateColumn Header="{DynamicResource Pos.Col.Batch}" Width="100">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBox Text="{Binding BatchNo, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" BorderThickness="0" MaxLength="60" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="{DynamicResource Pos.Col.Expiry}" Width="125">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <DatePicker SelectedDate="{Binding ExpiryDate, UpdateSourceTrigger=PropertyChanged}" BorderThickness="0"
+                                                Visibility="{Binding HasExpiry, Converter={StaticResource BoolToVisibility}}" />
+                                    <TextBlock Text="-" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Visibility="{Binding HasExpiry, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}" />
+                                </Grid>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="{DynamicResource Pos.Col.Qty}" Width="65">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBox Text="{Binding QuantityText, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" TextAlignment="Right" BorderThickness="0" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="{DynamicResource Pos.Col.Bonus}" Width="60">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBox Text="{Binding BonusText, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" TextAlignment="Right" BorderThickness="0" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="{DynamicResource Pur.Col.Price}" Width="95">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBox Text="{Binding PriceText, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" TextAlignment="Right" BorderThickness="0"
+                                         ToolTip="{Binding LastCostText}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="{DynamicResource Pos.Col.Total}" Binding="{Binding LineTotal, StringFormat=#\,##0.##}" Width="100" IsReadOnly="True" />
+                    <DataGridTextColumn Header="{DynamicResource Pur.Col.LastCost}" Binding="{Binding LastCostText}" Width="85" IsReadOnly="True" />
+                    <DataGridTextColumn Header="{DynamicResource Pur.Col.Retail}" Binding="{Binding CurrentRetailText}" Width="85" IsReadOnly="True" />
+                    <DataGridTemplateColumn Header="{DynamicResource Pur.Col.NewRetail}" Width="95">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBox Text="{Binding NewRetailText, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" TextAlignment="Right" BorderThickness="0"
+                                         IsEnabled="{Binding DataContext.CanChangePrice, RelativeSource={RelativeSource AncestorType=Window}}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+
+        <!-- Side: paid now, attachments, actions -->
+        <DockPanel Grid.Column="2">
+            <StackPanel DockPanel.Dock="Bottom">
+                <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" TextWrapping="Wrap"
+                           Visibility="{Binding ErrorMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+                <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource Brush.Online}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0"
+                           Visibility="{Binding StatusMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+                <ProgressBar IsIndeterminate="True" Height="3" Margin="0,4,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                <Button Command="{Binding SaveCommand}" Style="{DynamicResource AccentButtonStyle}" Padding="16,8" Margin="0,8,0,0"
+                        Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{DynamicResource Pur.Save}" FontSize="15" FontWeight="SemiBold" />
+                </Button>
+                <StackPanel Margin="0,10,0,0" Visibility="{Binding CanCancel, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{DynamicResource Pur.CancelReason}" Style="{StaticResource Text.FieldLabel}" />
+                    <TextBox Text="{Binding CancelReason, UpdateSourceTrigger=PropertyChanged}" MaxLength="300" />
+                    <Button Command="{Binding CancelInvoiceCommand}" Content="{DynamicResource Pur.CancelInvoice}" Padding="12,5" Margin="0,6,0,0"
+                            Foreground="{StaticResource Brush.Error}" />
+                </StackPanel>
+            </StackPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <StackPanel Visibility="{Binding ShowPayments, Converter={StaticResource BoolToVisibility}}">
+                        <DockPanel Margin="0,0,0,6">
+                            <Button DockPanel.Dock="Right" Content="{DynamicResource Pur.PayAllNow}" Command="{Binding PayAllCommand}" Padding="10,3" />
+                            <TextBlock Text="{DynamicResource Pur.PaidNow}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock Text="{DynamicResource Pur.PaidNowHint}" Style="{StaticResource Text.Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,6" />
+                        <core:PaymentRowsView DataContext="{Binding Payments}" />
+                    </StackPanel>
+
+                    <StackPanel Visibility="{Binding Settlements.Count, Converter={StaticResource NotZeroToVisibility}}" Margin="0,0,0,10">
+                        <TextBlock Text="{DynamicResource Pur.Settlements}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <ItemsControl ItemsSource="{Binding Settlements}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock>
+                                        <Run Text="{Binding PaymentNo, Mode=OneWay}" />
+                                        <Run Text="  " />
+                                        <Run Text="{Binding PaymentDate, Mode=OneWay, StringFormat={}{0:yyyy-MM-dd}}" Foreground="{StaticResource Brush.Muted}" />
+                                        <Run Text="  " />
+                                        <Run Text="{Binding Amount, Mode=OneWay, StringFormat=#\,##0.##}" FontWeight="SemiBold" />
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <StackPanel Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}">
+                        <DockPanel Margin="0,0,0,4">
+                            <Button DockPanel.Dock="Right" Content="{DynamicResource Pur.AddAttachment}" Command="{Binding AddAttachmentCommand}" Padding="10,3"
+                                    Visibility="{Binding CanAttach, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBlock Text="{DynamicResource Pur.Attachments}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock Text="{DynamicResource Pur.NoAttachments}" Style="{StaticResource Text.Muted}" FontSize="12"
+                                   Visibility="{Binding Attachments.Count, Converter={StaticResource NotZeroToVisibility}, ConverterParameter=Invert}" />
+                        <ListBox x:Name="AttachmentList" ItemsSource="{Binding Attachments}" SelectedItem="{Binding SelectedAttachment}" MaxHeight="200"
+                                 Visibility="{Binding Attachments.Count, Converter={StaticResource NotZeroToVisibility}}">
+                            <ListBox.InputBindings>
+                                <MouseBinding Gesture="LeftDoubleClick" Command="{Binding OpenAttachmentCommand}"
+                                              CommandParameter="{Binding SelectedItem, ElementName=AttachmentList}" />
+                            </ListBox.InputBindings>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" />
+                                        <TextBlock Style="{StaticResource Text.Muted}" FontSize="11">
+                                            <Run Text="{Binding UploadedBy, Mode=OneWay}" />
+                                            <Run Text="  " />
+                                            <Run Text="{Binding SizeBytes, Mode=OneWay, StringFormat=#\,##0 B}" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0" Visibility="{Binding Attachments.Count, Converter={StaticResource NotZeroToVisibility}}">
+                            <Button Content="{DynamicResource Pur.OpenAttachment}" Command="{Binding OpenAttachmentCommand}" Padding="10,3" />
+                            <Button Content="{DynamicResource Inv.Delete}" Command="{Binding DeleteAttachmentCommand}" Padding="10,3" Margin="8,0,0,0"
+                                    Visibility="{Binding CanAttach, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                    </StackPanel>
+                    <TextBlock Text="{DynamicResource Pur.AttachAfterSave}" Style="{StaticResource Text.Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0"
+                               Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Grid>
+</Window>

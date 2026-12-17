@@ -10,6 +10,7 @@ public enum NotificationType
     ExpiringStock = 11,
     BackupProblem = 20,
     ExchangeRateNotSet = 21,
+    SupplierInvoicesDue = 30,
 }
 
 public enum NotificationSeverity

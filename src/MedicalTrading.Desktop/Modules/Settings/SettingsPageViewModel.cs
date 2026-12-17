@@ -25,7 +25,8 @@ public sealed partial class SettingsPageViewModel : ObservableObject
     private readonly HashSet<ISettingsTab> _loaded = [];
 
     public SettingsPageViewModel(AuthSession session, CompanyProfileViewModel company, ExchangeRatesViewModel rates, BackupViewModel backup,
-        InventorySettingsViewModel inventory, CustomerSettingsViewModel customers)
+        InventorySettingsViewModel inventory, CustomerSettingsViewModel customers,
+        SupplierSettingsViewModel suppliers)
     {
         var tabs = new List<ISettingsTab>();
         if (session.Has(Permissions.Administration.Settings)) tabs.Add(company);
@@ -33,6 +34,7 @@ public sealed partial class SettingsPageViewModel : ObservableObject
         if (session.Has(Permissions.Administration.Backup)) tabs.Add(backup);
         if (session.Has(Permissions.Administration.Settings)) tabs.Add(inventory);
         if (session.Has(Permissions.Administration.Settings)) tabs.Add(customers);
+        if (session.Has(Permissions.Administration.Settings)) tabs.Add(suppliers);
         Tabs = tabs;
         Rates = rates;
         Backup = backup;

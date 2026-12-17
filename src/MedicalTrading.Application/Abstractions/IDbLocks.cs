@@ -32,6 +32,9 @@ public interface IDbLocks
     /// <summary>Locks company bank account rows (id order) before their balance changes.</summary>
     Task LockBankAccountsAsync(IReadOnlyCollection<long> ids, CancellationToken cancellationToken);
 
+    /// <summary>Locks supplier rows (id order): every change of a supplier's balance, invoices or payments takes this lock first.</summary>
+    Task LockSuppliersAsync(IReadOnlyCollection<long> supplierIds, CancellationToken cancellationToken);
+
     /// <summary>Locks a number sequence row until the transaction ends.</summary>
     Task LockSequenceAsync(string name, CancellationToken cancellationToken);
 }

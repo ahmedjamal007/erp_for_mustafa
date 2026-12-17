@@ -106,3 +106,61 @@ public class CustomerLedgerEntry : Entity
     public DateTime CreatedAtUtc { get; set; }
     public long? CreatedByUserId { get; set; }
 }
+
+/// <summary>
+/// A debt payment (سداد مديونية, plan 11 §5b / plan 04 §3): cash and transfers lower the balance at once, cheques when they clear.
+/// Printed as a receipt (سند قبض).
+/// </summary>
+public class CustomerPayment : AuditableEntity
+{
+    public const int NumberMaxLength = 30;
+    public const int NotesMaxLength = 500;
+    public const int WordsMaxLength = 500;
+
+    /// <summary>RCP-2026-000001 (yearly).</summary>
+    public required string PaymentNo { get; set; }
+    public long CustomerId { get; set; }
+    public DateTime PaidAtUtc { get; set; }
+    public decimal ExchangeRate { get; set; }
+
+    /// <summary>All parts in SDG (cheques included).</summary>
+    public decimal AmountSdg { get; set; }
+    public decimal AmountUsd { get; set; }
+
+    /// <summary>Cash and transfers: what lowered the balance now.</summary>
+    public decimal CreditedSdg { get; set; }
+
+    public decimal BalanceBeforeSdg { get; set; }
+    public decimal BalanceAfterSdg { get; set; }
+    public required string AmountInWords { get; set; }
+    public string? Notes { get; set; }
+    public Guid RequestId { get; set; }
+
+    [NotAudited]
+    public int PrintCount { get; set; }
+
+    public List<CustomerPaymentPart> Parts { get; set; } = [];
+}
+
+public class CustomerPaymentPart : Entity
+{
+    public const int ReferenceMaxLength = 50;
+    public const int NotesMaxLength = 300;
+
+    public long CustomerPaymentId { get; set; }
+    public int LineNo { get; set; }
+    public Sales.PaymentMethod Method { get; set; }
+    public Treasury.Currency Currency { get; set; }
+    public decimal Amount { get; set; }
+    public decimal AmountSdg { get; set; }
+    public decimal AmountUsd { get; set; }
+
+    /// <summary>Transfer: the receiving company account. Cheque: the deposit account.</summary>
+    public long? BankAccountId { get; set; }
+    public long? BankId { get; set; }
+    public string? ChequeNo { get; set; }
+    public string? TransactionNo { get; set; }
+    public DateOnly? ChequeDate { get; set; }
+    public string? Notes { get; set; }
+    public long? IncomingChequeId { get; set; }
+}

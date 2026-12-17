@@ -98,11 +98,17 @@ public partial class App
         builder.Services.AddTransient<NotificationCenterViewModel>();
         builder.Services.AddTransient<Modules.Customers.CustomersViewModel>().AddTransient<Modules.Customers.CustomerImportViewModel>()
             .AddTransient<Modules.Customers.OverdueCustomersViewModel>().AddTransient<Modules.Customers.CustomerStatementViewModel>()
-            .AddTransient<Modules.Customers.CustomersPageViewModel>();
+            .AddTransient<Modules.Customers.CustomerDebtPaymentViewModel>().AddTransient<Modules.Customers.CustomersPageViewModel>();
+        builder.Services.AddTransient<VoucherPrinter>();
+        builder.Services.AddTransient<Modules.Suppliers.SuppliersListViewModel>().AddTransient<Modules.Suppliers.PurchaseInvoicesViewModel>()
+            .AddTransient<Modules.Suppliers.SupplierPayViewModel>().AddTransient<Modules.Suppliers.SupplierPaymentsViewModel>()
+            .AddTransient<Modules.Suppliers.SupplierStatementViewModel>().AddTransient<Modules.Suppliers.SupplierImportViewModel>()
+            .AddTransient<Modules.Suppliers.SuppliersPageViewModel>();
         builder.Services.AddTransient<Modules.Sales.InvoicePrinter>().AddTransient<Modules.Sales.PosViewModel>()
             .AddTransient<Modules.Sales.SalesInvoicesViewModel>().AddTransient<Modules.Sales.SalesPageViewModel>();
         builder.Services.AddTransient<Modules.Treasury.CashBoxViewModel>().AddTransient<Modules.Treasury.BankAccountsViewModel>()
             .AddTransient<Modules.Treasury.BanksViewModel>().AddTransient<Modules.Treasury.ChequesViewModel>()
+            .AddTransient<Modules.Treasury.OutgoingChequesViewModel>()
             .AddTransient<Modules.Treasury.TreasuryPageViewModel>();
         builder.Services.AddTransient<Modules.Administration.UsersViewModel>().AddTransient<Modules.Administration.RolesViewModel>()
             .AddTransient<Modules.Administration.AuditViewModel>().AddTransient<Modules.Administration.AdministrationPageViewModel>();
@@ -114,6 +120,7 @@ public partial class App
         builder.Services.AddTransient<RestoreViewModel>().AddTransient<RestoreWindow>();
         builder.Services.AddTransient<InventorySettingsViewModel>();
         builder.Services.AddTransient<CustomerSettingsViewModel>();
+        builder.Services.AddTransient<SupplierSettingsViewModel>();
         builder.Services.AddTransient<SettingsPageViewModel>();
         builder.Services.AddTransient<ProductsViewModel>().AddTransient<CategoriesViewModel>().AddTransient<ReceiptsViewModel>()
             .AddTransient<AdjustmentsViewModel>().AddTransient<MovementCardViewModel>().AddTransient<InventoryReportsViewModel>()

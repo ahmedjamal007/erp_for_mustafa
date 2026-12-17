@@ -62,3 +62,33 @@ public record CustomerImportResult(bool IsValid, int RowCount, IReadOnlyList<Imp
 
 /// <summary>Administrator check: cached balance = Σ ledger for every customer.</summary>
 public record BalanceCheckDto(int CustomersChecked, IReadOnlyList<string> Mismatches);
+
+// ------------------------------------------------------------------ debt payments (سداد مديونية, plan 11 §5b)
+
+/// <summary>A payment row: cash, a transfer into a company account, or the customer's cheque (Pending until it clears).</summary>
+public record CustomerPaymentPartInput(Sales.PaymentMethodDto Method, Treasury.CurrencyDto Currency, decimal Amount, long? BankAccountId, long? BankId,
+    string? ChequeNo, string? TransactionNo, DateOnly? ChequeDate, string? Notes);
+
+public record CreateCustomerPaymentRequest(long CustomerId, string? Notes, IReadOnlyList<CustomerPaymentPartInput> Parts, Guid RequestId);
+
+public record CustomerPaymentPartDto(int LineNo, Sales.PaymentMethodDto Method, Treasury.CurrencyDto Currency, decimal Amount, decimal AmountSdg,
+    string? Account, string? Bank, string? ChequeNo, string? TransactionNo, DateOnly? ChequeDate, Treasury.ChequeStatusDto? ChequeStatus);
+
+/// <param name="CreditedSdg">Cash and transfers (lowered the balance now); cheques count when they clear.</param>
+public record CustomerPaymentDto(long Id, string PaymentNo, long CustomerId, string CustomerCode, string CustomerName, DateTime PaidAtUtc,
+    decimal ExchangeRate, decimal AmountSdg, decimal AmountUsd, decimal CreditedSdg, decimal BalanceBeforeSdg, decimal BalanceAfterSdg,
+    string AmountInWords, string? Notes, string? ReceivedBy, IReadOnlyList<CustomerPaymentPartDto> Parts);
+
+public record CustomerPaymentQuery : PagedRequest
+{
+    public long? CustomerId { get; init; }
+    public DateOnly? From { get; init; }
+    public DateOnly? To { get; init; }
+}
+
+/// <summary>An invoice not yet covered by the customer's payments (credits applied to the oldest first).</summary>
+public record CustomerOpenInvoiceDto(long InvoiceId, string InvoiceNo, DateTime DateUtc, decimal AmountSdg, decimal OpenSdg, int Days);
+
+/// <param name="MaxPaymentSdg">Balance − pending cheques (plan 11 P11): the most the customer can pay now.</param>
+public record CustomerDebtDto(long CustomerId, string Code, string Name, string? Mobile, decimal BalanceSdg, decimal? BalanceUsd,
+    decimal PendingChequesSdg, decimal MaxPaymentSdg, decimal? TodayRate, OverdueDto? Overdue, IReadOnlyList<CustomerOpenInvoiceDto> OpenInvoices);

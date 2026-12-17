@@ -1,0 +1,108 @@
+<UserControl x:Class="MedicalTrading.Desktop.Modules.Suppliers.SupplierPayView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:core="clr-namespace:MedicalTrading.Desktop.Core"
+             xmlns:sup="clr-namespace:MedicalTrading.Desktop.Modules.Suppliers"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=sup:SupplierPayViewModel}">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding CashText}" Style="{StaticResource Text.Muted}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                <core:PartySearchBox DataContext="{Binding SupplierSearch}" MaxWidth="460" HorizontalAlignment="Left" Width="460" />
+            </DockPanel>
+            <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" TextWrapping="Wrap"
+                       Visibility="{Binding ErrorMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+            <Border Background="#E8F5E9" CornerRadius="6" Padding="12,8" Margin="0,8,0,0"
+                    Visibility="{Binding StatusMessage, Converter={StaticResource NotEmptyToVisibility}}">
+                <StackPanel>
+                    <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource Brush.Online}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0" Visibility="{Binding HasLastPayment, Converter={StaticResource BoolToVisibility}}">
+                        <Button Content="{DynamicResource Pay.Preview}" Command="{Binding PreviewLastCommand}" Padding="12,3" />
+                        <Button Content="{DynamicResource Pay.Print}" Command="{Binding PrintLastCommand}" Padding="12,3" Margin="8,0,0,0" />
+                        <Button Content="{DynamicResource Pay.SavePdf}" Command="{Binding SaveLastPdfCommand}" Padding="12,3" Margin="8,0,0,0" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+        <Grid Margin="0,10,0,0" Visibility="{Binding HasSupplier, Converter={StaticResource BoolToVisibility}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="6*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="4*" MinWidth="330" />
+            </Grid.ColumnDefinitions>
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top">
+                    <TextBlock>
+                        <Run Text="{Binding SupplierTitle, Mode=OneWay}" FontSize="18" FontWeight="SemiBold" />
+                        <Run Text="  " />
+                        <Run Text="{Binding BalanceText, Mode=OneWay}" FontWeight="SemiBold" Foreground="{StaticResource Brush.Brand}" />
+                    </TextBlock>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,6">
+                        <TextBlock Text="{DynamicResource Sup.UnpaidInvoices}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Button Content="{DynamicResource Sup.PayAll}" Command="{Binding PayAllCommand}" Style="{DynamicResource AccentButtonStyle}"
+                                Padding="12,3" Margin="12,0,0,0" />
+                        <Button Content="{DynamicResource Sup.ClearAll}" Command="{Binding ClearAllCommand}" Padding="12,3" Margin="8,0,0,0" />
+                    </StackPanel>
+                    <TextBlock Text="{DynamicResource Sup.NoUnpaid}" Style="{StaticResource Text.Muted}"
+                               Visibility="{Binding Invoices.Count, Converter={StaticResource NotZeroToVisibility}, ConverterParameter=Invert}" />
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Bottom" Text="{Binding Summary}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0" />
+                <DataGrid ItemsSource="{Binding Invoices}" AutoGenerateColumns="False" CanUserAddRows="False" HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal" SelectionMode="Single">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Width="36">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="{DynamicResource Pos.Col.InvoiceNo}" Binding="{Binding Invoice.InvoiceNo}" Width="135" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{DynamicResource Pur.SupplierInvoiceNo}" Binding="{Binding Invoice.SupplierInvoiceNo}" Width="*" IsReadOnly="True" />
+                        <DataGridTemplateColumn Header="{DynamicResource Pur.DueDate}" Width="95">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock x:Name="Due" Text="{Binding Invoice.DueDate, StringFormat={}{0:yyyy-MM-dd}}" />
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Invoice.IsOverdue}" Value="True">
+                                            <Setter TargetName="Due" Property="Foreground" Value="{StaticResource Brush.Error}" />
+                                            <Setter TargetName="Due" Property="FontWeight" Value="SemiBold" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="{DynamicResource Tre.Currency}" Binding="{Binding CurrencyText}" Width="50" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{DynamicResource Pos.Col.Total}" Binding="{Binding Invoice.Total, StringFormat=#\,##0.##}" Width="100" IsReadOnly="True" />
+                        <DataGridTextColumn Header="{DynamicResource Pur.Remaining}" Binding="{Binding Invoice.Remaining, StringFormat=#\,##0.##}" Width="100" IsReadOnly="True" />
+                        <DataGridTemplateColumn Header="{DynamicResource Sup.ToPay}" Width="110">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBox Text="{Binding AmountText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsChecked}"
+                                             FlowDirection="LeftToRight" TextAlignment="Right" BorderThickness="0" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource Pay.Date}" Style="{StaticResource Text.FieldLabel}" />
+                    <DatePicker SelectedDate="{Binding PaymentDate}" />
+                    <TextBlock Text="{DynamicResource Pay.Rows}" FontWeight="SemiBold" Margin="0,10,0,4" />
+                    <core:PaymentRowsView DataContext="{Binding Payments}" />
+                    <TextBlock Text="{DynamicResource Inv.Notes}" Style="{StaticResource Text.FieldLabel}" />
+                    <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" />
+                    <Button Command="{Binding SaveCommand}" Style="{DynamicResource AccentButtonStyle}" Padding="20,8" Margin="0,12,0,0" HorizontalAlignment="Stretch">
+                        <TextBlock Text="{DynamicResource Sup.SavePayment}" FontSize="15" FontWeight="SemiBold" />
+                    </Button>
+                    <ProgressBar IsIndeterminate="True" Height="3" Margin="0,6,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</UserControl>

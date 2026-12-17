@@ -16,6 +16,9 @@
         <DataTemplate DataType="{x:Type settings:BackupViewModel}">
             <settings:BackupView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type settings:SupplierSettingsViewModel}">
+            <settings:SupplierSettingsView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type settings:CustomerSettingsViewModel}">
             <settings:CustomerSettingsView />
         </DataTemplate>

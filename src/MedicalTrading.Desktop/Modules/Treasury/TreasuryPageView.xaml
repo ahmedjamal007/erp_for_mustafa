@@ -11,6 +11,7 @@
         <DataTemplate DataType="{x:Type tre:BankAccountsViewModel}"><tre:BankAccountsView /></DataTemplate>
         <DataTemplate DataType="{x:Type tre:BanksViewModel}"><tre:BanksView /></DataTemplate>
         <DataTemplate DataType="{x:Type tre:ChequesViewModel}"><tre:ChequesView /></DataTemplate>
+        <DataTemplate DataType="{x:Type tre:OutgoingChequesViewModel}"><tre:OutgoingChequesView /></DataTemplate>
     </UserControl.Resources>
     <DockPanel Margin="24,16">
         <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Nav.Treasury}" Style="{StaticResource Text.PageTitle}" />

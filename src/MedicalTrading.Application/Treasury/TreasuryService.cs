@@ -159,28 +159,20 @@ internal sealed class TreasuryService(IApplicationDbContext db, IDbLocks locks, 
     public async Task<PagedResult<IncomingChequeDto>> GetChequesAsync(ChequeQuery query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
-        var cheques = from c in db.IncomingCheques.AsNoTracking()
-                      join b in db.Banks on c.BankId equals b.Id
-                      join cu in db.Customers on c.CustomerId equals cu.Id
-                      join i in db.SalesInvoices on c.SalesInvoiceId equals (long?)i.Id into invoices
-                      from i in invoices.DefaultIfEmpty()
-                      join a in db.BankAccounts on c.DepositBankAccountId equals (long?)a.Id into accounts
-                      from a in accounts.DefaultIfEmpty()
-                      select new { c, BankName = b.NameAr, cu.Code, cu.Name, InvoiceNo = i != null ? i.InvoiceNo : null, Account = a };
-        if (query.Status is { } status) cheques = cheques.Where(x => x.c.Status == (ChequeStatus)status);
-        if (query.BankId is { } bankId) cheques = cheques.Where(x => x.c.BankId == bankId);
-        if (query.From is { } from) cheques = cheques.Where(x => x.c.ChequeDate >= from);
-        if (query.To is { } to) cheques = cheques.Where(x => x.c.ChequeDate <= to);
-        if (Clean(query.Search) is { } s)
-            cheques = cheques.Where(x => x.c.ChequeNo.Contains(s) || x.c.TransactionNo.Contains(s) || x.Name.Contains(s) || x.Code == s
-                || (x.InvoiceNo != null && x.InvoiceNo.Contains(s)));
-        var total = await cheques.CountAsync(cancellationToken);
-        var rows = await cheques.OrderByDescending(x => x.c.ReceivedAtUtc).ThenByDescending(x => x.c.Id).Skip(query.Skip).Take(query.Take)
-            .ToListAsync(cancellationToken);
-        return new PagedResult<IncomingChequeDto>([.. rows.Select(x => new IncomingChequeDto(x.c.Id, x.c.BankId, x.BankName, x.c.ChequeNo,
-            x.c.TransactionNo, (CurrencyDto)x.c.Currency, x.c.Amount, x.c.AmountSdg, x.c.AmountUsd, x.c.ChequeDate, x.c.CustomerId, x.Code, x.Name,
-            x.c.SalesInvoiceId, x.InvoiceNo, x.Account?.Display, (ChequeStatusDto)x.c.Status, x.c.ReceivedAtUtc, x.c.Notes))],
-            query.Page, query.Take, total);
+        IQueryable<TreasuryCheques.Row> Filter(IQueryable<TreasuryCheques.Row> cheques)
+        {
+            if (query.Status is { } status) cheques = cheques.Where(x => x.c.Status == (ChequeStatus)status);
+            if (query.BankId is { } bankId) cheques = cheques.Where(x => x.c.BankId == bankId);
+            if (query.From is { } from) cheques = cheques.Where(x => x.c.ChequeDate >= from);
+            if (query.To is { } to) cheques = cheques.Where(x => x.c.ChequeDate <= to);
+            if (Clean(query.Search) is { } s)
+                cheques = cheques.Where(x => x.c.ChequeNo.Contains(s) || x.c.TransactionNo.Contains(s) || x.Name.Contains(s) || x.Code == s
+                    || (x.InvoiceNo != null && x.InvoiceNo.Contains(s)) || (x.PaymentNo != null && x.PaymentNo.Contains(s)));
+            return cheques;
+        }
+        var total = await Filter(TreasuryCheques.Rows(db)).CountAsync(cancellationToken);
+        var items = await TreasuryCheques.QueryAsync(db, Filter, query.Skip, query.Take, cancellationToken);
+        return new PagedResult<IncomingChequeDto>(items, query.Page, query.Take, total);
     }
 
     // ------------------------------------------------------------ helpers

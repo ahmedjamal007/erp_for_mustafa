@@ -105,6 +105,14 @@ internal sealed class InventoryPurgeService(
         if (sold.Count > 0)
             throw new BusinessRuleException($"These products appear on sales invoices and cannot be deleted: {string.Join(", ", sold)}. " +
                 "Disable them instead.");
+        // Plan 11: so do bought ones (supplier accounts refer to the purchase invoices).
+        var bought = await (from l in db.PurchaseInvoiceLines
+                            where ids.Contains(l.ProductId)
+                            join p in db.Products on l.ProductId equals p.Id
+                            select p.Code).Distinct().Take(10).ToListAsync(cancellationToken);
+        if (bought.Count > 0)
+            throw new BusinessRuleException($"These products appear on purchase invoices and cannot be deleted: {string.Join(", ", bought)}. " +
+                "Disable them instead.");
         var movements = await db.StockMovements.Where(m => ids.Contains(m.ProductId)).ToListAsync(cancellationToken);
         var receipts = await db.StockReceipts.Include(r => r.Lines).Where(r => r.Lines.Any(l => ids.Contains(l.ProductId))).ToListAsync(cancellationToken);
         var adjustments = await db.StockAdjustments.Include(a => a.Lines).Where(a => a.Lines.Any(l => ids.Contains(l.ProductId))).ToListAsync(cancellationToken);

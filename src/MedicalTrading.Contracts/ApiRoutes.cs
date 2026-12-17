@@ -95,6 +95,42 @@ public static class ApiRoutes
         public const string Banks = Prefix + "/banks";
         public const string Bank = Banks + "/{id}";
         public const string Cheques = Prefix + "/cheques";
+        public const string ChequeClear = Cheques + "/{id}/clear";
+        public const string ChequeBounce = Cheques + "/{id}/bounce";
+        public const string OutgoingCheques = Prefix + "/outgoing-cheques";
+        public const string OutgoingChequeClear = OutgoingCheques + "/{id}/clear";
+        public const string OutgoingChequeBounce = OutgoingCheques + "/{id}/bounce";
+    }
+
+    /// <summary>Suppliers, purchase invoices, supplier payments (plan 11). Templates contain {id}: build URLs with <see cref="WithId"/>.</summary>
+    public static class Suppliers
+    {
+        public const string Prefix = Base + "/suppliers";
+        public const string Supplier = Prefix + "/{id}";
+        public const string Statement = Supplier + "/statement";
+        public const string UnpaidInvoices = Supplier + "/unpaid-invoices";
+        /// <summary>Autocomplete: ?q= name, phone or code.</summary>
+        public const string Lookup = Prefix + "/lookup";
+        public const string Settings = Prefix + "/settings";
+        public const string ImportValidate = Prefix + "/import/validate";
+        public const string Import = Prefix + "/import";
+        public const string Payments = Prefix + "/payments";
+        public const string Payment = Payments + "/{id}";
+        /// <summary>GET = preview (not counted); POST = a real print (counted; reprints are copies).</summary>
+        public const string PaymentPrint = Payment + "/print";
+        public const string PaymentOptions = Payments + "/options";
+    }
+
+    public static class Purchases
+    {
+        public const string Prefix = Base + "/purchases";
+        public const string Invoices = Prefix + "/invoices";
+        public const string Invoice = Invoices + "/{id}";
+        public const string InvoiceCancel = Invoice + "/cancel";
+        public const string InvoiceAttachments = Invoice + "/attachments";
+        public const string Attachment = Prefix + "/attachments/{id}";
+        /// <summary>Product search for the invoice lines: ?q= name, code or barcode.</summary>
+        public const string Products = Prefix + "/products";
     }
 
     /// <summary>Customers and their accounts (plan 09). Templates contain {id}: build URLs with <see cref="WithId"/>.</summary>
@@ -111,6 +147,15 @@ public static class ApiRoutes
         public const string Lookup = Prefix + "/lookup";
         public const string Overdue = Prefix + "/overdue";
         public const string Settings = Prefix + "/settings";
+        /// <summary>Balance, pending cheques and open invoices of one customer (debt payment screen).</summary>
+        public const string Debt = Customer + "/debt";
+        public const string Payments = Prefix + "/payments";
+        /// <summary>Customer autocomplete of the debt payment screen (customers.payments.receive).</summary>
+        public const string PaymentLookup = Payments + "/lookup";
+        public const string PaymentOptions = Payments + "/options";
+        public const string Payment = Payments + "/{id}";
+        /// <summary>GET = preview (not counted); POST = a real print (counted; reprints are copies).</summary>
+        public const string PaymentPrint = Payment + "/print";
     }
 
     /// <summary>Users, roles and the audit log (plan 08). Templates contain {id}: build URLs with <see cref="WithId"/>.</summary>

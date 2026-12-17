@@ -64,5 +64,6 @@ internal sealed class IncomingChequeConfiguration : IEntityTypeConfiguration<Inc
         builder.HasOne<Bank>().WithMany().HasForeignKey(c => c.BankId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Customer>().WithMany().HasForeignKey(c => c.CustomerId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<BankAccount>().WithMany().HasForeignKey(c => c.DepositBankAccountId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<CustomerPayment>().WithMany().HasForeignKey(c => c.CustomerPaymentId).OnDelete(DeleteBehavior.Restrict);
     }
 }

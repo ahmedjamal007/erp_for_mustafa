@@ -35,6 +35,8 @@ public static class NotificationTexts
             NotificationTypeDto.ExpiringStock => (loc["Notif.Expiring.Title"], F("Notif.Expiring.Body", V("expired"), V("soon"), V("days"))),
             NotificationTypeDto.BackupProblem => (loc["Notif.Backup.Title"], V("error")),
             NotificationTypeDto.ExchangeRateNotSet => (loc["Notif.Rate.Title"], F("Notif.Rate.Body", V("date"))),
+            NotificationTypeDto.SupplierInvoicesDue => (loc["Notif.SupplierDue.Title"],
+                F("Notif.SupplierDue.Body", V("overdue"), V("soon"), V("suppliers"), V("days"))),
             _ => (n.Type.ToString(), ""),
         };
 

@@ -68,8 +68,9 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
             Modules.Sales.SalesPageViewModel.IsAvailableTo(session)
                 ? new(loc["Nav.Sales"], "", null, () => salesPage ??= services.GetRequiredService<Modules.Sales.SalesPageViewModel>()) : null,
             _inventoryItem,
-            new(loc["Nav.Customers"], "", Permissions.Customers.View, () => services.GetRequiredService<Modules.Customers.CustomersPageViewModel>()),
-            Placeholder("Nav.Suppliers", ""),
+            Modules.Customers.CustomersPageViewModel.IsAvailableTo(session)
+                ? new(loc["Nav.Customers"], "", null, () => services.GetRequiredService<Modules.Customers.CustomersPageViewModel>()) : null,
+            new(loc["Nav.Suppliers"], "", Permissions.Suppliers.View, () => services.GetRequiredService<Modules.Suppliers.SuppliersPageViewModel>()),
             Modules.Treasury.TreasuryPageViewModel.IsAvailableTo(session)
                 ? new(loc["Nav.Treasury"], "", null, () => services.GetRequiredService<Modules.Treasury.TreasuryPageViewModel>()) : null,
             Placeholder("Nav.Reports", ""),

@@ -1,0 +1,66 @@
+<UserControl x:Class="MedicalTrading.Desktop.Modules.Suppliers.SupplierPaymentsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:core="clr-namespace:MedicalTrading.Desktop.Core"
+             xmlns:sup="clr-namespace:MedicalTrading.Desktop.Modules.Suppliers"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=sup:SupplierPaymentsViewModel}">
+    <DockPanel>
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <core:PartySearchBox DataContext="{Binding SupplierSearch}" Width="240" Margin="0,0,8,6" />
+            <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="160" Margin="0,0,8,6" VerticalAlignment="Top"
+                     ToolTip="{DynamicResource Sup.PaymentSearchHint}">
+                <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding FindCommand}" /></TextBox.InputBindings>
+            </TextBox>
+            <TextBlock Text="{DynamicResource Rates.From}" VerticalAlignment="Top" Margin="0,6,6,0" />
+            <DatePicker SelectedDate="{Binding FromDate}" Width="125" VerticalAlignment="Top" />
+            <TextBlock Text="{DynamicResource Rates.To}" VerticalAlignment="Top" Margin="8,6,6,0" />
+            <DatePicker SelectedDate="{Binding ToDate}" Width="125" VerticalAlignment="Top" />
+            <Button Content="{DynamicResource Pos.Find}" Command="{Binding FindCommand}" Margin="10,0,0,6" Padding="12,4" VerticalAlignment="Top" />
+            <Button Content="{DynamicResource Tre.ClearFilters}" Command="{Binding ClearFiltersCommand}" Margin="8,0,0,6" Padding="12,4" VerticalAlignment="Top" />
+        </WrapPanel>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}"
+                   Visibility="{Binding ErrorMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <StackPanel Orientation="Horizontal" Visibility="{Binding CanPrint, Converter={StaticResource BoolToVisibility}}">
+                <Button Content="{DynamicResource Pay.Preview}" Command="{Binding PreviewCommand}" Padding="12,4" />
+                <Button Content="{DynamicResource Pay.Print}" Command="{Binding PrintCommand}" Padding="12,4" Margin="8,0,0,0" />
+                <Button Content="{DynamicResource Pay.SavePdf}" Command="{Binding SavePdfCommand}" Padding="12,4" Margin="8,0,0,0" />
+            </StackPanel>
+            <TextBlock Text="{Binding Summary}" Style="{StaticResource Text.Muted}" Margin="0,6,0,0" />
+        </StackPanel>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="3*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="2*" />
+            </Grid.RowDefinitions>
+            <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" AutoGenerateColumns="False" IsReadOnly="True"
+                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" SelectionMode="Single">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{DynamicResource Pay.Col.No}" Binding="{Binding PaymentNo}" Width="140" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Col.Date}" Binding="{Binding PaymentDate, StringFormat={}{0:yyyy-MM-dd}}" Width="95" />
+                    <DataGridTextColumn Header="{DynamicResource Pur.Supplier}" Binding="{Binding SupplierName}" Width="*" />
+                    <DataGridTextColumn Header="{DynamicResource Pos.Col.AmountSdg}" Binding="{Binding ValueSdg, StringFormat=#\,##0.##}" Width="115" />
+                    <DataGridTextColumn Header="{DynamicResource Sup.Col.Credit}" Binding="{Binding UnallocatedSdg, StringFormat=#\,##0.##}" Width="100" />
+                    <DataGridTextColumn Header="{DynamicResource Cust.Col.Rate}" Binding="{Binding ExchangeRate, StringFormat=#\,##0.##}" Width="75" />
+                    <DataGridTextColumn Header="{DynamicResource Pay.Col.By}" Binding="{Binding CreatedBy}" Width="110" />
+                    <DataGridTextColumn Header="{DynamicResource Inv.Notes}" Binding="{Binding Notes}" Width="150" />
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock Grid.Row="1" Text="{Binding SettlesText}" TextWrapping="Wrap" Margin="0,8,0,4" FontWeight="SemiBold"
+                       Visibility="{Binding SettlesText, Converter={StaticResource NotEmptyToVisibility}}" />
+            <DataGrid Grid.Row="2" ItemsSource="{Binding Parts}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                      GridLinesVisibility="Horizontal">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{DynamicResource Pos.Col.Method}" Binding="{Binding Method}" Width="110" />
+                    <DataGridTextColumn Header="{DynamicResource Pos.Col.Amount}" Binding="{Binding Amount}" Width="140" />
+                    <DataGridTextColumn Header="{DynamicResource Pos.Col.Details}" Binding="{Binding Details}" Width="*" />
+                    <DataGridTextColumn Header="{DynamicResource Tre.Status}" Binding="{Binding Status}" Width="90" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+    </DockPanel>
+</UserControl>

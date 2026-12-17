@@ -36,23 +36,30 @@ public sealed partial class CustomersPageViewModel : ObservableObject
     private readonly CustomerStatementViewModel? _statement;
 
     public CustomersPageViewModel(AuthSession session, CustomersViewModel customers, CustomerStatementViewModel statement,
-        OverdueCustomersViewModel overdue, CustomerImportViewModel import)
+        OverdueCustomersViewModel overdue, CustomerImportViewModel import, CustomerDebtPaymentViewModel payment)
     {
-        List<ICustomersTab> tabs = [customers];
-        if (session.Has(Permissions.Customers.Statement))
+        List<ICustomersTab> tabs = [];
+        var canView = session.Has(Permissions.Customers.View);
+        if (canView) tabs.Add(customers);
+        if (session.Has(Permissions.Customers.PaymentsReceive)) tabs.Add(payment);
+        if (canView && session.Has(Permissions.Customers.Statement))
         {
             _statement = statement;
             tabs.Add(statement);
         }
-        tabs.Add(overdue);
-        if (session.Has(Permissions.Customers.Manage)) tabs.Add(import);
+        if (canView) tabs.Add(overdue);
+        if (canView && session.Has(Permissions.Customers.Manage)) tabs.Add(import);
         Tabs = tabs;
-        SelectedTab = customers;
+        SelectedTab = tabs.FirstOrDefault();
         customers.StatementRequested += (_, id) => _ = ShowStatementAsync(id);
         overdue.StatementRequested += (_, id) => _ = ShowStatementAsync(id);
     }
 
     public bool CanSeeStatement => _statement is not null;
+
+    /// <summary>Customers, or only the debt payment tab (a cashier who takes payments).</summary>
+    public static bool IsAvailableTo(AuthSession session) =>
+        session.Has(Permissions.Customers.View) || session.Has(Permissions.Customers.PaymentsReceive);
 
     /// <summary>Opens the customer statement tab on this customer (from the customers list or the overdue list).</summary>
     public Task ShowStatementAsync(long customerId)
