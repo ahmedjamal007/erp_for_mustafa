@@ -70,6 +70,9 @@ public sealed class PurchasesController(IPurchaseService purchases) : ApiControl
     [HttpGet(ApiRoutes.Purchases.Products)]
     public Task<IReadOnlyList<PurchaseProductDto>> Products([FromQuery] string? q, CancellationToken ct) => purchases.SearchProductsAsync(q, ct);
 
+    [HttpGet(ApiRoutes.Purchases.Rate)]
+    public Task<PurchaseRateDto> Rate([FromQuery] DateOnly date, CancellationToken ct) => purchases.GetRateAsync(date, ct);
+
     [HasPermission(Permissions.Purchases.InvoicesCreate)]
     [HttpPost(ApiRoutes.Purchases.Invoices)]
     public Task<PurchaseInvoiceDto> Create(SavePurchaseInvoiceRequest request, CancellationToken ct) => purchases.CreateAsync(request, ct);

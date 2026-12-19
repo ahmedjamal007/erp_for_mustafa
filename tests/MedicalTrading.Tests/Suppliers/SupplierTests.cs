@@ -95,6 +95,36 @@ public sealed class SupplierTests : IDisposable
     }
 
     [Fact]
+    public async Task Money_paid_with_a_back_dated_invoice_is_converted_at_the_invoice_rate()
+    {
+        await _t.SeedAsync();
+        var supplier = await _t.SupplierAsync(currency: CurrencyDto.Usd);
+        var product = await _t.ProductAsync();
+
+        // Plan 12 §4.3 (Q9): dated 2026-12-10 (rate 450, today 500). 20 USD = 9,000 SDG at the invoice rate, so 9,000 SDG paid at once
+        // settles it exactly (at today's rate it would have settled only 18 USD) and leaves no exchange difference.
+        var invoice = await _t.InvoiceAsync(supplier, [Line(product, 10, 2m)], currency: CurrencyDto.Usd, date: new DateOnly(2026, 12, 10),
+            payments: [Cash(9000m)]);
+
+        Assert.Equal((20m, 20m, 0m), (invoice.Total, invoice.Paid, invoice.Remaining));
+        var payment = await _t.Db.SupplierPayments.AsNoTracking().SingleAsync(Ct);
+        Assert.Equal((OldRate, 9000m, 9000m, 0m), (payment.ExchangeRate, payment.ValueSdg, payment.LedgerSdg, payment.UnallocatedSdg));
+        Assert.Equal(0m, await _t.BalanceAsync(supplier));
+        Assert.Equal(0m, await _t.LedgerSumAsync(supplier));
+        Assert.Equal(91_000m, await _t.CashBoxAsync());
+    }
+
+    [Fact]
+    public async Task The_invoice_screen_gets_the_rate_of_the_invoice_date()
+    {
+        await _t.SeedAsync();
+        Assert.Equal(OldRate, (await _t.Purchases.GetRateAsync(new DateOnly(2026, 12, 10), Ct)).Rate);
+        Assert.Equal(500m, (await _t.Purchases.GetRateAsync(Today, Ct)).Rate);
+        Assert.Equal(500m, (await _t.Purchases.GetRateAsync(Today.AddDays(3), Ct)).Rate); // a future date: today's rate
+        Assert.Null((await _t.Purchases.GetRateAsync(new DateOnly(2026, 11, 20), Ct)).Rate);
+    }
+
+    [Fact]
     public async Task Without_a_rate_for_its_date_a_usd_invoice_is_refused()
     {
         await _t.SeedAsync();

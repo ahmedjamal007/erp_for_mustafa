@@ -97,14 +97,18 @@ internal sealed class SupplierAccounts(
     /// Posts a payment: its value settles the <paramref name="chosen"/> invoices, then the oldest unpaid ones, and what is left stays
     /// as credit. Cash leaves the cash box, transfers leave their accounts, cheques are recorded as Pending.
     /// </summary>
+    /// <param name="fixedRate">
+    /// The rate to value the payment at instead of the payment day's: money paid together with a purchase invoice uses the invoice's rate
+    /// (plan 12 §4.3, Q9).
+    /// </param>
     public async Task<SupplierPayment> PayAsync(Supplier supplier, DateOnly date, string? notes, IReadOnlyList<SupplierPaymentPartInput> parts,
-        IReadOnlyList<AllocationInput> chosen, Guid requestId, long? purchaseInvoiceId, CancellationToken cancellationToken)
+        IReadOnlyList<AllocationInput> chosen, Guid requestId, long? purchaseInvoiceId, CancellationToken cancellationToken, decimal? fixedRate = null)
     {
         var chosenIds = chosen.Select(a => a.PurchaseInvoiceId).Distinct().ToList();
         if (chosenIds.Count != chosen.Count) throw new ValidationException("Allocations", "Each invoice can be chosen only once.");
         var open = await OpenInvoicesAsync(supplier.Id, cancellationToken);
         var needsRate = parts.Any(p => (Currency)p.Currency == Currency.Usd) || open.Any(i => i.Currency == Currency.Usd);
-        var rate = await rates.RateOnAsync(date, cancellationToken);
+        var rate = fixedRate is > 0 ? fixedRate : await rates.RateOnAsync(date, cancellationToken);
         if (needsRate && rate is not > 0)
             throw new BusinessRuleException($"No exchange rate is set for {date:yyyy-MM-dd}. Set the rate first.");
 

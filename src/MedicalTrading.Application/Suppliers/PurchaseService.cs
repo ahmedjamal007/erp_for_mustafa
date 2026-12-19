@@ -20,6 +20,9 @@ public interface IPurchaseService
 {
     Task<IReadOnlyList<PurchaseProductDto>> SearchProductsAsync(string? q, CancellationToken cancellationToken = default);
 
+    /// <summary>The rate in force on an invoice date (plan 12 §4.2): the live summary and paying at once use it.</summary>
+    Task<PurchaseRateDto> GetRateAsync(DateOnly date, CancellationToken cancellationToken = default);
+
     /// <summary>Posts the invoice (stock in, supplier balance up) and the money paid with it. A repeated RequestId returns the first one.</summary>
     Task<PurchaseInvoiceDto> CreateAsync(SavePurchaseInvoiceRequest request, CancellationToken cancellationToken = default);
 
@@ -51,6 +54,9 @@ internal sealed class PurchaseService(
     private static readonly string[] AllowedTypes = ["application/pdf", "image/jpeg", "image/png"];
 
     // ------------------------------------------------------------ products
+
+    public async Task<PurchaseRateDto> GetRateAsync(DateOnly date, CancellationToken cancellationToken = default) =>
+        new(date, await rates.RateOnAsync(date > rates.Today ? rates.Today : date, cancellationToken));
 
     public async Task<IReadOnlyList<PurchaseProductDto>> SearchProductsAsync(string? q, CancellationToken cancellationToken = default)
     {
@@ -117,15 +123,16 @@ internal sealed class PurchaseService(
                     $"Invoice {invoice.SupplierInvoiceNo} ({invoice.InvoiceNo})"), cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
 
-            // Money paid with the invoice settles it first (then the oldest; the rest stays as credit).
+            // Money paid with the invoice settles it first (then the oldest; the rest stays as credit). It is valued at the invoice's rate
+            // (plan 12 §4.3, Q9): a back-dated invoice paid at once uses the rate of its date.
             if (payments.Count > 0)
             {
-                var payRate = await rates.RateOnAsync(rates.Today, cancellationToken);
+                var payRate = invoice.ExchangeRate > 0 ? invoice.ExchangeRate : await rates.RateOnAsync(rates.Today, cancellationToken);
                 var value = payments.Sum(p => p.Currency == CurrencyDto.Sdg ? p.Amount : RateBook.Round2(p.Amount * (payRate ?? 0)));
                 var onThis = invoice.Currency == Currency.Sdg ? Math.Min(invoice.Remaining, value)
                     : payRate is > 0 ? Math.Min(invoice.Remaining, RateBook.Floor2(value / payRate.Value)) : 0;
                 await accounts.PayAsync(supplier, rates.Today, $"Paid with {invoice.InvoiceNo}", payments,
-                    onThis > 0 ? [new AllocationInput(invoice.Id, onThis)] : [], Guid.NewGuid(), invoice.Id, cancellationToken);
+                    onThis > 0 ? [new AllocationInput(invoice.Id, onThis)] : [], Guid.NewGuid(), invoice.Id, cancellationToken, payRate);
                 await db.SaveChangesAsync(cancellationToken);
             }
             await accounts.ApplyCreditAsync(supplier.Id, cancellationToken);

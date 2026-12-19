@@ -24,14 +24,16 @@ public sealed record PurchaseStatusOption(PurchaseInvoiceStatusDto? Value, strin
 public sealed partial class PurchaseInvoicesViewModel : ViewModelBase, ISuppliersTab
 {
     private readonly SuppliersApi _api;
+    private readonly InventoryApi _inventory;
     private readonly LocalizationService _loc;
     private readonly Dialogs _dialogs;
     private readonly AuthSession _session;
     private long? _supplierId;
 
-    public PurchaseInvoicesViewModel(SuppliersApi api, LocalizationService loc, Dialogs dialogs, AuthSession session)
+    public PurchaseInvoicesViewModel(SuppliersApi api, InventoryApi inventory, LocalizationService loc, Dialogs dialogs, AuthSession session)
     {
         _api = api;
+        _inventory = inventory;
         _loc = loc;
         _dialogs = dialogs;
         _session = session;
@@ -123,7 +125,7 @@ public sealed partial class PurchaseInvoicesViewModel : ViewModelBase, ISupplier
 
     private async Task<bool> ShowEditorAsync(long? id, long? supplierId)
     {
-        var editor = new PurchaseInvoiceEditorViewModel(_api, _loc, _dialogs, _session);
+        var editor = new PurchaseInvoiceEditorViewModel(_api, _inventory, _loc, _dialogs, _session);
         try
         {
             await editor.InitAsync(id, supplierId);
@@ -213,20 +215,26 @@ public sealed partial class PurchaseLineRow : ObservableObject
 /// <summary>
 /// New / open purchase invoice (plan 11 §4): supplier, supplier's invoice no., dates, currency, lines (batch, expiry, quantity, free pieces,
 /// price, new selling price), discount, paid now, attachments; edit or cancel while its stock is untouched (A5).
+/// Plan 12 §4: a live summary (items, pieces + bonus, totals in SDG and USD, the rate of the invoice date), money paid at once converted
+/// at the invoice's rate, and a quick "New product" that is added as a line.
 /// </summary>
 public sealed partial class PurchaseInvoiceEditorViewModel : ViewModelBase
 {
     private readonly SuppliersApi _api;
+    private readonly InventoryApi _inventory;
     private readonly LocalizationService _loc;
     private readonly Dialogs _dialogs;
     private readonly AuthSession _session;
     private Guid _requestId = Guid.NewGuid();
     private int _version;
     private int _paymentTermsDays;
+    private bool _applying;
+    private int _rateRequest;
 
-    public PurchaseInvoiceEditorViewModel(SuppliersApi api, LocalizationService loc, Dialogs dialogs, AuthSession session)
+    public PurchaseInvoiceEditorViewModel(SuppliersApi api, InventoryApi inventory, LocalizationService loc, Dialogs dialogs, AuthSession session)
     {
         _api = api;
+        _inventory = inventory;
         _loc = loc;
         _dialogs = dialogs;
         _session = session;
@@ -244,7 +252,11 @@ public sealed partial class PurchaseInvoiceEditorViewModel : ViewModelBase
         };
         ProductSearch.Chosen += (_, p) => AddLine((PurchaseProductDto)p.Item!);
         Payments = new PaymentRowsViewModel(PaymentSide.WePay, loc);
-        Payments.TotalChanged += (_, _) => SaveCommand.NotifyCanExecuteChanged();
+        Payments.TotalChanged += (_, _) =>
+        {
+            SaveCommand.NotifyCanExecuteChanged();
+            Recalculate();
+        };
         Lines.CollectionChanged += (_, _) => Recalculate();
     }
 
@@ -262,6 +274,8 @@ public sealed partial class PurchaseInvoiceEditorViewModel : ViewModelBase
 
     public bool CanPay => _session.Has(Permissions.Suppliers.Pay);
     public bool CanChangePrice => _session.Has(Permissions.Inventory.ProductsManage) || _session.User?.Roles.Contains(SystemRoles.Administrator) == true;
+    /// <summary>"New product" from the invoice (plan 12 §4.4): only users who may manage products.</summary>
+    public bool CanAddProduct => CanChangePrice;
     public bool CanAttach => _session.Has(Permissions.Purchases.InvoicesCreate) && Id is not null;
 
     [ObservableProperty] public partial long? Id { get; set; }
@@ -279,7 +293,16 @@ public sealed partial class PurchaseInvoiceEditorViewModel : ViewModelBase
     [ObservableProperty] public partial bool IsCancelled { get; set; }
     [ObservableProperty] public partial bool ServerCanEdit { get; set; } = true;
     [ObservableProperty] public partial string? LockedReason { get; set; }
-    [ObservableProperty] public partial string? TotalsText { get; set; }
+    /// <summary>The rate of the invoice date (a saved invoice: its own rate). Null = no rate set yet.</summary>
+    [ObservableProperty] public partial decimal? InvoiceRate { get; set; }
+    // Live summary (plan 12 §4.2)
+    [ObservableProperty] public partial string? ItemsText { get; set; }
+    [ObservableProperty] public partial string? SubtotalText { get; set; }
+    [ObservableProperty] public partial string? DiscountAmountText { get; set; }
+    [ObservableProperty] public partial string? TotalSdgText { get; set; }
+    [ObservableProperty] public partial string? TotalUsdText { get; set; }
+    [ObservableProperty] public partial string? RateText { get; set; }
+    [ObservableProperty] public partial string? CreditText { get; set; }
     [ObservableProperty] public partial string? PaidText { get; set; }
     [ObservableProperty] public partial string? DueHint { get; set; }
     [ObservableProperty] public partial string? StatusMessage { get; set; }
@@ -302,7 +325,35 @@ public sealed partial class PurchaseInvoiceEditorViewModel : ViewModelBase
     partial void OnCurrencyChanged(CurrencyDto value) => Recalculate();
     partial void OnDiscountTypeChanged(DiscountTypeDto value) => Recalculate();
     partial void OnDiscountTextChanged(string? value) => Recalculate();
-    partial void OnInvoiceDateChanged(DateTime? value) => UpdateDueHint();
+    partial void OnInvoiceDateChanged(DateTime? value)
+    {
+        UpdateDueHint();
+        // A saved invoice with payments keeps its rate (as the server does); otherwise the rate follows the date.
+        if (!_applying && (IsNew || Settlements.Count == 0)) _ = LoadRateAsync();
+    }
+
+    partial void OnInvoiceRateChanged(decimal? value)
+    {
+        Payments.FixedRate = value;
+        Recalculate();
+    }
+
+    /// <summary>Asks the server for the rate of the invoice date; an older answer that arrives late is ignored.</summary>
+    private async Task LoadRateAsync()
+    {
+        var request = ++_rateRequest;
+        var date = InvTexts.ToDate(InvoiceDate) ?? DateOnly.FromDateTime(DateTime.Today);
+        decimal? rate;
+        try
+        {
+            rate = (await _api.GetRateAsync(date)).Rate;
+        }
+        catch (ApiException)
+        {
+            rate = null;
+        }
+        if (request == _rateRequest) InvoiceRate = rate;
+    }
     partial void OnDueDateChanged(DateTime? value) => UpdateDueHint();
 
     private void RefreshState()
@@ -325,6 +376,7 @@ public sealed partial class PurchaseInvoiceEditorViewModel : ViewModelBase
             return;
         }
         Header = _loc["Pur.NewTitle"];
+        await LoadRateAsync();
         if (supplierId is { } sid)
         {
             var s = await _api.GetAsync(sid);
@@ -365,8 +417,7 @@ public sealed partial class PurchaseInvoiceEditorViewModel : ViewModelBase
     {
         if (Payments.Options is null) return;
         ErrorMessage = null;
-        var (_, _, total) = Totals();
-        var sdg = Currency == CurrencyDto.Sdg ? total : Payments.Rate is { } rate ? decimal.Round(total * rate, 2) : 0;
+        var sdg = TotalSdg();
         if (sdg > 0 && !Payments.FillDue(sdg)) ErrorMessage = _loc["Pay.ChooseMethodCurrency"];
     }
 
@@ -386,15 +437,44 @@ public sealed partial class PurchaseInvoiceEditorViewModel : ViewModelBase
         return (subtotal, discount, subtotal - discount);
     }
 
+    /// <summary>The invoice total in SDG (a USD invoice at the invoice rate; 0 while that rate is unknown).</summary>
+    private decimal TotalSdg()
+    {
+        var (_, _, total) = Totals();
+        return Currency == CurrencyDto.Sdg ? total : InvoiceRate is > 0 ? decimal.Round(total * InvoiceRate.Value, 2) : 0;
+    }
+
+    /// <summary>The live summary (plan 12 §4.2, Q8): lines and pieces with the bonus pieces apart, totals in both currencies, the rate.</summary>
     private void Recalculate()
     {
         var (subtotal, discount, total) = Totals();
         var cur = SupTexts.Currency(Currency);
-        var text = string.Format(CultureInfo.CurrentCulture, _loc["Pur.Totals"], Lines.Count, Numbers.Money(subtotal), Numbers.Money(discount),
-            Numbers.Money(total), cur);
-        if (Currency == CurrencyDto.Usd && Payments.Rate is { } rate)
-            text += "  ·  " + string.Format(CultureInfo.CurrentCulture, _loc["Pur.InSdg"], Numbers.Money(decimal.Round(total * rate, 2)), Numbers.Rate(rate));
-        TotalsText = text;
+        var bonus = Lines.Sum(l => Math.Max(l.Bonus, 0));
+        ItemsText = string.Format(CultureInfo.CurrentCulture, _loc["Pur.Sum.Items"], Lines.Count, Lines.Sum(l => l.Quantity))
+            + (bonus > 0 ? string.Format(CultureInfo.CurrentCulture, _loc["Pur.Sum.Bonus"], bonus) : "");
+        SubtotalText = $"{Numbers.Money(subtotal)} {cur}";
+        DiscountAmountText = discount > 0 ? $"- {Numbers.Money(discount)} {cur}" : null;
+        var rate = InvoiceRate is > 0 ? InvoiceRate : null;
+        var sdg = Currency == CurrencyDto.Sdg ? total : rate is { } r1 ? decimal.Round(total * r1, 2) : (decimal?)null;
+        var usd = Currency == CurrencyDto.Usd ? total : rate is { } r2 ? decimal.Round(total / r2, 2) : (decimal?)null;
+        TotalSdgText = sdg is { } s ? Numbers.Money(s) : "-";
+        TotalUsdText = usd is { } u ? "$ " + Numbers.Money(u) : "-";
+        RateText = rate is { } r ? Numbers.Rate(r) : _loc["Pur.Sum.NoRate"];
+        var paid = ShowPayments ? Payments.TotalSdg : 0;
+        CreditText = paid > 0 && sdg is { } due
+            ? string.Format(CultureInfo.CurrentCulture, _loc["Pur.Sum.Credit"], Numbers.Money(paid), Numbers.Money(Math.Max(0, due - paid)))
+            : null;
+    }
+
+    /// <summary>Plan 12 §4.4: a quick product form; the new product becomes a line of this invoice (it has no stock until the invoice is saved).</summary>
+    [RelayCommand]
+    private void NewProduct()
+    {
+        if (!CanAddProduct || !IsEditable) return;
+        var form = new QuickProductViewModel(_inventory, _loc);
+        var window = new QuickProductWindow(form) { Owner = Application.Current?.Windows.OfType<PurchaseInvoiceWindow>().FirstOrDefault(w => w.DataContext == this) };
+        if (window.ShowDialog() != true || form.Saved is not { } p) return;
+        AddLine(new PurchaseProductDto(p.Id, p.Code, p.Barcode, p.NameAr, p.NameEn, p.HasExpiry, p.RetailPriceSdg, null, 0));
     }
 
     private void UpdateDueHint()
@@ -525,6 +605,19 @@ public sealed partial class PurchaseInvoiceEditorViewModel : ViewModelBase
 
     private void Apply(PurchaseInvoiceDto i)
     {
+        _applying = true;
+        try
+        {
+            ApplyCore(i);
+        }
+        finally
+        {
+            _applying = false;
+        }
+    }
+
+    private void ApplyCore(PurchaseInvoiceDto i)
+    {
         Id = i.Id;
         InvoiceNo = i.InvoiceNo;
         _version = i.Version;
@@ -558,6 +651,7 @@ public sealed partial class PurchaseInvoiceEditorViewModel : ViewModelBase
             ? _loc["Pur.Status.Cancelled"]
             : string.Format(CultureInfo.CurrentCulture, _loc["Pur.PaidText"], Numbers.Money(i.Paid), Numbers.Money(i.Remaining), cur,
                 i.Currency == CurrencyDto.Usd ? string.Format(CultureInfo.CurrentCulture, _loc["Pur.AtRate"], Numbers.Rate(i.ExchangeRate)) : "");
+        InvoiceRate = i.ExchangeRate > 0 ? i.ExchangeRate : null;
         Recalculate();
     }
 }

@@ -50,6 +50,9 @@ public enum PurchaseInvoiceStatusDto { Posted = 1, Cancelled = 2 }
 public record PurchaseProductDto(long Id, string Code, string? Barcode, string NameAr, string? NameEn, bool HasExpiry, decimal RetailPriceSdg,
     decimal? LastCostSdg, int Stock);
 
+/// <summary>The exchange rate in force on a purchase invoice's date (null = no rate set yet).</summary>
+public record PurchaseRateDto(DateOnly Date, decimal? Rate);
+
 /// <param name="UnitPrice">Price of one paid piece, in the invoice currency.</param>
 /// <param name="NewRetailPriceSdg">A new selling price for the product (A7); null = unchanged.</param>
 public record PurchaseLineInput(long ProductId, string? BatchNo, DateOnly? ExpiryDate, int Quantity, int BonusQuantity, decimal UnitPrice,

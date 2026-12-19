@@ -102,7 +102,15 @@ public sealed partial class PaymentRowsViewModel : ObservableObject
     /// <summary>Raised whenever an amount changes (the screen recomputes what is left).</summary>
     public event EventHandler? TotalChanged;
 
-    public decimal? Rate => Options?.Rate;
+    /// <summary>
+    /// A rate that replaces today's (from <see cref="Options"/>): money paid together with a purchase invoice is converted at the invoice's
+    /// rate (plan 12 §4.3). Null = today's rate.
+    /// </summary>
+    [ObservableProperty] public partial decimal? FixedRate { get; set; }
+
+    partial void OnFixedRateChanged(decimal? value) => Changed();
+
+    public decimal? Rate => FixedRate is > 0 ? FixedRate : Options?.Rate;
     public decimal TotalSdg => Rows.Sum(r => r.AmountSdg(Rate));
     public bool HasCheque => Rows.Any(r => r.IsCheque);
 

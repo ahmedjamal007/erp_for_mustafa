@@ -137,6 +137,8 @@ public static class ApiRoutes
         public const string Attachment = Prefix + "/attachments/{id}";
         /// <summary>Product search for the invoice lines: ?q= name, code or barcode.</summary>
         public const string Products = Prefix + "/products";
+        /// <summary>The exchange rate in force on an invoice date: ?date=yyyy-MM-dd.</summary>
+        public const string Rate = Prefix + "/rate";
     }
 
     /// <summary>Customers and their accounts (plan 09). Templates contain {id}: build URLs with <see cref="WithId"/>.</summary>

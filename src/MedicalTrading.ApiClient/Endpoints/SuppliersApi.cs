@@ -53,6 +53,9 @@ public sealed class SuppliersApi(ApiConnection api)
     public Task<IReadOnlyList<PurchaseProductDto>> SearchProductsAsync(string q, CancellationToken ct = default) =>
         api.GetAsync<IReadOnlyList<PurchaseProductDto>>(ApiRoutes.Purchases.Products + "?q=" + Uri.EscapeDataString(q.Trim()), ct);
 
+    public Task<PurchaseRateDto> GetRateAsync(DateOnly date, CancellationToken ct = default) =>
+        api.GetAsync<PurchaseRateDto>(ApiRoutes.Purchases.Rate + "?date=" + date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), ct);
+
     public Task<PagedResult<PurchaseInvoiceListItemDto>> SearchInvoicesAsync(PurchaseInvoiceQuery query, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(query);

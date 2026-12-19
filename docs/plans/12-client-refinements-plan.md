@@ -1,6 +1,6 @@
 # Plan: Client refinements, round 1 (POS, Inventory, Customers, Suppliers)
 
-Status: **approved** (2026-12-17, "go", with the proposals below as the answers) · **steps 12a, 12b and 12c built, awaiting the client's test**.
+Status: **approved** (2026-12-17, "go", with the proposals below as the answers) · **steps 12a–12e built, awaiting the client's test**.
 Q3 answered 2026-12-17: gifts may have buying price 0. Q4–Q7 answered 2026-12-19 (§3a). Q12d-1 answered 2026-12-19 (§3b). Q8 answered 2026-12-19 (§4). Requirement: R18 in [REQUIREMENTS-LOG.md](../REQUIREMENTS-LOG.md).
 These are changes to modules that are already built (plans 06, 09, 10, 11). Following the one-module-at-a-time rule, they are built
 in five steps (re-split 2026-12-19: USD cash needs a USD cash box, so payments became their own step). The client tests each step
@@ -186,6 +186,19 @@ category, barcode, has expiry date, selling price (required), minimum stock. The
 manage products see the button.
 
 **Q10.** Are those fields enough for a quick add, or do you want the full product form?
+
+### 4.5 Built (12e, 2026-12-19)
+- Q9 and Q10 follow the proposals (plan approved "with the proposals as the answers").
+- Window 1100 × 700, centred on the main window; header in two rows (supplier, supplier's no., dates / currency, rate, discount, notes);
+  lines full width; below: alerts, then the summary card and the payment section side by side (saved invoice: settlements,
+  attachments, cancel). The payment / attachment part scrolls on small screens.
+- Summary (live): "5 item(s) · 120 piece(s) + 10 bonus", subtotal, discount, total SDG, total USD, rate of the invoice date, and
+  "paid now / on credit". New `GET /purchases/rate?date=` gives the rate in force on a date (a future date gets today's).
+- Paid at once: converted at the invoice's rate on screen ("Pay all" fills the rest in the chosen currency) and on the server
+  (`SupplierAccounts.PayAsync(fixedRate)`); the payment is dated today. A later payment still uses its own day's rate.
+- "+ New product" (users who may manage products): Arabic name, English name, category, barcode, has expiry, selling price (> 0),
+  minimum stock; saved through Inventory, then added as a line. Without saving the invoice it exists with no stock.
+- Tests: `Money_paid_with_a_back_dated_invoice_is_converted_at_the_invoice_rate`, `The_invoice_screen_gets_the_rate_of_the_invoice_date`.
 
 ## 5. Data changes
 
