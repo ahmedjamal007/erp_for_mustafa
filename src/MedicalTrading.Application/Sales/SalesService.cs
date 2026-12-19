@@ -436,14 +436,22 @@ internal sealed class SalesService(
         var from = DayStartUtc(today);
         var to = DayStartUtc(today.AddDays(1));
         var invoices = db.SalesInvoices.AsNoTracking().Where(i => i.ConfirmedAtUtc >= from && i.ConfirmedAtUtc < to);
-        if (!await CanSeeAllInvoicesAsync(cancellationToken)) invoices = invoices.Where(i => i.CashierUserId == userId);
+        // Plan 14 (Q8): today's returns too; without view-all, the ones the user made.
+        var returns = db.SalesReturns.AsNoTracking().Where(r => r.ReturnedAtUtc >= from && r.ReturnedAtUtc < to);
+        if (!await CanSeeAllInvoicesAsync(cancellationToken))
+        {
+            invoices = invoices.Where(i => i.CashierUserId == userId);
+            returns = returns.Where(r => r.UserId == userId);
+        }
         var cash = invoices.Where(i => i.RemainingSdg <= 0);
         var credit = invoices.Where(i => i.RemainingSdg > 0);
         var cashCount = await cash.CountAsync(cancellationToken);
         var cashNet = await cash.SumAsync(i => (decimal?)i.NetSdg, cancellationToken) ?? 0;
         var creditCount = await credit.CountAsync(cancellationToken);
         var creditNet = await credit.SumAsync(i => (decimal?)i.NetSdg, cancellationToken) ?? 0;
-        return new SalesTodaySummaryDto(cashCount + creditCount, cashCount, cashNet, creditCount, creditNet);
+        var returnCount = await returns.CountAsync(cancellationToken);
+        var returnValue = await returns.SumAsync(r => (decimal?)r.ValueSdg, cancellationToken) ?? 0;
+        return new SalesTodaySummaryDto(cashCount + creditCount, cashCount, cashNet, creditCount, creditNet, returnCount, returnValue);
     }
 
     public async Task<PagedResult<SalesInvoiceListItemDto>> SearchInvoicesAsync(SalesInvoiceQuery query, CancellationToken cancellationToken = default)

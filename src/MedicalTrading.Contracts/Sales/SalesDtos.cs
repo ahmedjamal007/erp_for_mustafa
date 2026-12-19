@@ -116,7 +116,9 @@ public record SalesInvoiceListItemDto(long Id, string InvoiceNo, DateTime Confir
 /// Today's sales for the Sales invoices tab (R20): the invoices the user may see, confirmed today. Cash = fully paid when confirmed
 /// (nothing remaining, any method); credit = something left on the customer's account. Amounts are net invoice totals.
 /// </summary>
-public record SalesTodaySummaryDto(int Count, int CashCount, decimal CashNetSdg, int CreditCount, decimal CreditNetSdg);
+/// <param name="ReturnCount">Today's sales returns (plan 14, Q8) the user may see, and their value.</param>
+public record SalesTodaySummaryDto(int Count, int CashCount, decimal CashNetSdg, int CreditCount, decimal CreditNetSdg, int ReturnCount = 0,
+    decimal ReturnSdg = 0);
 
 /// <summary>Search: invoice no., customer name / code / phone. Dates are inclusive local days.</summary>
 public record SalesInvoiceQuery : PagedRequest

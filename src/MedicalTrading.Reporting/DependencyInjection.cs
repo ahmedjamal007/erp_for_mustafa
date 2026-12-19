@@ -10,6 +10,7 @@ public static class DependencyInjection
         services.AddSingleton<IExcelExporter, ExcelExporter>();
         services.AddSingleton<Pdf.IInvoicePdf, Pdf.InvoicePdf>();
         services.AddSingleton<Pdf.IVoucherPdf, Pdf.VoucherPdf>();
+        services.AddSingleton<Pdf.IReturnPdf, Pdf.ReturnPdf>();
         services.AddSingleton<Pdf.ISupplierStatementPdf, Pdf.SupplierStatementPdf>();
         return services;
     }

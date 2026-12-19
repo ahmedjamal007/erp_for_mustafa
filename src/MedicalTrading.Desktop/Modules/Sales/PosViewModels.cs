@@ -34,9 +34,12 @@ public sealed partial class SalesPageViewModel : ObservableObject
     private readonly HashSet<ISalesTab> _loaded = [];
     private readonly PosViewModel _pos;
     private readonly PendingInvoicesViewModel _pending;
+    private readonly ReturnsViewModel _returns;
 
-    public SalesPageViewModel(AuthSession session, PosViewModel pos, PendingInvoicesViewModel pending, SalesInvoicesViewModel invoices)
+    public SalesPageViewModel(AuthSession session, PosViewModel pos, PendingInvoicesViewModel pending, SalesInvoicesViewModel invoices,
+        ReturnsViewModel returns)
     {
+        _returns = returns;
         _pos = pos;
         _pending = pending;
         List<ISalesTab> tabs = [];
@@ -46,9 +49,11 @@ public sealed partial class SalesPageViewModel : ObservableObject
             tabs.Add(pending);
         }
         tabs.Add(invoices);
+        if (session.Has(Permissions.Sales.Returns)) tabs.Add(returns);
         Tabs = tabs;
         SelectedTab = tabs[0];
         pos.InvoiceConfirmed += (_, _) => invoices.MarkStale();
+        returns.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ReturnsViewModel.StatusMessage)) invoices.MarkStale(); };
         pos.PendingChanged += (_, _) => { if (_loaded.Contains(pending)) _ = pending.LoadAsync(); };
         pending.OpenRequested += async (_, e) => await OpenInPosAsync(e.Draft, e.Confirm);
     }
@@ -70,8 +75,18 @@ public sealed partial class SalesPageViewModel : ObservableObject
         _pos.Show(draft, confirm);
     }
 
+    /// <summary>Plan 14: the Returns tab opened on an invoice (from the invoice window's "Return" button).</summary>
+    public async Task ShowReturnAsync(string invoiceNo)
+    {
+        if (!Tabs.Contains(_returns)) return;
+        _loaded.Add(_returns);
+        SelectedTab = _returns;
+        await _returns.LoadAsync();
+        await _returns.OpenInvoiceAsync(invoiceNo);
+    }
+
     public static bool IsAvailableTo(AuthSession session) =>
-        session.Has(Permissions.Sales.Pos) || session.Has(Permissions.Sales.ViewAll);
+        session.Has(Permissions.Sales.Pos) || session.Has(Permissions.Sales.ViewAll) || session.Has(Permissions.Sales.Returns);
 
     public IReadOnlyList<ISalesTab> Tabs { get; }
 

@@ -1,0 +1,142 @@
+<UserControl x:Class="MedicalTrading.Desktop.Modules.Sales.ReturnsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:sales="clr-namespace:MedicalTrading.Desktop.Modules.Sales"
+             xmlns:core="clr-namespace:MedicalTrading.Desktop.Core"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=sales:ReturnsViewModel}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="140" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="200" />
+        </Grid.RowDefinitions>
+
+        <!-- Invoice number -->
+        <StackPanel Orientation="Horizontal">
+            <TextBlock Text="{DynamicResource Ret.InvoiceNo}" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <TextBox Text="{Binding InvoiceNoText, UpdateSourceTrigger=PropertyChanged}" Width="220" FlowDirection="LeftToRight" MaxLength="30"
+                     ToolTip="{DynamicResource Ret.InvoiceNoHint}" AutomationProperties.AutomationId="ReturnInvoiceNo">
+                <TextBox.InputBindings>
+                    <KeyBinding Key="Return" Command="{Binding OpenCommand}" />
+                </TextBox.InputBindings>
+            </TextBox>
+            <Button Content="{DynamicResource Ret.Open}" Command="{Binding OpenCommand}" Padding="14,4" Margin="8,0,0,0" />
+            <Button Content="{DynamicResource Ret.Clear}" Command="{Binding ClearCommand}" Padding="14,4" Margin="8,0,0,0" />
+            <ProgressBar IsIndeterminate="True" Width="80" Height="3" Margin="12,0,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+
+        <!-- The invoice -->
+        <StackPanel Grid.Row="1" Margin="0,8,0,6">
+            <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" TextWrapping="Wrap"
+                       Visibility="{Binding ErrorMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+            <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource Brush.Online}" FontWeight="SemiBold" TextWrapping="Wrap"
+                       Visibility="{Binding StatusMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+            <Border BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,4,0,0"
+                    Visibility="{Binding HasInvoice, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel>
+                    <TextBlock Text="{Binding InvoiceTitle}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding InvoiceDetails}" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- Lines -->
+        <DataGrid Grid.Row="2" ItemsSource="{Binding Lines}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                  HeadersVisibility="Column" GridLinesVisibility="All" SelectionMode="Single"
+                  Visibility="{Binding HasInvoice, Converter={StaticResource BoolToVisibility}}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="{DynamicResource Inv.Col.Code}" Binding="{Binding Code}" Width="75" IsReadOnly="True" />
+                <DataGridTextColumn Header="{DynamicResource Pos.Col.Product}" Binding="{Binding Product}" Width="*" MinWidth="150" IsReadOnly="True" />
+                <DataGridTextColumn Header="{DynamicResource Pos.Col.Batch}" Binding="{Binding BatchText}" Width="150" IsReadOnly="True" />
+                <DataGridTextColumn Header="{DynamicResource Ret.Col.Sold}" Binding="{Binding SoldText}" Width="70" IsReadOnly="True" />
+                <DataGridTextColumn Header="{DynamicResource Ret.Col.Returned}" Binding="{Binding ReturnedText}" Width="80" IsReadOnly="True" />
+                <DataGridTextColumn Header="{DynamicResource Ret.Col.Returnable}" Binding="{Binding ReturnableText}" Width="85" IsReadOnly="True" />
+                <DataGridTemplateColumn Header="{DynamicResource Ret.Col.Qty}" Width="80">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type sales:ReturnLineRow}">
+                            <TextBox Text="{Binding QuantityText, UpdateSourceTrigger=PropertyChanged}" Margin="2" FlowDirection="LeftToRight" TextAlignment="Center"
+                                     IsEnabled="{Binding CanReturn}" core:TextBoxOptions.HideClearButton="True" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="{DynamicResource Ret.Col.Bonus}" Width="80">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type sales:ReturnLineRow}">
+                            <TextBox Text="{Binding BonusText, UpdateSourceTrigger=PropertyChanged}" Margin="2" FlowDirection="LeftToRight" TextAlignment="Center"
+                                     IsEnabled="{Binding HasBonus}" core:TextBoxOptions.HideClearButton="True" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="{DynamicResource Pos.Col.Price}" Binding="{Binding PriceText}" Width="90" IsReadOnly="True" />
+                <DataGridTextColumn Header="{DynamicResource Ret.Col.Value}" Binding="{Binding ValueText}" Width="100" IsReadOnly="True" FontWeight="SemiBold" />
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- Reason, summary, actions -->
+        <Grid Grid.Row="3" Margin="0,8,0,0" Visibility="{Binding HasInvoice, Converter={StaticResource BoolToVisibility}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="{DynamicResource Ret.Reason}" Style="{StaticResource Text.FieldLabel}" />
+                <TextBox Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" MaxLength="300" />
+                <TextBlock Text="{Binding LineError}" Style="{StaticResource Text.Error}" TextWrapping="Wrap" Margin="0,4,0,0"
+                           Visibility="{Binding LineError, Converter={StaticResource NotEmptyToVisibility}}" />
+                <TextBlock Text="{Binding ValueText}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource Brush.Brand}" Margin="0,6,0,0"
+                           Visibility="{Binding ValueText, Converter={StaticResource NotEmptyToVisibility}}" />
+                <TextBlock Text="{Binding SplitText}" FontWeight="SemiBold" Margin="0,2,0,0"
+                           Visibility="{Binding SplitText, Converter={StaticResource NotEmptyToVisibility}}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Bottom">
+                <Button Content="{DynamicResource Ret.ReturnAll}" Command="{Binding ReturnAllCommand}" Padding="14,6" />
+                <Button Command="{Binding ConfirmCommand}" Style="{DynamicResource AccentButtonStyle}" Padding="20,7" Margin="8,0,0,0" MinWidth="150">
+                    <TextBlock Text="{DynamicResource Ret.Confirm}" FontSize="15" FontWeight="SemiBold" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- The returns of a period -->
+        <DockPanel Grid.Row="4" Margin="0,14,0,6">
+            <TextBlock Text="{DynamicResource Ret.History}" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0" />
+            <TextBlock Text="{DynamicResource Rates.From}" VerticalAlignment="Center" Margin="0,0,4,0" />
+            <DatePicker SelectedDate="{Binding FromDate}" Width="130" />
+            <TextBlock Text="{DynamicResource Rates.To}" VerticalAlignment="Center" Margin="10,0,4,0" />
+            <DatePicker SelectedDate="{Binding ToDate}" Width="130" />
+            <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Width="200" Margin="10,0,0,0" ToolTip="{DynamicResource Ret.SearchHint}">
+                <TextBox.InputBindings>
+                    <KeyBinding Key="Return" Command="{Binding FindReturnsCommand}" />
+                </TextBox.InputBindings>
+            </TextBox>
+            <Button Content="{DynamicResource Pos.Find}" Command="{Binding FindReturnsCommand}" Padding="12,4" Margin="8,0,0,0" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="{DynamicResource Pos.Preview}" Command="{Binding PreviewCommand}" Padding="10,4" />
+                <Button Content="{DynamicResource Pos.Print}" Command="{Binding PrintCommand}" Padding="10,4" Margin="6,0,0,0" />
+                <Button Content="{DynamicResource Pos.SavePdf}" Command="{Binding SavePdfCommand}" Padding="10,4" Margin="6,0,0,0" />
+            </StackPanel>
+        </DockPanel>
+        <DataGrid x:Name="ReturnsGrid" Grid.Row="5" ItemsSource="{Binding Returns}" SelectedItem="{Binding SelectedReturn}" AutoGenerateColumns="False"
+                  IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal" SelectionMode="Single">
+            <DataGrid.InputBindings>
+                <MouseBinding Gesture="LeftDoubleClick" Command="{Binding PreviewCommand}" CommandParameter="{Binding SelectedItem, ElementName=ReturnsGrid}" />
+            </DataGrid.InputBindings>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="{DynamicResource Ret.Col.ReturnNo}" Binding="{Binding ReturnNo}" Width="140" />
+                <DataGridTextColumn Header="{DynamicResource Ret.Col.Date}" Binding="{Binding ReturnedAtUtc, Converter={StaticResource UtcToLocal}}" Width="140" />
+                <DataGridTextColumn Header="{DynamicResource Ret.Col.Invoice}" Binding="{Binding InvoiceNo}" Width="140" />
+                <DataGridTextColumn Header="{DynamicResource Ret.Col.Customer}" Binding="{Binding CustomerName}" Width="*" />
+                <DataGridTextColumn Header="{DynamicResource Ret.Col.User}" Binding="{Binding UserName}" Width="120" />
+                <DataGridTextColumn Header="{DynamicResource Ret.Col.Value}" Binding="{Binding ValueSdg, StringFormat={}{0:#,##0.##}}" Width="100" />
+                <DataGridTextColumn Header="{DynamicResource Ret.Col.DebtReduced}" Binding="{Binding DebtReducedSdg, StringFormat={}{0:#,##0.##}}" Width="110" />
+                <DataGridTextColumn Header="{DynamicResource Ret.Col.Refund}" Binding="{Binding RefundSdg, StringFormat={}{0:#,##0.##}}" Width="100" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</UserControl>

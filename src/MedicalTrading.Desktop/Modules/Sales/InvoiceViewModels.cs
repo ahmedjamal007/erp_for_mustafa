@@ -51,7 +51,8 @@ public sealed partial class SalesInvoicesViewModel(SalesApi api, LocalizationSer
         // R20: today's figures only, counted on the server (not from the list above, which follows the search).
         var today = await api.GetTodaySummaryAsync();
         Summary = string.Format(CultureInfo.CurrentCulture, loc["Pos.TodaySummary"], today.Count, today.CashCount, Numbers.Money(today.CashNetSdg),
-            today.CreditCount, Numbers.Money(today.CreditNetSdg));
+            today.CreditCount, Numbers.Money(today.CreditNetSdg))
+            + (today.ReturnCount > 0 ? string.Format(CultureInfo.CurrentCulture, loc["Ret.TodaySummary"], today.ReturnCount, Numbers.Money(today.ReturnSdg)) : "");
     }, loc);
 
     [RelayCommand]
@@ -115,6 +116,19 @@ public sealed partial class InvoiceDetailsViewModel(SalesInvoiceDto invoice, Loc
         if (await printer.SavePdfAsync(Invoice.Id, Invoice.InvoiceNo)) await RefreshAsync();
     }, loc);
 
+    /// <summary>Plan 14: users with sales.returns can start a return of this invoice from here.</summary>
+    public bool CanReturn => printer.CanReturn;
+
+    /// <summary>The window closes, then the Returns tab opens on this invoice.</summary>
+    public event EventHandler? CloseRequested;
+
+    [RelayCommand]
+    private void Return()
+    {
+        CloseRequested?.Invoke(this, EventArgs.Empty);
+        printer.RequestReturn(Invoice.InvoiceNo);
+    }
+
     private async Task RefreshAsync()
     {
         Invoice = await printer.GetAsync(Invoice.Id);
@@ -123,8 +137,13 @@ public sealed partial class InvoiceDetailsViewModel(SalesInvoiceDto invoice, Loc
 }
 
 /// <summary>Opens invoices and prints them (A4, QuestPDF). A real print or saved PDF is counted by the server; the preview is not.</summary>
-public sealed class InvoicePrinter(SalesApi api, IInvoicePdf pdf, LocalizationService loc, Dialogs dialogs, AuthSession session)
+public sealed class InvoicePrinter(SalesApi api, IInvoicePdf pdf, LocalizationService loc, Dialogs dialogs, AuthSession session,
+    SalesNavigation navigation)
 {
+    public bool CanReturn => session.Has(Permissions.Sales.Returns);
+
+    public void RequestReturn(string invoiceNo) => navigation.RequestReturn(invoiceNo);
+
     public Task<SalesInvoiceDto> GetAsync(long id) => api.GetInvoiceAsync(id);
 
     /// <summary>The details window (from POS after Confirm, the invoices list, or the customer statement).</summary>
@@ -147,7 +166,7 @@ public sealed class InvoicePrinter(SalesApi api, IInvoicePdf pdf, LocalizationSe
     {
         var model = await api.PreviewAsync(id);
         var pages = await Task.Run(() => pdf.Pages(model, 110));
-        var window = new InvoicePreviewWindow([.. pages.Select(ToImage)],
+        var window = new InvoicePreviewWindow([.. pages.Select(PrintPages.ToImage)],
             string.Format(CultureInfo.CurrentCulture, loc["Pos.PreviewTitle"], model.Invoice.InvoiceNo))
         {
             Owner = System.Windows.Application.Current?.Windows.OfType<Window>().LastOrDefault(w => w.IsActive)
@@ -164,18 +183,7 @@ public sealed class InvoicePrinter(SalesApi api, IInvoicePdf pdf, LocalizationSe
         if (dialog.ShowDialog() != true) return false;
         var model = await api.PrintAsync(id);
         var pages = await Task.Run(() => pdf.Pages(model, 200));
-        var document = new FixedDocument();
-        var size = new Size(dialog.PrintableAreaWidth > 0 ? dialog.PrintableAreaWidth : 793.7, dialog.PrintableAreaHeight > 0 ? dialog.PrintableAreaHeight : 1122.5);
-        document.DocumentPaginator.PageSize = size;
-        foreach (var png in pages)
-        {
-            var page = new FixedPage { Width = size.Width, Height = size.Height };
-            page.Children.Add(new System.Windows.Controls.Image { Source = ToImage(png), Width = size.Width, Height = size.Height, Stretch = System.Windows.Media.Stretch.Uniform });
-            var content = new PageContent();
-            ((System.Windows.Markup.IAddChild)content).AddChild(page);
-            document.Pages.Add(content);
-        }
-        dialog.PrintDocument(document.DocumentPaginator, model.Invoice.InvoiceNo);
+        PrintPages.Print(dialog, pages, model.Invoice.InvoiceNo);
         return true;
     }
 
@@ -204,7 +212,30 @@ public sealed class InvoicePrinter(SalesApi api, IInvoicePdf pdf, LocalizationSe
         return dialogs.Confirm(string.Format(CultureInfo.CurrentCulture, loc["Pos.ConfirmReprint"], invoice.InvoiceNo, invoice.PrintCount));
     }
 
-    private static BitmapImage ToImage(byte[] png)
+}
+
+/// <summary>Printing PDF pages rendered as PNG through the Windows print dialog (invoices, return vouchers).</summary>
+public static class PrintPages
+{
+    public static void Print(PrintDialog dialog, IReadOnlyList<byte[]> pages, string name)
+    {
+        ArgumentNullException.ThrowIfNull(dialog);
+        ArgumentNullException.ThrowIfNull(pages);
+        var document = new FixedDocument();
+        var size = new Size(dialog.PrintableAreaWidth > 0 ? dialog.PrintableAreaWidth : 793.7, dialog.PrintableAreaHeight > 0 ? dialog.PrintableAreaHeight : 1122.5);
+        document.DocumentPaginator.PageSize = size;
+        foreach (var png in pages)
+        {
+            var page = new FixedPage { Width = size.Width, Height = size.Height };
+            page.Children.Add(new System.Windows.Controls.Image { Source = ToImage(png), Width = size.Width, Height = size.Height, Stretch = System.Windows.Media.Stretch.Uniform });
+            var content = new PageContent();
+            ((System.Windows.Markup.IAddChild)content).AddChild(page);
+            document.Pages.Add(content);
+        }
+        dialog.PrintDocument(document.DocumentPaginator, name);
+    }
+
+    public static BitmapImage ToImage(byte[] png)
     {
         var image = new BitmapImage();
         image.BeginInit();

@@ -2085,6 +2085,188 @@ namespace MedicalTrading.Infrastructure.Persistence.Migrations
                     b.ToTable("sales_invoice_payments");
                 });
 
+            modelBuilder.Entity("MedicalTrading.Domain.Sales.SalesReturn", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<long>("CustomerId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("customer_id");
+
+                    b.Property<decimal>("DebtReducedSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("debt_reduced_sdg");
+
+                    b.Property<decimal>("ExchangeRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("exchange_rate");
+
+                    b.Property<int>("PrintCount")
+                        .HasColumnType("int")
+                        .HasColumnName("print_count");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)")
+                        .HasColumnName("reason");
+
+                    b.Property<decimal>("RefundSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("refund_sdg");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("request_id");
+
+                    b.Property<string>("ReturnNo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("return_no");
+
+                    b.Property<DateTime>("ReturnedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("returned_at_utc");
+
+                    b.Property<long>("SalesInvoiceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sales_invoice_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
+                    b.Property<decimal>("ValueSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("value_sdg");
+
+                    b.Property<decimal>("ValueUsd")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("value_usd");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sales_returns");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("ix_sales_returns_customer_id");
+
+                    b.HasIndex("RequestId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sales_returns_request_id");
+
+                    b.HasIndex("ReturnNo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sales_returns_return_no");
+
+                    b.HasIndex("ReturnedAtUtc")
+                        .HasDatabaseName("ix_sales_returns_returned_at_utc");
+
+                    b.HasIndex("SalesInvoiceId")
+                        .HasDatabaseName("ix_sales_returns_sales_invoice_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_sales_returns_user_id");
+
+                    b.ToTable("sales_returns");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Sales.SalesReturnLine", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<long>("BatchId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("batch_id");
+
+                    b.Property<int>("BonusQuantity")
+                        .HasColumnType("int")
+                        .HasColumnName("bonus_quantity");
+
+                    b.Property<int>("LineNo")
+                        .HasColumnType("int")
+                        .HasColumnName("line_no");
+
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("product_id");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int")
+                        .HasColumnName("quantity");
+
+                    b.Property<long>("SalesInvoiceLineId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sales_invoice_line_id");
+
+                    b.Property<long>("SalesReturnId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sales_return_id");
+
+                    b.Property<decimal>("UnitCostSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("unit_cost_sdg");
+
+                    b.Property<decimal>("UnitPriceSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("unit_price_sdg");
+
+                    b.Property<decimal>("ValueSdg")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("value_sdg");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sales_return_lines");
+
+                    b.HasIndex("BatchId")
+                        .HasDatabaseName("ix_sales_return_lines_batch_id");
+
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("ix_sales_return_lines_product_id");
+
+                    b.HasIndex("SalesReturnId")
+                        .HasDatabaseName("ix_sales_return_lines_sales_return_id");
+
+                    b.HasIndex("SalesInvoiceLineId", "SalesReturnId")
+                        .HasDatabaseName("ix_sales_return_lines_sales_invoice_line_id_sales_return_id");
+
+                    b.ToTable("sales_return_lines");
+                });
+
             modelBuilder.Entity("MedicalTrading.Domain.Settings.CompanyLocation", b =>
                 {
                     b.Property<long>("Id")
@@ -3850,6 +4032,61 @@ namespace MedicalTrading.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_sales_invoice_payments_sales_invoices_sales_invoice_id");
                 });
 
+            modelBuilder.Entity("MedicalTrading.Domain.Sales.SalesReturn", b =>
+                {
+                    b.HasOne("MedicalTrading.Domain.Customers.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sales_returns_customers_customer_id");
+
+                    b.HasOne("MedicalTrading.Domain.Sales.SalesInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("SalesInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sales_returns_sales_invoices_sales_invoice_id");
+
+                    b.HasOne("MedicalTrading.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sales_returns_users_user_id");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Sales.SalesReturnLine", b =>
+                {
+                    b.HasOne("MedicalTrading.Domain.Inventory.StockBatch", null)
+                        .WithMany()
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sales_return_lines_stock_batches_batch_id");
+
+                    b.HasOne("MedicalTrading.Domain.Inventory.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sales_return_lines_products_product_id");
+
+                    b.HasOne("MedicalTrading.Domain.Sales.SalesInvoiceLine", null)
+                        .WithMany()
+                        .HasForeignKey("SalesInvoiceLineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sales_return_lines_sales_invoice_lines_sales_invoice_line_id");
+
+                    b.HasOne("MedicalTrading.Domain.Sales.SalesReturn", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("SalesReturnId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sales_return_lines_sales_returns_sales_return_id");
+                });
+
             modelBuilder.Entity("MedicalTrading.Domain.Settings.CompanyLocation", b =>
                 {
                     b.HasOne("MedicalTrading.Domain.Settings.CompanyProfile", null)
@@ -4092,6 +4329,11 @@ namespace MedicalTrading.Infrastructure.Persistence.Migrations
                     b.Navigation("Lines");
 
                     b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("MedicalTrading.Domain.Sales.SalesReturn", b =>
+                {
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("MedicalTrading.Domain.Settings.CompanyProfile", b =>

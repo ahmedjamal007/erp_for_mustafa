@@ -85,6 +85,12 @@ public static class ApiRoutes
         public const string Invoices = Prefix + "/invoices";
         /// <summary>Today's counts and totals (cash / credit), R20.</summary>
         public const string InvoicesToday = Invoices + "/today";
+        /// <summary>Plan 14: sales returns. ReturnInvoice = an invoice opened for a return: ?no= invoice number.</summary>
+        public const string Returns = Prefix + "/returns";
+        public const string ReturnInvoice = Returns + "/invoice";
+        public const string Return = Returns + "/{id}";
+        /// <summary>GET = preview (not counted); POST = a real print (counted; later prints are copies).</summary>
+        public const string ReturnPrint = Return + "/print";
         public const string Invoice = Invoices + "/{id}";
         public const string InvoicePrint = Invoice + "/print";
     }

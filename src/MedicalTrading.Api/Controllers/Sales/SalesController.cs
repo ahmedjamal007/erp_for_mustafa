@@ -85,3 +85,28 @@ public sealed class SalesInvoicesController(ISalesService sales) : ApiController
     [HttpPost(ApiRoutes.Sales.InvoicePrint)]
     public Task<InvoicePrintDto> Print(long id, CancellationToken ct) => sales.PrintAsync(id, preview: false, ct);
 }
+
+/// <summary>Sales returns (plan 14): open an invoice for a return, save a return, list, print. Needs sales.returns.</summary>
+[HasPermission(Permissions.Sales.Returns)]
+public sealed class SalesReturnsController(ISalesReturnService returns) : ApiControllerBase
+{
+    [HttpGet(ApiRoutes.Sales.ReturnInvoice)]
+    public Task<ReturnInvoiceDto> Invoice([FromQuery] string no, CancellationToken ct) => returns.GetInvoiceForReturnAsync(no, ct);
+
+    [HttpPost(ApiRoutes.Sales.Returns)]
+    public Task<SalesReturnDto> Create(CreateSalesReturnRequest request, CancellationToken ct) => returns.CreateAsync(request, ct);
+
+    [HttpGet(ApiRoutes.Sales.Returns)]
+    public Task<PagedResult<SalesReturnListItemDto>> Search([FromQuery] SalesReturnQuery query, CancellationToken ct) => returns.SearchAsync(query, ct);
+
+    [HttpGet(ApiRoutes.Sales.Return)]
+    public Task<SalesReturnDto> Get(long id, CancellationToken ct) => returns.GetAsync(id, ct);
+
+    /// <summary>Preview: not counted.</summary>
+    [HttpGet(ApiRoutes.Sales.ReturnPrint)]
+    public Task<ReturnPrintDto> Preview(long id, CancellationToken ct) => returns.PrintAsync(id, preview: true, ct);
+
+    /// <summary>A real print or saved PDF: counted (later prints are copies).</summary>
+    [HttpPost(ApiRoutes.Sales.ReturnPrint)]
+    public Task<ReturnPrintDto> Print(long id, CancellationToken ct) => returns.PrintAsync(id, preview: false, ct);
+}

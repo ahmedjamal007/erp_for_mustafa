@@ -6,7 +6,7 @@ public enum CurrencyDto { Sdg = 1, Usd = 2 }
 
 public enum TreasuryMovementTypeDto
 {
-    OpeningBalance = 1, SaleCash = 10, SaleTransfer = 11, SupplierCash = 20, SupplierTransfer = 21, OutgoingChequeCleared = 22,
+    OpeningBalance = 1, SaleCash = 10, SaleTransfer = 11, SaleReturnRefund = 12, SupplierCash = 20, SupplierTransfer = 21, OutgoingChequeCleared = 22,
     CustomerPaymentCash = 30, CustomerPaymentTransfer = 31, IncomingChequeCleared = 32,
 }
 

@@ -73,4 +73,31 @@ public sealed class SalesApi(ApiConnection api)
     /// <summary>Counts a print: call it only when actually printing or saving the PDF.</summary>
     public Task<InvoicePrintDto> PrintAsync(long id, CancellationToken ct = default) =>
         api.PostAsync<object, InvoicePrintDto>(ApiRoutes.WithId(ApiRoutes.Sales.InvoicePrint, id), new { }, ct);
+
+    // ------------------------------------------------------------ returns (plan 14)
+
+    public Task<ReturnInvoiceDto> GetInvoiceForReturnAsync(string invoiceNo, CancellationToken ct = default) =>
+        api.GetAsync<ReturnInvoiceDto>(ApiRoutes.Sales.ReturnInvoice + "?no=" + Uri.EscapeDataString(invoiceNo.Trim()), ct);
+
+    public Task<SalesReturnDto> CreateReturnAsync(CreateSalesReturnRequest request, CancellationToken ct = default) =>
+        api.PostAsync<CreateSalesReturnRequest, SalesReturnDto>(ApiRoutes.Sales.Returns, request, ct);
+
+    public Task<PagedResult<SalesReturnListItemDto>> SearchReturnsAsync(SalesReturnQuery query, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var parts = new List<string> { "page=" + query.Page.ToString(Inv), "pageSize=" + query.PageSize.ToString(Inv) };
+        if (!string.IsNullOrWhiteSpace(query.Search)) parts.Add("search=" + Uri.EscapeDataString(query.Search.Trim()));
+        if (query.From is { } f) parts.Add("from=" + f.ToString("yyyy-MM-dd", Inv));
+        if (query.To is { } t) parts.Add("to=" + t.ToString("yyyy-MM-dd", Inv));
+        return api.GetAsync<PagedResult<SalesReturnListItemDto>>(ApiRoutes.Sales.Returns + "?" + string.Join('&', parts), ct);
+    }
+
+    public Task<SalesReturnDto> GetReturnAsync(long id, CancellationToken ct = default) =>
+        api.GetAsync<SalesReturnDto>(ApiRoutes.WithId(ApiRoutes.Sales.Return, id), ct);
+
+    public Task<ReturnPrintDto> PreviewReturnAsync(long id, CancellationToken ct = default) =>
+        api.GetAsync<ReturnPrintDto>(ApiRoutes.WithId(ApiRoutes.Sales.ReturnPrint, id), ct);
+
+    public Task<ReturnPrintDto> PrintReturnAsync(long id, CancellationToken ct = default) =>
+        api.PostAsync<object, ReturnPrintDto>(ApiRoutes.WithId(ApiRoutes.Sales.ReturnPrint, id), new { }, ct);
 }

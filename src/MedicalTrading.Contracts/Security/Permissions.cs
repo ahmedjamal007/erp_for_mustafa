@@ -84,6 +84,8 @@ public static class Permissions
         public const string Bonus = "sales.bonus";
         public const string ViewAll = "sales.invoices.view-all";
         public const string Reprint = "sales.reprint";
+        /// <summary>Plan 14: return goods from a sales invoice (stock back, debt lowered, cash refunded).</summary>
+        public const string Returns = "sales.returns";
     }
 
     /// <summary>Cash box, company bank accounts, banks list and incoming cheques (plan 10 §2).</summary>

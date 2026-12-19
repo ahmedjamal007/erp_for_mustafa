@@ -22,6 +22,9 @@ public class NumberSequence : Entity
     public static string SupplierPayment(int year) => "SupplierPayment-" + year.ToString(System.Globalization.CultureInfo.InvariantCulture);
     public static string CustomerPayment(int year) => "CustomerPayment-" + year.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
+    /// <summary>Sales returns (plan 14): "SalesReturn-2026" → RET-2026-000001.</summary>
+    public static string SalesReturn(int year) => "SalesReturn-" + year.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     public required string Name { get; set; }
     public long NextValue { get; set; } = 1;
 }

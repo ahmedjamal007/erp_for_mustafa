@@ -13,6 +13,8 @@ public sealed record OpenDebt(long SourceId, string DocumentNumber, DateTime Dat
 /// <list type="bullet">
 /// <item>Money paid on the invoice itself (at the sale, or a cheque given with it and cleared later) settles that invoice.</item>
 /// <item>Any other money (debt payments, their cheques) settles the oldest debts first.</item>
+/// <item>A sales return (plan 14) settles its own invoice; the part paid back in cash (a <c>Refund</c> debit of the same return) is not a
+/// debt, it only takes that part off the return's credit.</item>
 /// <item>The unpaid USD of a debt = its USD value × unpaid SDG ÷ its SDG amount (300,000 SDG at 3,000 = 100 USD; half paid = 50 USD).</item>
 /// </list>
 /// The customer's USD balance is the sum over the open debts; today's rate is never used.
@@ -27,13 +29,16 @@ public static class CustomerDebts
     public static List<OpenDebt> Settle(IEnumerable<Row> rows)
     {
         var ordered = rows.OrderBy(r => r.DateUtc).ThenBy(r => r.Id).ToList();
-        var debts = ordered.Where(r => r.DebitSdg > 0).Select(r => new Debt(r)).ToList();
+        var refunds = ordered.Where(r => r.Type == CustomerEntryType.Refund).GroupBy(r => r.SourceId).ToDictionary(g => g.Key, g => g.Sum(r => r.DebitSdg));
+        var debts = ordered.Where(r => r.DebitSdg > 0 && r.Type != CustomerEntryType.Refund).Select(r => new Debt(r)).ToList();
         var byInvoice = debts.Where(d => d.Row.Type == CustomerEntryType.Invoice).GroupBy(d => d.Row.SourceId).ToDictionary(g => g.Key, g => g.First());
 
         var general = 0m;
         foreach (var credit in ordered.Where(r => r.CreditSdg > 0))
         {
             var left = credit.CreditSdg;
+            if (credit.Type == CustomerEntryType.Return && refunds.TryGetValue(credit.SourceId, out var refunded))
+                left = Math.Max(0, left - refunded);
             if (credit.InvoiceId is { } invoiceId && byInvoice.TryGetValue(invoiceId, out var own))
             {
                 var used = Math.Min(own.Open, left);
@@ -73,10 +78,14 @@ public static class CustomerDebts
                               // A cleared cheque's source is the cheque (at most one match by id); it belongs to the invoice it came with.
                               join c in db.IncomingCheques.AsNoTracking() on e.SourceId equals c.Id into cheques
                               from c in cheques.DefaultIfEmpty()
+                              // A return's source is the return; it belongs to the invoice it came from (plan 14).
+                              join r in db.SalesReturns.AsNoTracking() on e.SourceId equals r.Id into returns
+                              from r in returns.DefaultIfEmpty()
                               select new
                               {
                                   e.CustomerId, e.Id, e.EntryDateUtc, e.EntryType, e.SourceId, e.DocumentNumber, e.DebitSdg, e.CreditSdg, e.UsdAmount,
                                   ChequeInvoiceId = c == null ? null : c.SalesInvoiceId,
+                                  ReturnInvoiceId = r == null ? (long?)null : r.SalesInvoiceId,
                               }).ToListAsync(cancellationToken);
             foreach (var customer in rows.GroupBy(r => r.CustomerId))
                 result[customer.Key] = Settle(customer.Select(e => new Row(e.Id, e.EntryDateUtc, e.EntryType, e.SourceId, e.DocumentNumber,
@@ -85,6 +94,7 @@ public static class CustomerDebts
                     {
                         CustomerEntryType.InvoicePayment => e.SourceId,
                         CustomerEntryType.ChequeCleared => e.ChequeInvoiceId,
+                        CustomerEntryType.Return => e.ReturnInvoiceId,
                         _ => null,
                     })));
         }

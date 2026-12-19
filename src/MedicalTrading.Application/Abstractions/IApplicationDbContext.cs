@@ -61,6 +61,8 @@ public interface IApplicationDbContext
     DbSet<PosDraftPayment> PosDraftPayments { get; }
     DbSet<SalesInvoice> SalesInvoices { get; }
     DbSet<SalesInvoiceLine> SalesInvoiceLines { get; }
+    DbSet<SalesReturn> SalesReturns { get; }
+    DbSet<SalesReturnLine> SalesReturnLines { get; }
     DbSet<SalesInvoicePayment> SalesInvoicePayments { get; }
 
     // Customers

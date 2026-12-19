@@ -462,6 +462,7 @@
     <sys:String x:Key="Cust.Entry.DebtPayment">Debt payment</sys:String>
     <sys:String x:Key="Cust.Entry.ChequeCleared">Cheque cleared</sys:String>
     <sys:String x:Key="Cust.Entry.Return">Return</sys:String>
+    <sys:String x:Key="Cust.Entry.Refund">Return refunded in cash</sys:String>
     <sys:String x:Key="Cust.ImportIntro">Import your customer list: name (required), mobile and address. Balances are not imported; every customer starts at zero.</sys:String>
     <sys:String x:Key="Cust.ConfirmImport">Import {0} customers?</sys:String>
     <sys:String x:Key="Cust.Imported">{0} customers imported.</sys:String>
@@ -477,6 +478,7 @@
     <sys:String x:Key="Perm.sales.bonus">Give bonus (free) quantity</sys:String>
     <sys:String x:Key="Perm.sales.invoices.view-all">View every user's invoices</sys:String>
     <sys:String x:Key="Perm.sales.reprint">Reprint invoices</sys:String>
+    <sys:String x:Key="Perm.sales.returns">Return sales invoices</sys:String>
     <sys:String x:Key="PermGroup.Treasury">Treasury &amp; banks</sys:String>
     <sys:String x:Key="Perm.treasury.view">View the cash box, bank accounts and their movements</sys:String>
     <sys:String x:Key="Perm.treasury.manage">Add and change bank accounts</sys:String>
@@ -690,6 +692,7 @@ Remaining on the customer: {3}</sys:String>
     <sys:String x:Key="Tre.Movement.CustomerPaymentCash">Customer payment in cash</sys:String>
     <sys:String x:Key="Tre.Movement.CustomerPaymentTransfer">Customer payment by transfer</sys:String>
     <sys:String x:Key="Tre.Movement.IncomingChequeCleared">Customer cheque cleared</sys:String>
+    <sys:String x:Key="Tre.Movement.SaleReturnRefund">Cash refund on a sales return</sys:String>
     <sys:String x:Key="Tre.Tab.OutCheques">Our cheques</sys:String>
     <sys:String x:Key="Tre.OutChequeSearchHint">Cheque no., supplier or payment no.</sys:String>
     <sys:String x:Key="Tre.OutChequesSummary">{0} cheque(s)  ·  total {1} SDG  ·  not cleared yet {2} SDG</sys:String>
@@ -887,4 +890,41 @@ Remaining on the customer: {3}</sys:String>
     <sys:String x:Key="Notif.PendingYesterday.Title">Invoices not confirmed</sys:String>
     <sys:String x:Key="Notif.PendingYesterday.Body">{0} invoices from yesterday have not been confirmed yet.</sys:String>
     <sys:String x:Key="Notif.PendingYesterday.BodyOlder">{0} invoices from before today have not been confirmed yet.</sys:String>
+    <!-- Sales returns (plan 14, R24) -->
+    <sys:String x:Key="Ret.Tab">Returns</sys:String>
+    <sys:String x:Key="Ret.ReturnInvoice">Return items…</sys:String>
+    <sys:String x:Key="Ret.InvoiceNo">Invoice number:</sys:String>
+    <sys:String x:Key="Ret.InvoiceNoHint">The full number (INV-2026-000123) or only its digits for this year's invoices</sys:String>
+    <sys:String x:Key="Ret.Open">Show invoice</sys:String>
+    <sys:String x:Key="Ret.Clear">Clear</sys:String>
+    <sys:String x:Key="Ret.EnterInvoiceNo">Enter the invoice number.</sys:String>
+    <sys:String x:Key="Ret.InvoiceTitle">Invoice {0}  ·  {1}  ·  {2}  ·  Cashier: {3}</sys:String>
+    <sys:String x:Key="Ret.InvoiceDetails">Net {0} SDG  ·  Paid {1} SDG  ·  Still unpaid {2} SDG  ·  Returned before {3} SDG  ·  Rate {4}</sys:String>
+    <sys:String x:Key="Ret.NothingLeft">Everything on this invoice has already been returned.</sys:String>
+    <sys:String x:Key="Ret.Col.Sold">Sold</sys:String>
+    <sys:String x:Key="Ret.Col.Returned">Returned</sys:String>
+    <sys:String x:Key="Ret.Col.Returnable">Can return</sys:String>
+    <sys:String x:Key="Ret.Col.Qty">Return qty</sys:String>
+    <sys:String x:Key="Ret.Col.Bonus">Return bonus</sys:String>
+    <sys:String x:Key="Ret.Col.Value">Value</sys:String>
+    <sys:String x:Key="Ret.Col.ReturnNo">Return no.</sys:String>
+    <sys:String x:Key="Ret.Col.Date">Date</sys:String>
+    <sys:String x:Key="Ret.Col.Invoice">Invoice</sys:String>
+    <sys:String x:Key="Ret.Col.Customer">Customer</sys:String>
+    <sys:String x:Key="Ret.Col.User">User</sys:String>
+    <sys:String x:Key="Ret.Col.DebtReduced">Debt lowered</sys:String>
+    <sys:String x:Key="Ret.Col.Refund">Cash refund</sys:String>
+    <sys:String x:Key="Ret.Reason">Reason (optional)</sys:String>
+    <sys:String x:Key="Ret.ReturnAll">Return the whole invoice</sys:String>
+    <sys:String x:Key="Ret.Confirm">Confirm return</sys:String>
+    <sys:String x:Key="Ret.BadLine">{0}: enter whole numbers, at most {1} (paid + bonus).</sys:String>
+    <sys:String x:Key="Ret.Value">Return value: {0} SDG  ($ {1} at the invoice rate {2})</sys:String>
+    <sys:String x:Key="Ret.Split">Lowers the customer's debt: {0} SDG  ·  Refunded in cash from the SDG cash box: {1} SDG</sys:String>
+    <sys:String x:Key="Ret.ConfirmQuestion">Return items of invoice {0} for {1} SDG?&#x0a;&#x0a;Lowers the debt: {2} SDG&#x0a;Cash refund: {3} SDG</sys:String>
+    <sys:String x:Key="Ret.Saved">Return {0} saved. Debt lowered {1} SDG, cash refunded {2} SDG.</sys:String>
+    <sys:String x:Key="Ret.PrintNow">Print the return voucher {0} now?</sys:String>
+    <sys:String x:Key="Ret.History">Returns</sys:String>
+    <sys:String x:Key="Ret.SearchHint">Return no., invoice no., customer name or code</sys:String>
+    <sys:String x:Key="Ret.PreviewTitle">Return {0}</sys:String>
+    <sys:String x:Key="Ret.TodaySummary">  ·  Returns: {0} · {1} SDG</sys:String>
 </ResourceDictionary>

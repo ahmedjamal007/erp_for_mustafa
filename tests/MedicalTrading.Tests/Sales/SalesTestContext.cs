@@ -37,6 +37,7 @@ internal sealed class SalesTestContext : IDisposable
     public FakeClock Clock => Inv.Clock;
     public FakePermissions Permissions => Inv.Permissions;
     public SalesService Sales { get; private set; } = null!;
+    public SalesReturnService Returns { get; private set; } = null!;
     public TreasuryService Treasury { get; private set; } = null!;
     public CustomerService Customers { get; private set; } = null!;
 
@@ -74,6 +75,7 @@ internal sealed class SalesTestContext : IDisposable
         Customers = new CustomerService(Db, locks, Permissions, Clock, _cache, new FakeLiveEvents());
         Treasury = new TreasuryService(Db, locks, treasuryLedger, Clock);
         Sales = new SalesService(Db, locks, user, Permissions, Customers, customerLedger, treasuryLedger, Inv.Notifications, Clock);
+        Returns = new SalesReturnService(Db, locks, user, customerLedger, treasuryLedger, new MedicalTrading.Application.Common.RateBook(Db, Clock), Clock);
     }
 
     public async Task SeedAsync()

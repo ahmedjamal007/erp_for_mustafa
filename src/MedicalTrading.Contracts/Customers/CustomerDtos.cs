@@ -20,7 +20,7 @@ public record CustomerQuery : PagedRequest
     public bool WithBalanceOnly { get; init; }
 }
 
-public enum CustomerEntryTypeDto { Invoice = 1, InvoicePayment = 2, DebtPayment = 3, ChequeCleared = 4, Return = 5 }
+public enum CustomerEntryTypeDto { Invoice = 1, InvoicePayment = 2, DebtPayment = 3, ChequeCleared = 4, Return = 5, Refund = 6 }
 
 /// <param name="SourceId">The document's id (e.g. the invoice), to open its details.</param>
 public record StatementLineDto(

@@ -51,6 +51,12 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         // Instant delivery (plan 07): the server signals a change, the bell is updated at once.
         hub.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(CheckNotificationsNowAsync);
         notifications.OpenRequested += async (_, row) => await OpenNotificationAsync(row);
+        services.GetRequiredService<Modules.Sales.SalesNavigation>().ReturnHandler = async invoiceNo =>
+        {
+            if (_salesItem is null) return;
+            SelectedItem = _salesItem;
+            if (CurrentPage is Modules.Sales.SalesPageViewModel sales) await sales.ShowReturnAsync(invoiceNo);
+        };
         notifications.Arrived += (_, rows) => NotificationsArrived?.Invoke(this, rows);
 
         if (session.Has(Permissions.Inventory.View))

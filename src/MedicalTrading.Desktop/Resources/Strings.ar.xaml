@@ -462,6 +462,7 @@
     <sys:String x:Key="Cust.Entry.DebtPayment">سداد مديونية</sys:String>
     <sys:String x:Key="Cust.Entry.ChequeCleared">شيك تم صرفه</sys:String>
     <sys:String x:Key="Cust.Entry.Return">مرتجع</sys:String>
+    <sys:String x:Key="Cust.Entry.Refund">رد نقدي لمرتجع</sys:String>
     <sys:String x:Key="Cust.ImportIntro">استيراد قائمة العملاء: الاسم (مطلوب) والجوال والعنوان. لا تُستورد الأرصدة؛ يبدأ كل عميل برصيد صفر.</sys:String>
     <sys:String x:Key="Cust.ConfirmImport">هل تريد استيراد {0} عميل؟</sys:String>
     <sys:String x:Key="Cust.Imported">تم استيراد {0} عميل.</sys:String>
@@ -477,6 +478,7 @@
     <sys:String x:Key="Perm.sales.bonus">منح كمية بونص (مجانية)</sys:String>
     <sys:String x:Key="Perm.sales.invoices.view-all">عرض فواتير كل المستخدمين</sys:String>
     <sys:String x:Key="Perm.sales.reprint">إعادة طباعة الفواتير</sys:String>
+    <sys:String x:Key="Perm.sales.returns">إرجاع فواتير المبيعات</sys:String>
     <sys:String x:Key="PermGroup.Treasury">الخزينة والبنوك</sys:String>
     <sys:String x:Key="Perm.treasury.view">عرض الخزينة والحسابات البنكية وحركاتها</sys:String>
     <sys:String x:Key="Perm.treasury.manage">إضافة وتعديل الحسابات البنكية</sys:String>
@@ -690,6 +692,7 @@
     <sys:String x:Key="Tre.Movement.CustomerPaymentCash">سداد عميل نقداً</sys:String>
     <sys:String x:Key="Tre.Movement.CustomerPaymentTransfer">سداد عميل بتحويل</sys:String>
     <sys:String x:Key="Tre.Movement.IncomingChequeCleared">صرف شيك وارد</sys:String>
+    <sys:String x:Key="Tre.Movement.SaleReturnRefund">رد نقدي لمرتجع مبيعات</sys:String>
     <sys:String x:Key="Tre.Tab.OutCheques">شيكاتنا الصادرة</sys:String>
     <sys:String x:Key="Tre.OutChequeSearchHint">رقم الشيك، المورد أو رقم السند</sys:String>
     <sys:String x:Key="Tre.OutChequesSummary">{0} شيك  ·  الإجمالي {1} ج.س  ·  لم يُصرف بعد {2} ج.س</sys:String>
@@ -887,4 +890,41 @@
     <sys:String x:Key="Notif.PendingYesterday.Title">فواتير لم تُؤكَّد</sys:String>
     <sys:String x:Key="Notif.PendingYesterday.Body">{0} فاتورة من أمس لم تُؤكَّد بعد.</sys:String>
     <sys:String x:Key="Notif.PendingYesterday.BodyOlder">{0} فاتورة من قبل اليوم لم تُؤكَّد بعد.</sys:String>
+    <!-- مرتجعات المبيعات (الخطة 14، R24) -->
+    <sys:String x:Key="Ret.Tab">المرتجعات</sys:String>
+    <sys:String x:Key="Ret.ReturnInvoice">إرجاع أصناف…</sys:String>
+    <sys:String x:Key="Ret.InvoiceNo">رقم الفاتورة:</sys:String>
+    <sys:String x:Key="Ret.InvoiceNoHint">الرقم كاملاً (INV-2026-000123) أو أرقامه فقط لفواتير هذه السنة</sys:String>
+    <sys:String x:Key="Ret.Open">عرض الفاتورة</sys:String>
+    <sys:String x:Key="Ret.Clear">مسح</sys:String>
+    <sys:String x:Key="Ret.EnterInvoiceNo">أدخل رقم الفاتورة.</sys:String>
+    <sys:String x:Key="Ret.InvoiceTitle">فاتورة {0}  ·  {1}  ·  {2}  ·  الكاشير: {3}</sys:String>
+    <sys:String x:Key="Ret.InvoiceDetails">الصافي {0} ج.س  ·  المدفوع {1} ج.س  ·  المتبقي عليها {2} ج.س  ·  مرتجع سابق {3} ج.س  ·  سعر الصرف {4}</sys:String>
+    <sys:String x:Key="Ret.NothingLeft">تم إرجاع كل أصناف هذه الفاتورة.</sys:String>
+    <sys:String x:Key="Ret.Col.Sold">المباع</sys:String>
+    <sys:String x:Key="Ret.Col.Returned">المرتجع</sys:String>
+    <sys:String x:Key="Ret.Col.Returnable">المتاح للإرجاع</sys:String>
+    <sys:String x:Key="Ret.Col.Qty">كمية الإرجاع</sys:String>
+    <sys:String x:Key="Ret.Col.Bonus">بونص الإرجاع</sys:String>
+    <sys:String x:Key="Ret.Col.Value">القيمة</sys:String>
+    <sys:String x:Key="Ret.Col.ReturnNo">رقم المرتجع</sys:String>
+    <sys:String x:Key="Ret.Col.Date">التاريخ</sys:String>
+    <sys:String x:Key="Ret.Col.Invoice">الفاتورة</sys:String>
+    <sys:String x:Key="Ret.Col.Customer">العميل</sys:String>
+    <sys:String x:Key="Ret.Col.User">المستخدم</sys:String>
+    <sys:String x:Key="Ret.Col.DebtReduced">خُصم من المديونية</sys:String>
+    <sys:String x:Key="Ret.Col.Refund">رد نقدي</sys:String>
+    <sys:String x:Key="Ret.Reason">سبب الإرجاع (اختياري)</sys:String>
+    <sys:String x:Key="Ret.ReturnAll">إرجاع الفاتورة كاملة</sys:String>
+    <sys:String x:Key="Ret.Confirm">تأكيد الإرجاع</sys:String>
+    <sys:String x:Key="Ret.BadLine">{0}: أدخل أعداداً صحيحة، بحد أقصى {1} (مدفوع + بونص).</sys:String>
+    <sys:String x:Key="Ret.Value">قيمة المرتجع: {0} ج.س  ($ {1} بسعر صرف الفاتورة {2})</sys:String>
+    <sys:String x:Key="Ret.Split">يُخصم من مديونية العميل: {0} ج.س  ·  يُرد نقداً من خزينة الجنيه: {1} ج.س</sys:String>
+    <sys:String x:Key="Ret.ConfirmQuestion">إرجاع أصناف من الفاتورة {0} بقيمة {1} ج.س؟&#x0a;&#x0a;يُخصم من المديونية: {2} ج.س&#x0a;يُرد نقداً: {3} ج.س</sys:String>
+    <sys:String x:Key="Ret.Saved">تم حفظ المرتجع {0}. خُصم من المديونية {1} ج.س، ورُد نقداً {2} ج.س.</sys:String>
+    <sys:String x:Key="Ret.PrintNow">طباعة إشعار المرتجع {0} الآن؟</sys:String>
+    <sys:String x:Key="Ret.History">المرتجعات</sys:String>
+    <sys:String x:Key="Ret.SearchHint">رقم المرتجع أو الفاتورة أو اسم العميل أو كوده</sys:String>
+    <sys:String x:Key="Ret.PreviewTitle">مرتجع {0}</sys:String>
+    <sys:String x:Key="Ret.TodaySummary">  ·  المرتجعات: {0} · {1} ج.س</sys:String>
 </ResourceDictionary>

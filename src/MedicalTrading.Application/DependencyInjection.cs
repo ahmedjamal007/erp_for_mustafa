@@ -47,6 +47,7 @@ public static class DependencyInjection
         services.AddScoped<ITreasuryLedger, TreasuryLedger>();
         services.AddScoped<ITreasuryService, TreasuryService>();
         services.AddScoped<ISalesService, SalesService>();
+        services.AddScoped<Sales.ISalesReturnService, Sales.SalesReturnService>();
         services.AddScoped<ICustomerPaymentService, CustomerPaymentService>();
 
         // Suppliers & purchases (plan 11).

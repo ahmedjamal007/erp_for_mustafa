@@ -8,5 +8,6 @@ public partial class InvoiceWindow : Window
     {
         InitializeComponent();
         DataContext = viewModel;
+        viewModel.CloseRequested += (_, _) => Close();
     }
 }

@@ -90,3 +90,32 @@ internal sealed class SalesInvoicePaymentConfiguration : IEntityTypeConfiguratio
         builder.HasOne<Bank>().WithMany().HasForeignKey(p => p.BankId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+/// <summary>Plan 14: sales returns, linked to the invoice; the invoice itself is never changed.</summary>
+internal sealed class SalesReturnConfiguration : IEntityTypeConfiguration<SalesReturn>
+{
+    public void Configure(EntityTypeBuilder<SalesReturn> builder)
+    {
+        builder.Property(r => r.ReturnNo).HasMaxLength(SalesReturn.ReturnNoMaxLength).IsRequired();
+        builder.Property(r => r.Reason).HasMaxLength(SalesReturn.ReasonMaxLength);
+        builder.HasIndex(r => r.ReturnNo).IsUnique();
+        builder.HasIndex(r => r.RequestId).IsUnique(); // the same request saves once
+        builder.HasIndex(r => r.SalesInvoiceId);
+        builder.HasIndex(r => r.ReturnedAtUtc);
+        builder.HasOne<SalesInvoice>().WithMany().HasForeignKey(r => r.SalesInvoiceId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Customer>().WithMany().HasForeignKey(r => r.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(r => r.Lines).WithOne().HasForeignKey(l => l.SalesReturnId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class SalesReturnLineConfiguration : IEntityTypeConfiguration<SalesReturnLine>
+{
+    public void Configure(EntityTypeBuilder<SalesReturnLine> builder)
+    {
+        builder.HasOne<SalesInvoiceLine>().WithMany().HasForeignKey(l => l.SalesInvoiceLineId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Product>().WithMany().HasForeignKey(l => l.ProductId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<StockBatch>().WithMany().HasForeignKey(l => l.BatchId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(l => new { l.SalesInvoiceLineId, l.SalesReturnId });
+    }
+}

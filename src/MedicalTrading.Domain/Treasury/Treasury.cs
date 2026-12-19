@@ -77,6 +77,8 @@ public enum TreasuryMovementType
     OpeningBalance = 1,
     SaleCash = 10,
     SaleTransfer = 11,
+    /// <summary>Cash paid back to a customer for a sales return (plan 14).</summary>
+    SaleReturnRefund = 12,
     SupplierCash = 20,
     SupplierTransfer = 21,
     OutgoingChequeCleared = 22,

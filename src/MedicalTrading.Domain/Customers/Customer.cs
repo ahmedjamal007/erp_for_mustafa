@@ -71,7 +71,10 @@ public enum CustomerEntryType
     InvoicePayment = 2,
     DebtPayment = 3,
     ChequeCleared = 4,
+    /// <summary>A sales return (plan 14): a credit for its whole value, tied to the invoice it came from.</summary>
     Return = 5,
+    /// <summary>The part of a return paid back in cash: a debit, so only the debt part moves the balance.</summary>
+    Refund = 6,
 }
 
 /// <summary>
