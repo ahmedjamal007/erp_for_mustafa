@@ -1,16 +1,18 @@
 # Plan: Client refinements, round 1 (POS, Inventory, Customers, Suppliers)
 
-Status: **approved** (2026-12-17, "go", with the proposals below as the answers) · **steps 12a and 12b built, awaiting the client's test**.
-Q3 answered 2026-12-17: gifts may have buying price 0. Still to answer before their step: Q5–Q8 (12c–12d), and Q4 must be confirmed before 12c. Requirement: R18 in [REQUIREMENTS-LOG.md](../REQUIREMENTS-LOG.md).
+Status: **approved** (2026-12-17, "go", with the proposals below as the answers) · **steps 12a, 12b and 12c built, awaiting the client's test**.
+Q3 answered 2026-12-17: gifts may have buying price 0. Q4–Q7 answered 2026-12-19 (§3a). Q12d-1 open (§3b); Q8 open before 12e. Requirement: R18 in [REQUIREMENTS-LOG.md](../REQUIREMENTS-LOG.md).
 These are changes to modules that are already built (plans 06, 09, 10, 11). Following the one-module-at-a-time rule, they are built
-in four steps. The client tests each step before the next one starts:
+in five steps (re-split 2026-12-19: USD cash needs a USD cash box, so payments became their own step). The client tests each step
+before the next one starts:
 
 | Step | Module | Items |
 |---|---|---|
 | 12a | POS | §1 validation only after Confirm |
 | 12b | Inventory | §2 buying and selling price required on receipts; selling price shown everywhere |
-| 12c | Customers | §3 USD debt at historical rates (list, statement header, debt payment, overdue list); debt payment: choose method and currency |
-| 12d | Suppliers | §4 smaller purchase invoice window, summary, payment currency, new product from the invoice |
+| 12c | Customers | §3 USD debt at historical rates (list, statement header, debt payment, overdue list with "Dollar account") |
+| 12d | Treasury + payments | §3b USD cash box; on every payment screen (POS, debt payment, supplier payment, purchase invoice) choose the method, then the currency; Confirm disabled with a tooltip until both are chosen |
+| 12e | Suppliers | §4 smaller purchase invoice window, summary, payment currency, new product from the invoice |
 
 ## 0. What the code does today (checked 2026-12-17)
 
@@ -92,7 +94,44 @@ change: its own balance, movements and daily totals). If no, Cash fixes the curr
 **Q7.** Should the same "choose method and currency" rule also apply to **paying a supplier** and to **POS payments**? They use the same
 payment rows.
 
-## 4. Suppliers and purchases (12d)
+### 3a. Client answers (2026-12-19)
+
+| # | Answer |
+|---|---|
+| Q4 | **SDG debt, each sale converted at its own rate.** "Invoice 12,000 SDG at rate 12,000 = 1 USD." Example: 300,000 SDG at 3,000 = 100 USD and 350,000 SDG at 3,500 = 100 USD → **650,000 SDG / 200 USD**. A payment of 300,000 SDG settles the oldest debt fully and the second stays. |
+| Q5 | Overdue list: a checkbox **"Dollar account" (حساب دولار)**. Checked = only the USD debt is shown; unchecked = SDG. |
+| Q6 | **Yes, cash in USD**, also in the POS (today the POS "Cash USD" row only converts dollars into the SDG cash box). |
+| Q7 | **Yes**, "choose method, then currency" also on supplier payments and POS payments. |
+
+**Built (12c, 2026-12-19):** `CustomerDebts` (Application/Customers) is now the one place that works out which debts are open:
+money paid on an invoice (at the sale, or its cheque when cleared) settles **that** invoice; all other money settles the oldest debts
+first; a debt's open USD = its USD value × open SDG ÷ its SDG amount. Used by the customers list (USD column), customer details,
+statement header (today's balance, and the closing balance as at the period's end), debt payment (balance, open invoices with a
+"Remaining (USD)" column) and the overdue alert. **Overdue customers**: "Dollar account" checkbox switches the overdue amount, balance
+and total between SDG and USD. Today's rate is no longer used for any customer USD figure. Tests: the client's example, a sale paid at
+the counter, a cleared invoice cheque, a statement ending in the past.
+*Behaviour change to confirm:* before, money paid at the counter on a new sale also covered **older** debts in the overdue alert (so a
+customer could look not overdue while an old invoice was unpaid). Now it settles the new invoice only, and the old one stays overdue.
+
+### 3b. Step 12d: USD cash box and payment screens (proposal)
+
+- **Treasury**: a second cash box **"Cash box (USD)"**, its own balance and movements, shown next to the SDG cash box (same screens,
+  opening balance entered the same way).
+- **POS**: a cash row in USD puts **dollars into the USD box** (today they are converted into the SDG box). The customer's account
+  still gets the SDG value at the invoice's rate, as today.
+- **Debt payment**: cash in USD goes into the USD box; the customer's SDG debt goes down by the amount × **today's rate** (the debt is
+  in SDG, Q4), and the receipt shows both.
+- **Supplier payments** (and paid-at-once on a purchase invoice): cash in USD comes out of the USD box, refused when the box does not
+  have it (as for SDG, plan 11 decision 2).
+- **All payment screens** (POS, debt payment, supplier payment, purchase invoice): adding a payment asks the **method** first, then the
+  **currency**; no row is created as Cash by itself ("Pay all" fills the amount only after both are chosen). Transfers and cheques list
+  only accounts in the chosen currency. **Confirm** stays disabled until every row has both; its tooltip: *"Choose the payment method
+  and currency first."*
+
+**Q12d-1.** **Change in the POS**: when a customer pays in USD cash and the total is less, is the change given in **SDG** from the SDG
+box (as today), or in **USD** from the USD box? Proposal: **SDG**, as today.
+
+## 4. Suppliers and purchases (12e)
 
 ### 4.1 Window layout
 Proposal: a window about **1100 × 700** that opens centred (not full screen). A compact header (supplier, numbers, dates, currency and

@@ -490,6 +490,11 @@
     <sys:String x:Key="Cust.OverdueSummary">{0} عميل متأخر · إجمالي المتأخر {1} جنيه</sys:String>
     <sys:String x:Key="Cust.OverdueHint">انقر مرتين على العميل لفتح كشف حسابه. تُحسب المدفوعات على أقدم الفواتير أولاً.</sys:String>
     <sys:String x:Key="Cust.Col.OverdueAmount">المتأخر (جنيه)</sys:String>
+    <sys:String x:Key="Cust.Col.OverdueAmountUsd">المتأخر (دولار)</sys:String>
+    <sys:String x:Key="Cust.Col.RemainingUsd">المتبقي (دولار)</sys:String>
+    <sys:String x:Key="Cust.DollarAccount">حساب دولار</sys:String>
+    <sys:String x:Key="Cust.DollarAccountHint">عرض المديونية بالدولار، كل فاتورة بسعر الصرف في يومها.</sys:String>
+    <sys:String x:Key="Cust.OverdueSummaryUsd">{0} عميل متأخر · إجمالي المتأخر {1} دولار</sys:String>
     <sys:String x:Key="Cust.Col.Days">الأيام</sys:String>
     <sys:String x:Key="Cust.Col.OldestUnpaid">أقدم فاتورة غير مسددة</sys:String>
     <sys:String x:Key="Cust.OverdueBadge">متأخر {0} يوم</sys:String>

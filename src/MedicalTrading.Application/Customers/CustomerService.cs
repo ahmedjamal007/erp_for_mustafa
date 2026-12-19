@@ -67,10 +67,10 @@ internal sealed class CustomerService(
             customers = Matching(customers, search);
         var total = await customers.CountAsync(cancellationToken);
         var ordered = query.WithBalanceOnly ? customers.OrderByDescending(c => c.BalanceSdg).ThenBy(c => c.Name) : customers.OrderBy(c => c.Name);
-        var rate = await TodayRateAsync(cancellationToken);
         var rows = await ordered.Skip(query.Skip).Take(query.Take).ToListAsync(cancellationToken);
+        var usd = await UsdBalancesAsync(rows, cancellationToken);
         return new PagedResult<CustomerListItemDto>(
-            [.. rows.Select(c => new CustomerListItemDto(c.Id, c.Code, c.Name, c.Mobile, c.BalanceSdg, Usd(c.BalanceSdg, rate), c.IsActive))],
+            [.. rows.Select(c => new CustomerListItemDto(c.Id, c.Code, c.Name, c.Mobile, c.BalanceSdg, usd.GetValueOrDefault(c.Id), c.IsActive))],
             query.Page, query.Take, total);
     }
 
@@ -78,17 +78,18 @@ internal sealed class CustomerService(
     {
         var c = await db.Customers.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, cancellationToken) ?? throw new NotFoundException("Customer", id);
         var hasTransactions = await db.CustomerLedgerEntries.AnyAsync(e => e.CustomerId == id, cancellationToken);
+        var usd = await UsdBalancesAsync([c], cancellationToken);
         return new CustomerDto(c.Id, c.Code, c.Name, c.Mobile, c.Phone2, c.Address, c.Notes, c.IsActive, c.BalanceSdg,
-            Usd(c.BalanceSdg, await TodayRateAsync(cancellationToken)), hasTransactions, c.Version);
+            usd.GetValueOrDefault(c.Id), hasTransactions, c.Version);
     }
 
     public async Task<IReadOnlyList<CustomerListItemDto>> FindSameNameAsync(string name, long? exceptId, CancellationToken cancellationToken = default)
     {
         var clean = Clean(name);
         if (clean is null) return [];
-        var rate = await TodayRateAsync(cancellationToken);
         var rows = await db.Customers.AsNoTracking().Where(c => c.Name == clean && c.Id != exceptId).Take(20).ToListAsync(cancellationToken);
-        return [.. rows.Select(c => new CustomerListItemDto(c.Id, c.Code, c.Name, c.Mobile, c.BalanceSdg, Usd(c.BalanceSdg, rate), c.IsActive))];
+        var usd = await UsdBalancesAsync(rows, cancellationToken);
+        return [.. rows.Select(c => new CustomerListItemDto(c.Id, c.Code, c.Name, c.Mobile, c.BalanceSdg, usd.GetValueOrDefault(c.Id), c.IsActive))];
     }
 
     // ------------------------------------------------------------ changes
@@ -156,9 +157,11 @@ internal sealed class CustomerService(
             opening = await entries.Where(e => e.EntryDateUtc < startUtc).SumAsync(e => (decimal?)(e.DebitSdg - e.CreditSdg), cancellationToken) ?? 0;
             entries = entries.Where(e => e.EntryDateUtc >= startUtc);
         }
+        DateTime? periodEndUtc = null;
         if (to is { } end)
         {
             var endUtc = DayStartUtc(end.AddDays(1));
+            periodEndUtc = endUtc;
             entries = entries.Where(e => e.EntryDateUtc < endUtc);
         }
         var rows = await entries.OrderBy(e => e.EntryDateUtc).ThenBy(e => e.Id).ToListAsync(cancellationToken);
@@ -174,9 +177,13 @@ internal sealed class CustomerService(
         var rate = await TodayRateAsync(cancellationToken);
         var alertDays = await AlertDaysAsync(cancellationToken);
         var overdue = await OverdueAsync(alertDays, [id], cancellationToken);
+        // Plan 12 §3: USD at each open invoice's own rate, never today's.
+        var now = CustomerDebts.Usd((await CustomerDebts.LoadAsync(db, [id], null, cancellationToken)).GetValueOrDefault(id) ?? []);
+        var closing = periodEndUtc is null ? now
+            : CustomerDebts.Usd((await CustomerDebts.LoadAsync(db, [id], periodEndUtc, cancellationToken)).GetValueOrDefault(id) ?? []);
         return new CustomerStatementDto(customer.Id, customer.Code, customer.Name, customer.Mobile, from, to, opening,
-            rows.Sum(r => r.DebitSdg), rows.Sum(r => r.CreditSdg), balance, rate, Usd(balance, rate), lines,
-            customer.BalanceSdg, alertDays, overdue.GetValueOrDefault(id));
+            rows.Sum(r => r.DebitSdg), rows.Sum(r => r.CreditSdg), balance, rate, closing, lines,
+            customer.BalanceSdg, alertDays, overdue.GetValueOrDefault(id), now);
     }
 
     // ------------------------------------------------------------ import (C7)
@@ -289,14 +296,15 @@ internal sealed class CustomerService(
 
     public async Task<IReadOnlyList<OverdueCustomerDto>> GetOverdueAsync(CancellationToken cancellationToken = default)
     {
-        var overdue = await OverdueAsync(await AlertDaysAsync(cancellationToken), null, cancellationToken);
+        var debts = new Dictionary<long, List<OpenDebt>>();
+        var overdue = await OverdueAsync(await AlertDaysAsync(cancellationToken), null, cancellationToken, debts);
         if (overdue.Count == 0) return [];
         var ids = overdue.Keys.ToList();
         var customers = new List<OverdueCustomerDto>();
         foreach (var chunk in ids.Chunk(500))
             customers.AddRange((await db.Customers.AsNoTracking().Where(c => chunk.Contains(c.Id))
                     .Select(c => new { c.Id, c.Code, c.Name, c.Mobile, c.BalanceSdg }).ToListAsync(cancellationToken))
-                .Select(c => new OverdueCustomerDto(c.Id, c.Code, c.Name, c.Mobile, c.BalanceSdg, overdue[c.Id])));
+                .Select(c => new OverdueCustomerDto(c.Id, c.Code, c.Name, c.Mobile, c.BalanceSdg, overdue[c.Id], CustomerDebts.Usd(debts[c.Id]))));
         return [.. customers.OrderByDescending(c => c.Overdue.Days).ThenByDescending(c => c.Overdue.AmountSdg).ThenBy(c => c.Name)];
     }
 
@@ -330,55 +338,44 @@ internal sealed class CustomerService(
         ?? CustomerSettings.DefaultDebtAlertDays;
 
     /// <summary>
-    /// Overdue customers among <paramref name="customerIds"/> (null = all). All credits of a customer are applied to the
-    /// oldest debts first (only for this calculation): the unpaid part of debts dated before today − N days is overdue,
-    /// i.e. max(0, Σ debits before the cut-off − Σ credits); the oldest unpaid debt is the first one the credits do not cover.
+    /// Overdue customers among <paramref name="customerIds"/> (null = all). Payments settle the invoice they were made on, then the
+    /// oldest debts first (<see cref="CustomerDebts"/>); the unpaid part of debts dated before today − N days is overdue, and the oldest
+    /// of them gives the age. <paramref name="debtsOut"/>, when given, receives the open debts of each overdue customer.
     /// </summary>
     private async Task<Dictionary<long, OverdueDto>> OverdueAsync(int alertDays, IReadOnlyCollection<long>? customerIds,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, Dictionary<long, List<OpenDebt>>? debtsOut = null)
     {
         var result = new Dictionary<long, OverdueDto>();
         if (alertDays <= 0 || customerIds is { Count: 0 }) return result;
         var today = Today();
         var cutoffUtc = DayStartUtc(today.AddDays(-alertDays));
 
+        // Only customers who owe something and have a debt older than the cut-off can be overdue.
         var owing = db.Customers.AsNoTracking().Where(c => c.BalanceSdg > 0);
         if (customerIds is not null) owing = owing.Where(c => customerIds.Contains(c.Id));
         var owingIds = owing.Select(c => c.Id);
-        var totals = (await db.CustomerLedgerEntries.AsNoTracking().Where(e => owingIds.Contains(e.CustomerId))
-                .GroupBy(e => e.CustomerId)
-                .Select(g => new
-                {
-                    CustomerId = g.Key,
-                    Credits = g.Sum(e => e.CreditSdg),
-                    OldDebits = g.Sum(e => e.EntryDateUtc < cutoffUtc ? e.DebitSdg : 0m),
-                })
-                .ToListAsync(cancellationToken))
-            .Where(t => t.OldDebits > t.Credits)
-            .ToDictionary(t => t.CustomerId);
-        if (totals.Count == 0) return result;
+        var candidates = await db.CustomerLedgerEntries.AsNoTracking()
+            .Where(e => owingIds.Contains(e.CustomerId) && e.DebitSdg > 0 && e.EntryDateUtc < cutoffUtc)
+            .Select(e => e.CustomerId).Distinct().ToListAsync(cancellationToken);
+        if (candidates.Count == 0) return result;
 
-        foreach (var chunk in totals.Keys.Chunk(500))
+        foreach (var (customerId, debts) in await CustomerDebts.LoadAsync(db, candidates, null, cancellationToken))
         {
-            var debts = await db.CustomerLedgerEntries.AsNoTracking()
-                .Where(e => chunk.Contains(e.CustomerId) && e.DebitSdg > 0 && e.EntryDateUtc < cutoffUtc)
-                .OrderBy(e => e.CustomerId).ThenBy(e => e.EntryDateUtc).ThenBy(e => e.Id)
-                .Select(e => new { e.CustomerId, e.EntryDateUtc, e.DebitSdg })
-                .ToListAsync(cancellationToken);
-            foreach (var customer in debts.GroupBy(d => d.CustomerId))
-            {
-                var t = totals[customer.Key];
-                var credits = t.Credits;
-                foreach (var debt in customer)
-                {
-                    if (credits >= debt.DebitSdg) { credits -= debt.DebitSdg; continue; }
-                    var date = LocalDate(debt.EntryDateUtc);
-                    result[customer.Key] = new OverdueDto(t.OldDebits - t.Credits, date, today.DayNumber - date.DayNumber);
-                    break;
-                }
-            }
+            var old = debts.Where(d => d.DateUtc < cutoffUtc).ToList();
+            if (old.Count == 0) continue;
+            var date = LocalDate(old[0].DateUtc);
+            result[customerId] = new OverdueDto(old.Sum(d => d.OpenSdg), date, today.DayNumber - date.DayNumber, CustomerDebts.Usd(old));
+            if (debtsOut is not null) debtsOut[customerId] = debts;
         }
         return result;
+    }
+
+    /// <summary>USD balance per customer at each open invoice's own rate (plan 12 §3); customers who owe nothing are left out (0).</summary>
+    private async Task<Dictionary<long, decimal>> UsdBalancesAsync(IEnumerable<Customer> customers, CancellationToken cancellationToken)
+    {
+        var owing = customers.Where(c => c.BalanceSdg > 0).Select(c => c.Id).ToList();
+        if (owing.Count == 0) return [];
+        return (await CustomerDebts.LoadAsync(db, owing, null, cancellationToken)).ToDictionary(x => x.Key, x => CustomerDebts.Usd(x.Value));
     }
 
     private static IQueryable<Customer> Matching(IQueryable<Customer> customers, string search)
@@ -451,9 +448,6 @@ internal sealed class CustomerService(
             .OrderByDescending(r => r.EffectiveFromUtc).ThenByDescending(r => r.Id)
             .Select(r => (decimal?)r.SdgPerUsd).FirstOrDefaultAsync(cancellationToken);
     }
-
-    /// <summary>Plan 09 Q1: the USD balance is the SDG balance at today's rate.</summary>
-    private static decimal? Usd(decimal sdg, decimal? rate) => rate is > 0 ? decimal.Round(sdg / rate.Value, 2) : null;
 
     private DateTime DayStartUtc(DateOnly day)
     {

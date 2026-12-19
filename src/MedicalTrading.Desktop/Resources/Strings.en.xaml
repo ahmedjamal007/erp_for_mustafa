@@ -490,6 +490,11 @@
     <sys:String x:Key="Cust.OverdueSummary">{0} overdue customers · overdue total {1} SDG</sys:String>
     <sys:String x:Key="Cust.OverdueHint">Double-click a customer to open their statement. Payments are counted against the oldest invoices first.</sys:String>
     <sys:String x:Key="Cust.Col.OverdueAmount">Overdue (SDG)</sys:String>
+    <sys:String x:Key="Cust.Col.OverdueAmountUsd">Overdue (USD)</sys:String>
+    <sys:String x:Key="Cust.Col.RemainingUsd">Remaining (USD)</sys:String>
+    <sys:String x:Key="Cust.DollarAccount">Dollar account</sys:String>
+    <sys:String x:Key="Cust.DollarAccountHint">Show the debts in US dollars, each invoice at the exchange rate of its own day.</sys:String>
+    <sys:String x:Key="Cust.OverdueSummaryUsd">{0} overdue customers · overdue total {1} USD</sys:String>
     <sys:String x:Key="Cust.Col.Days">Days</sys:String>
     <sys:String x:Key="Cust.Col.OldestUnpaid">Oldest unpaid</sys:String>
     <sys:String x:Key="Cust.OverdueBadge">Overdue {0} days</sys:String>

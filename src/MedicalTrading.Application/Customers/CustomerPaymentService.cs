@@ -65,8 +65,10 @@ internal sealed class CustomerPaymentService(
             ?? CustomerSettings.DefaultDebtAlertDays;
         OverdueDto? overdue = null;
         var old = open.Where(i => alertDays > 0 && i.Days > alertDays).ToList();
-        if (old.Count > 0) overdue = new OverdueDto(old.Sum(i => i.OpenSdg), rates.LocalDate(old[0].DateUtc), old[0].Days);
-        return new CustomerDebtDto(c.Id, c.Code, c.Name, c.Mobile, c.BalanceSdg, RateBook.Usd(c.BalanceSdg, rate), pending,
+        if (old.Count > 0)
+            overdue = new OverdueDto(old.Sum(i => i.OpenSdg), rates.LocalDate(old[0].DateUtc), old[0].Days, decimal.Round(old.Sum(i => i.OpenUsd), 2));
+        // Plan 12 §3: the USD balance is the sum of the open invoices at their own rates, not the balance at today's rate.
+        return new CustomerDebtDto(c.Id, c.Code, c.Name, c.Mobile, c.BalanceSdg, decimal.Round(open.Sum(i => i.OpenUsd), 2), pending,
             Math.Max(0, c.BalanceSdg - pending), rate, overdue, open);
     }
 
@@ -74,24 +76,13 @@ internal sealed class CustomerPaymentService(
         await db.IncomingCheques.Where(x => x.CustomerId == customerId && x.Status == ChequeStatus.Pending)
             .SumAsync(x => (decimal?)x.AmountSdg, cancellationToken) ?? 0;
 
-    /// <summary>The invoices the customer's payments do not cover yet: all credits settle the oldest debits first (as the overdue alert counts).</summary>
+    /// <summary>The invoices the customer's payments do not cover yet (<see cref="CustomerDebts"/>: own payments first, then oldest first).</summary>
     private async Task<List<CustomerOpenInvoiceDto>> OpenInvoicesAsync(long customerId, CancellationToken cancellationToken)
     {
-        var entries = db.CustomerLedgerEntries.AsNoTracking().Where(e => e.CustomerId == customerId);
-        var credits = await entries.SumAsync(e => (decimal?)e.CreditSdg, cancellationToken) ?? 0;
-        var debts = await entries.Where(e => e.DebitSdg > 0).OrderBy(e => e.EntryDateUtc).ThenBy(e => e.Id)
-            .Select(e => new { e.SourceId, e.DocumentNumber, e.EntryDateUtc, e.DebitSdg }).ToListAsync(cancellationToken);
+        var debts = (await CustomerDebts.LoadAsync(db, [customerId], null, cancellationToken)).GetValueOrDefault(customerId) ?? [];
         var today = rates.Today;
-        var open = new List<CustomerOpenInvoiceDto>();
-        foreach (var d in debts)
-        {
-            if (credits >= d.DebitSdg) { credits -= d.DebitSdg; continue; }
-            var left = d.DebitSdg - credits;
-            credits = 0;
-            open.Add(new CustomerOpenInvoiceDto(d.SourceId, d.DocumentNumber, d.EntryDateUtc, d.DebitSdg, left,
-                today.DayNumber - rates.LocalDate(d.EntryDateUtc).DayNumber));
-        }
-        return open;
+        return [.. debts.Select(d => new CustomerOpenInvoiceDto(d.SourceId, d.DocumentNumber, d.DateUtc, d.AmountSdg, d.OpenSdg,
+            today.DayNumber - rates.LocalDate(d.DateUtc).DayNumber, decimal.Round(d.OpenUsd, 2)))];
     }
 
     // ------------------------------------------------------------ create

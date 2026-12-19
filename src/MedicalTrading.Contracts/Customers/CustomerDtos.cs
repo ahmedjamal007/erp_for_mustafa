@@ -3,7 +3,7 @@ using MedicalTrading.Contracts.Inventory;
 
 namespace MedicalTrading.Contracts.Customers;
 
-/// <param name="BalanceUsd">SDG balance ÷ today's rate (plan 09 Q1); null when no exchange rate exists yet.</param>
+/// <param name="BalanceUsd">The balance in USD at each open invoice's own rate (plan 12 §3; today's rate is not used).</param>
 public record CustomerListItemDto(long Id, string Code, string Name, string? Mobile, decimal BalanceSdg, decimal? BalanceUsd, bool IsActive);
 
 public record CustomerDto(
@@ -29,12 +29,14 @@ public record StatementLineDto(
 
 /// <summary>كشف حساب (plan 09 §4). Dates are local calendar days of the Main Computer, inclusive; null = from the start / until now.</summary>
 /// <param name="TodayRate">Today's SDG per USD; null when no rate exists yet.</param>
+/// <param name="ClosingBalanceUsd">The closing balance in USD at each open debt's own rate (plan 12 §3), as at the end of the period.</param>
+/// <param name="BalanceUsd">Today's balance in USD at each open debt's own rate.</param>
 /// <param name="Overdue">Null when the customer is not overdue (or the alert is off). Always for today, whatever the period.</param>
 public record CustomerStatementDto(
     long CustomerId, string Code, string Name, string? Mobile, DateOnly? From, DateOnly? To,
     decimal OpeningBalanceSdg, decimal TotalDebitSdg, decimal TotalCreditSdg, decimal ClosingBalanceSdg,
     decimal? TodayRate, decimal? ClosingBalanceUsd, IReadOnlyList<StatementLineDto> Lines,
-    decimal BalanceSdg, int DebtAlertDays, OverdueDto? Overdue);
+    decimal BalanceSdg, int DebtAlertDays, OverdueDto? Overdue, decimal BalanceUsd);
 
 /// <summary>
 /// Plan 09 §8: the customer's credits applied to the oldest invoices first (for this calculation only).
@@ -42,13 +44,15 @@ public record CustomerStatementDto(
 /// <param name="AmountSdg">Unpaid part of invoices older than the alert days (D2).</param>
 /// <param name="OldestUnpaidDate">Local date of the oldest invoice not fully covered.</param>
 /// <param name="Days">Age of that invoice in days (D1).</param>
-public record OverdueDto(decimal AmountSdg, DateOnly OldestUnpaidDate, int Days);
+/// <param name="AmountUsd">The same unpaid part in USD, at each invoice's own rate (plan 12 §3.4).</param>
+public record OverdueDto(decimal AmountSdg, DateOnly OldestUnpaidDate, int Days, decimal AmountUsd);
 
 /// <summary>Autocomplete row of the customer transactions screen; <paramref name="Overdue"/> drives the red badge.</summary>
 public record CustomerLookupDto(long Id, string Code, string Name, string? Mobile, decimal BalanceSdg, bool IsActive, OverdueDto? Overdue);
 
 /// <summary>A row of the overdue customers list (sorted by days, most first).</summary>
-public record OverdueCustomerDto(long Id, string Code, string Name, string? Mobile, decimal BalanceSdg, OverdueDto Overdue);
+/// <param name="BalanceUsd">The whole balance in USD at each invoice's own rate.</param>
+public record OverdueCustomerDto(long Id, string Code, string Name, string? Mobile, decimal BalanceSdg, OverdueDto Overdue, decimal BalanceUsd);
 
 /// <param name="DebtAlertDays">0 = the alert is off.</param>
 public record CustomerSettingsDto(int DebtAlertDays, int Version);
@@ -87,7 +91,8 @@ public record CustomerPaymentQuery : PagedRequest
 }
 
 /// <summary>An invoice not yet covered by the customer's payments (credits applied to the oldest first).</summary>
-public record CustomerOpenInvoiceDto(long InvoiceId, string InvoiceNo, DateTime DateUtc, decimal AmountSdg, decimal OpenSdg, int Days);
+/// <param name="OpenUsd">What is unpaid, in USD at the invoice's own rate (plan 12 §3).</param>
+public record CustomerOpenInvoiceDto(long InvoiceId, string InvoiceNo, DateTime DateUtc, decimal AmountSdg, decimal OpenSdg, int Days, decimal OpenUsd);
 
 /// <param name="MaxPaymentSdg">Balance − pending cheques (plan 11 P11): the most the customer can pay now.</param>
 public record CustomerDebtDto(long CustomerId, string Code, string Name, string? Mobile, decimal BalanceSdg, decimal? BalanceUsd,

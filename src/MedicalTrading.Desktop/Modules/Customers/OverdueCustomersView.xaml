@@ -4,11 +4,22 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:cust="clr-namespace:MedicalTrading.Desktop.Modules.Customers"
+             xmlns:core="clr-namespace:MedicalTrading.Desktop.Core"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=cust:OverdueCustomersViewModel}">
+    <UserControl.Resources>
+        <core:BindingProxy x:Key="Proxy" Data="{Binding}" />
+        <Style x:Key="OverdueAmount" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource Brush.Error}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Resources>
     <DockPanel>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
             <Button DockPanel.Dock="Right" Command="{Binding RefreshCommand}" Content="{DynamicResource Cust.Refresh}" Padding="12,5" />
+            <!-- Plan 12 §3.4 (client, 2026-12-19): "Dollar account" shows the debts in USD only, at each invoice's own rate. -->
+            <CheckBox DockPanel.Dock="Right" IsChecked="{Binding DollarAccount}" Content="{DynamicResource Cust.DollarAccount}"
+                      ToolTip="{DynamicResource Cust.DollarAccountHint}" VerticalAlignment="Center" Margin="0,0,16,0" />
             <TextBlock Text="{Binding SummaryText}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
         </DockPanel>
         <TextBlock DockPanel.Dock="Top" Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}"
@@ -24,14 +35,18 @@
                 <DataGridTextColumn Header="{DynamicResource Inv.Col.Code}" Width="85" Binding="{Binding Code}" />
                 <DataGridTextColumn Header="{DynamicResource Cust.Name}" Width="*" Binding="{Binding Name}" />
                 <DataGridTextColumn Header="{DynamicResource Cust.Mobile}" Width="120" Binding="{Binding Mobile}" />
-                <DataGridTextColumn Header="{DynamicResource Cust.Col.OverdueAmount}" Width="130" Binding="{Binding Overdue.AmountSdg, StringFormat=#\,##0.##}">
-                    <DataGridTextColumn.ElementStyle>
-                        <Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource Brush.Error}" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
-                    </DataGridTextColumn.ElementStyle>
-                </DataGridTextColumn>
+                <DataGridTextColumn Header="{DynamicResource Cust.Col.OverdueAmount}" Width="130" Binding="{Binding Overdue.AmountSdg, StringFormat=#\,##0.##}"
+                                    ElementStyle="{StaticResource OverdueAmount}"
+                                    Visibility="{Binding Data.ShowSdg, Source={StaticResource Proxy}, Converter={StaticResource BoolToVisibility}}" />
+                <DataGridTextColumn Header="{DynamicResource Cust.Col.OverdueAmountUsd}" Width="130" Binding="{Binding Overdue.AmountUsd, StringFormat=#\,##0.##}"
+                                    ElementStyle="{StaticResource OverdueAmount}"
+                                    Visibility="{Binding Data.DollarAccount, Source={StaticResource Proxy}, Converter={StaticResource BoolToVisibility}}" />
                 <DataGridTextColumn Header="{DynamicResource Cust.Col.Days}" Width="90" Binding="{Binding Overdue.Days}" />
                 <DataGridTextColumn Header="{DynamicResource Cust.Col.OldestUnpaid}" Width="120" Binding="{Binding Overdue.OldestUnpaidDate, StringFormat=yyyy-MM-dd}" />
-                <DataGridTextColumn Header="{DynamicResource Cust.Col.BalanceSdg}" Width="120" Binding="{Binding BalanceSdg, StringFormat=#\,##0.##}" />
+                <DataGridTextColumn Header="{DynamicResource Cust.Col.BalanceSdg}" Width="120" Binding="{Binding BalanceSdg, StringFormat=#\,##0.##}"
+                                    Visibility="{Binding Data.ShowSdg, Source={StaticResource Proxy}, Converter={StaticResource BoolToVisibility}}" />
+                <DataGridTextColumn Header="{DynamicResource Cust.Col.BalanceUsd}" Width="120" Binding="{Binding BalanceUsd, StringFormat=#\,##0.##}"
+                                    Visibility="{Binding Data.DollarAccount, Source={StaticResource Proxy}, Converter={StaticResource BoolToVisibility}}" />
             </DataGrid.Columns>
         </DataGrid>
     </DockPanel>

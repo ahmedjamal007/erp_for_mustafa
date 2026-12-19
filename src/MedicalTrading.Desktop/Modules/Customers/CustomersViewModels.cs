@@ -249,6 +249,21 @@ public sealed partial class OverdueCustomersViewModel : ViewModelBase, ICustomer
 
     [ObservableProperty] public partial OverdueCustomerDto? Selected { get; set; }
     [ObservableProperty] public partial string? SummaryText { get; set; }
+    /// <summary>"Dollar account": amounts in USD at each invoice's own rate instead of SDG (plan 12 §3.4).</summary>
+    [ObservableProperty] public partial bool DollarAccount { get; set; }
+    public bool ShowSdg => !DollarAccount;
+
+    partial void OnDollarAccountChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowSdg));
+        ShowSummary();
+    }
+
+    private void ShowSummary() => SummaryText = Customers.Count == 0
+        ? _loc["Cust.NoOverdue"]
+        : DollarAccount
+            ? string.Format(CultureInfo.CurrentCulture, _loc["Cust.OverdueSummaryUsd"], Customers.Count, Numbers.Money(Customers.Sum(r => r.Overdue.AmountUsd)))
+            : string.Format(CultureInfo.CurrentCulture, _loc["Cust.OverdueSummary"], Customers.Count, Numbers.Money(Customers.Sum(r => r.Overdue.AmountSdg)));
 
     public Task LoadAsync() => RefreshAsync();
 
@@ -258,9 +273,7 @@ public sealed partial class OverdueCustomersViewModel : ViewModelBase, ICustomer
         var rows = await _api.GetOverdueAsync();
         Customers.Clear();
         foreach (var r in rows) Customers.Add(r);
-        SummaryText = rows.Count == 0
-            ? _loc["Cust.NoOverdue"]
-            : string.Format(CultureInfo.CurrentCulture, _loc["Cust.OverdueSummary"], rows.Count, Numbers.Money(rows.Sum(r => r.Overdue.AmountSdg)));
+        ShowSummary();
     }, _loc);
 
     [RelayCommand]
@@ -454,7 +467,7 @@ public sealed partial class CustomerStatementViewModel : ViewModelBase, ICustome
         CustomerTitle = $"{s.Code}  {s.Name}";
         CustomerDetail = s.Mobile;
         if (string.IsNullOrWhiteSpace(SearchText)) SetSearchText(s.Name);
-        BalanceText = CustTexts.Balance(_loc, s.BalanceSdg, s.TodayRate is > 0 ? decimal.Round(s.BalanceSdg / s.TodayRate.Value, 2) : null);
+        BalanceText = CustTexts.Balance(_loc, s.BalanceSdg, s.BalanceUsd); // USD at each invoice's own rate (plan 12 §3)
         OverdueWarning = s.Overdue is { } o
             ? string.Format(CultureInfo.CurrentCulture, _loc["Cust.OverdueWarning"], Numbers.Money(o.AmountSdg), o.Days,
                 InvTexts.Date(o.OldestUnpaidDate), s.DebtAlertDays)

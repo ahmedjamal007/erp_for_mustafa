@@ -103,20 +103,79 @@ public sealed class CustomerTests : IDisposable
         Assert.Empty((await _customers.CheckBalancesAsync(Ct)).Mismatches);
     }
 
+    /// <summary>A ledger row at its own rate (USD = SDG ÷ rate), as the POS and debt payments post them.</summary>
+    private async Task PostAtRateAsync(long customerId, CustomerEntryType type, long sourceId, decimal debit, decimal credit, decimal rate,
+        int daysAgo)
+    {
+        await _ledger.PostAsync(new CustomerPosting(customerId, type, sourceId, $"DOC-{sourceId}", _clock.UtcNow.AddDays(-daysAgo), debit, credit,
+            decimal.Round((debit + credit) / rate, 2), rate, null), Ct);
+        await _db.SaveChangesAsync(Ct);
+    }
+
     [Fact]
-    public async Task The_usd_balance_is_the_sdg_balance_at_todays_rate()
+    public async Task The_usd_balance_keeps_each_invoices_own_rate_and_payments_settle_the_oldest_first()
+    {
+        // The client's example (plan 12, Q4): 300,000 at 3,000 = 100 USD and 350,000 at 3,500 = 100 USD → 650,000 SDG / 200 USD.
+        var c = await AddAsync("Customer");
+        await PostAtRateAsync(c.Id, CustomerEntryType.Invoice, 1, 300_000m, 0, 3_000m, daysAgo: 40);
+        await PostAtRateAsync(c.Id, CustomerEntryType.Invoice, 2, 350_000m, 0, 3_500m, daysAgo: 10);
+        _db.ExchangeRates.Add(new ExchangeRate { SdgPerUsd = 6_000m, EffectiveFromUtc = _clock.UtcNow.AddHours(-1) }); // today's rate is not used
+        await _db.SaveChangesAsync(Ct);
+
+        var before = await _customers.GetAsync(c.Id, Ct);
+        Assert.Equal((650_000m, 200m), (before.BalanceSdg, before.BalanceUsd));
+        Assert.Equal(200m, Assert.Single((await _customers.SearchAsync(new CustomerQuery(), Ct)).Items).BalanceUsd);
+
+        // Overdue (N = 30): only the first invoice, in USD at its own rate; the whole balance in USD next to it.
+        var overdue = Assert.Single(await _customers.GetOverdueAsync(Ct));
+        Assert.Equal((300_000m, 100m, 200m), (overdue.Overdue.AmountSdg, overdue.Overdue.AmountUsd, overdue.BalanceUsd));
+
+        // 300,000 settles the oldest invoice completely; then half of the second leaves 50 USD.
+        await PostAtRateAsync(c.Id, CustomerEntryType.DebtPayment, 3, 0, 300_000m, 6_000m, daysAgo: 2);
+        Assert.Equal((350_000m, 100m), ((await _customers.GetAsync(c.Id, Ct)).BalanceSdg, (await _customers.GetAsync(c.Id, Ct)).BalanceUsd));
+        Assert.Empty(await _customers.GetOverdueAsync(Ct));
+        await PostAtRateAsync(c.Id, CustomerEntryType.DebtPayment, 4, 0, 175_000m, 6_000m, daysAgo: 1);
+        Assert.Equal(50m, (await _customers.GetAsync(c.Id, Ct)).BalanceUsd);
+
+        // A statement that ends before the payments shows the USD of that day.
+        var past = await _customers.GetStatementAsync(c.Id, null, DateOnly.FromDateTime(_clock.UtcNow.AddDays(-5)), Ct);
+        Assert.Equal((650_000m, 200m, 50m), (past.ClosingBalanceSdg, past.ClosingBalanceUsd, past.BalanceUsd));
+
+        await PostAtRateAsync(c.Id, CustomerEntryType.DebtPayment, 5, 0, 175_000m, 6_000m, daysAgo: 0);
+        Assert.Equal(0m, (await _customers.GetAsync(c.Id, Ct)).BalanceUsd);
+    }
+
+    [Fact]
+    public async Task Money_paid_on_an_invoice_settles_that_invoice_not_an_older_debt()
     {
         var c = await AddAsync("Customer");
-        await PostAsync(c.Id, CustomerEntryType.Invoice, 1, 500_000m, 0);
-        Assert.Null((await _customers.GetAsync(c.Id, Ct)).BalanceUsd); // no rate entered yet
+        await PostAtRateAsync(c.Id, CustomerEntryType.Invoice, 1, 300_000m, 0, 3_000m, daysAgo: 40);
+        // A new sale paid in full at the counter: the old debt is still unpaid (and still overdue).
+        await PostAtRateAsync(c.Id, CustomerEntryType.Invoice, 2, 350_000m, 0, 3_500m, daysAgo: 1);
+        await PostAtRateAsync(c.Id, CustomerEntryType.InvoicePayment, 2, 0, 350_000m, 3_500m, daysAgo: 1);
 
-        _db.ExchangeRates.Add(new ExchangeRate { SdgPerUsd = 5000m, EffectiveFromUtc = _clock.UtcNow.AddDays(-7) });
-        _db.ExchangeRates.Add(new ExchangeRate { SdgPerUsd = 5500m, EffectiveFromUtc = _clock.UtcNow.AddHours(-1) });
-        await _db.SaveChangesAsync(Ct);
-        Assert.Equal(90.91m, (await _customers.GetAsync(c.Id, Ct)).BalanceUsd);
+        Assert.Equal(100m, (await _customers.GetAsync(c.Id, Ct)).BalanceUsd);
+        var overdue = Assert.Single(await _customers.GetOverdueAsync(Ct));
+        Assert.Equal((300_000m, 100m, 40), (overdue.Overdue.AmountSdg, overdue.Overdue.AmountUsd, overdue.Overdue.Days));
+    }
 
-        await PostAsync(c.Id, CustomerEntryType.DebtPayment, 2, 0, 500_000m);
-        Assert.Equal(0m, (await _customers.GetAsync(c.Id, Ct)).BalanceUsd); // plan 09 Q1: SDG 0 means USD 0
+    [Fact]
+    public void A_cleared_cheque_of_an_invoice_settles_that_invoice_and_other_money_the_oldest()
+    {
+        var day = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
+        CustomerDebts.Row R(long id, CustomerEntryType type, long source, decimal debit, decimal credit, decimal usd, long? invoice = null) =>
+            new(id, day.AddDays(id), type, source, $"DOC-{source}", debit, credit, usd, invoice);
+
+        var open = CustomerDebts.Settle(
+        [
+            R(1, CustomerEntryType.Invoice, 10, 300m, 0, 3m),
+            R(2, CustomerEntryType.Invoice, 11, 400m, 0, 5m),
+            R(3, CustomerEntryType.ChequeCleared, 90, 0, 100m, 1m, invoice: 11), // the cheque given with invoice 11
+            R(4, CustomerEntryType.DebtPayment, 91, 0, 150m, 1m),               // settles the oldest
+        ]);
+
+        Assert.Equal([(10L, 150m, 1.5m), (11L, 300m, 3.75m)], open.Select(d => (d.SourceId, d.OpenSdg, d.OpenUsd)));
+        Assert.Equal(5.25m, CustomerDebts.Usd(open));
     }
 
     [Fact]

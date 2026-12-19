@@ -51,6 +51,7 @@
                         <DataGridTextColumn Header="{DynamicResource Inv.Col.Date}" Binding="{Binding DateUtc, Converter={StaticResource UtcToLocal}}" Width="130" />
                         <DataGridTextColumn Header="{DynamicResource Pos.Col.Total}" Binding="{Binding AmountSdg, StringFormat=#\,##0.##}" Width="110" />
                         <DataGridTextColumn Header="{DynamicResource Pur.Remaining}" Binding="{Binding OpenSdg, StringFormat=#\,##0.##}" Width="110" />
+                        <DataGridTextColumn Header="{DynamicResource Cust.Col.RemainingUsd}" Binding="{Binding OpenUsd, StringFormat=#\,##0.##}" Width="100" />
                         <DataGridTextColumn Header="{DynamicResource Cust.Col.Days}" Binding="{Binding Days}" Width="*" />
                     </DataGrid.Columns>
                 </DataGrid>
