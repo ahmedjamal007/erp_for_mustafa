@@ -48,8 +48,10 @@ public sealed partial class SalesInvoicesViewModel(SalesApi api, LocalizationSer
         });
         Invoices.Clear();
         foreach (var i in page.Items) Invoices.Add(i);
-        Summary = string.Format(CultureInfo.CurrentCulture, loc["Pos.InvoicesSummary"], page.TotalCount,
-            Numbers.Money(page.Items.Sum(i => i.NetSdg)), Numbers.Money(page.Items.Sum(i => i.RemainingSdg)));
+        // R20: today's figures only, counted on the server (not from the list above, which follows the search).
+        var today = await api.GetTodaySummaryAsync();
+        Summary = string.Format(CultureInfo.CurrentCulture, loc["Pos.TodaySummary"], today.Count, today.CashCount, Numbers.Money(today.CashNetSdg),
+            today.CreditCount, Numbers.Money(today.CreditNetSdg));
     }, loc);
 
     [RelayCommand]

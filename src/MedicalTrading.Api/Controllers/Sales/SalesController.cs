@@ -71,6 +71,9 @@ public sealed class SalesInvoicesController(ISalesService sales) : ApiController
     [HttpGet(ApiRoutes.Sales.Invoices)]
     public Task<PagedResult<SalesInvoiceListItemDto>> Search([FromQuery] SalesInvoiceQuery query, CancellationToken ct) => sales.SearchInvoicesAsync(query, ct);
 
+    [HttpGet(ApiRoutes.Sales.InvoicesToday)]
+    public Task<SalesTodaySummaryDto> Today(CancellationToken ct) => sales.GetTodaySummaryAsync(ct);
+
     [HttpGet(ApiRoutes.Sales.Invoice)]
     public Task<SalesInvoiceDto> Get(long id, CancellationToken ct) => sales.GetInvoiceAsync(id, ct);
 

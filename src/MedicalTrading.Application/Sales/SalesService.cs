@@ -47,6 +47,9 @@ public interface ISalesService
     Task<SalesInvoiceDto> ConfirmAsync(long id, ConfirmDraftRequest request, CancellationToken cancellationToken = default);
 
     Task<PagedResult<SalesInvoiceListItemDto>> SearchInvoicesAsync(SalesInvoiceQuery query, CancellationToken cancellationToken = default);
+
+    /// <summary>Today's invoices only, counted and summed in the database (R20): all, cash (nothing remaining), credit.</summary>
+    Task<SalesTodaySummaryDto> GetTodaySummaryAsync(CancellationToken cancellationToken = default);
     Task<SalesInvoiceDto> GetInvoiceAsync(long id, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -425,6 +428,23 @@ internal sealed class SalesService(
     }
 
     // ================================================================ invoices
+
+    public async Task<SalesTodaySummaryDto> GetTodaySummaryAsync(CancellationToken cancellationToken = default)
+    {
+        var userId = RequireUser();
+        var today = Today();
+        var from = DayStartUtc(today);
+        var to = DayStartUtc(today.AddDays(1));
+        var invoices = db.SalesInvoices.AsNoTracking().Where(i => i.ConfirmedAtUtc >= from && i.ConfirmedAtUtc < to);
+        if (!await CanSeeAllInvoicesAsync(cancellationToken)) invoices = invoices.Where(i => i.CashierUserId == userId);
+        var cash = invoices.Where(i => i.RemainingSdg <= 0);
+        var credit = invoices.Where(i => i.RemainingSdg > 0);
+        var cashCount = await cash.CountAsync(cancellationToken);
+        var cashNet = await cash.SumAsync(i => (decimal?)i.NetSdg, cancellationToken) ?? 0;
+        var creditCount = await credit.CountAsync(cancellationToken);
+        var creditNet = await credit.SumAsync(i => (decimal?)i.NetSdg, cancellationToken) ?? 0;
+        return new SalesTodaySummaryDto(cashCount + creditCount, cashCount, cashNet, creditCount, creditNet);
+    }
 
     public async Task<PagedResult<SalesInvoiceListItemDto>> SearchInvoicesAsync(SalesInvoiceQuery query, CancellationToken cancellationToken = default)
     {

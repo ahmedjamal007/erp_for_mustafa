@@ -607,7 +607,7 @@ Remaining on the customer: {3}</sys:String>
     <sys:String x:Key="Pos.Find">Find</sys:String>
     <sys:String x:Key="Pos.OpenInvoice">Open invoice</sys:String>
     <sys:String x:Key="Pos.InvoiceSearchHint">Invoice no., customer name, phone or code</sys:String>
-    <sys:String x:Key="Pos.InvoicesSummary">{0} invoice(s)  ·  net {1}  ·  remaining on customers {2}</sys:String>
+    <sys:String x:Key="Pos.TodaySummary">{0} invoice(s) today  ·  Cash invoices: {1} · {2} SDG  ·  Credit invoices: {3} · {4} SDG</sys:String>
     <sys:String x:Key="Pos.Warn.ProductMissing">Line {0}: the product no longer exists. Remove the line.</sys:String>
     <sys:String x:Key="Pos.Warn.ProductDisabled">{0} is disabled and cannot be sold.</sys:String>
     <sys:String x:Key="Pos.Warn.NoChangePrice">{0}: you may not change the selling price.</sys:String>

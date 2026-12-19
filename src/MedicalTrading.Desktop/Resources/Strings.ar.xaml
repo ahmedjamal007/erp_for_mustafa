@@ -607,7 +607,7 @@
     <sys:String x:Key="Pos.Find">بحث</sys:String>
     <sys:String x:Key="Pos.OpenInvoice">فتح الفاتورة</sys:String>
     <sys:String x:Key="Pos.InvoiceSearchHint">رقم الفاتورة أو اسم العميل أو هاتفه أو كوده</sys:String>
-    <sys:String x:Key="Pos.InvoicesSummary">{0} فاتورة  ·  الصافي {1}  ·  المتبقي على العملاء {2}</sys:String>
+    <sys:String x:Key="Pos.TodaySummary">{0} فاتورة اليوم  ·  فواتير نقدية: {1} · {2} ج.س  ·  فواتير آجلة: {3} · {4} ج.س</sys:String>
     <sys:String x:Key="Pos.Warn.ProductMissing">السطر {0}: الصنف لم يعد موجوداً. احذف السطر.</sys:String>
     <sys:String x:Key="Pos.Warn.ProductDisabled">{0} موقوف ولا يمكن بيعه.</sys:String>
     <sys:String x:Key="Pos.Warn.NoChangePrice">{0}: ليست لديك صلاحية تعديل سعر البيع.</sys:String>

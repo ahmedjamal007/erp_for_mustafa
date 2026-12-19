@@ -49,6 +49,9 @@ public sealed class SalesApi(ApiConnection api)
     public Task<SalesInvoiceDto> ConfirmAsync(long id, ConfirmDraftRequest request, CancellationToken ct = default) =>
         api.PostAsync<ConfirmDraftRequest, SalesInvoiceDto>(ApiRoutes.WithId(ApiRoutes.Sales.ConfirmDraft, id), request, ct);
 
+    public Task<SalesTodaySummaryDto> GetTodaySummaryAsync(CancellationToken ct = default) =>
+        api.GetAsync<SalesTodaySummaryDto>(ApiRoutes.Sales.InvoicesToday, ct);
+
     public Task<PagedResult<SalesInvoiceListItemDto>> SearchInvoicesAsync(SalesInvoiceQuery query, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(query);

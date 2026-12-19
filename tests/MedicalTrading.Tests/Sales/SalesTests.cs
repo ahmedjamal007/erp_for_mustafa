@@ -302,6 +302,28 @@ public sealed class SalesTests : IDisposable
     }
 
     [Fact]
+    public async Task Todays_summary_counts_only_todays_invoices_split_into_cash_and_credit()
+    {
+        await _t.SeedAsync();
+        var customer = await _t.CustomerAsync();
+        var (product, _) = await _t.StockedProductAsync(price: 100m, quantity: 50);
+
+        _t.Clock.UtcNow = _t.Clock.UtcNow.AddDays(-1);
+        await _t.ConfirmAsync(await _t.DraftAsync(customer, [Line(product, 5)])); // yesterday: not counted
+        _t.Clock.UtcNow = _t.Clock.UtcNow.AddDays(1);
+        await _t.ConfirmAsync(await _t.DraftAsync(customer, [Line(product, 2)], [Cash(200)]));                 // cash 200
+        await _t.ConfirmAsync(await _t.DraftAsync(customer, [Line(product, 1)], [Transfer(100, _t.SdgAccountId)])); // cash 100 (paid, any method)
+        await _t.ConfirmAsync(await _t.DraftAsync(customer, [Line(product, 3)], [Cash(100)]));                 // credit 300 (200 left)
+        await _t.ConfirmAsync(await _t.DraftAsync(customer, [Line(product, 4)]));                              // credit 400
+
+        Assert.Equal(new SalesTodaySummaryDto(4, 2, 300m, 2, 700m), await _t.Sales.GetTodaySummaryAsync(Ct));
+
+        // A cashier without view-all sees only their own invoices.
+        _t.UseCashier();
+        Assert.Equal(new SalesTodaySummaryDto(0, 0, 0m, 0, 0m), await _t.Sales.GetTodaySummaryAsync(Ct));
+    }
+
+    [Fact]
     public async Task Cached_balances_equal_the_sum_of_their_movements()
     {
         await _t.SeedAsync();

@@ -83,6 +83,8 @@ public static class ApiRoutes
         public const string SavePending = Draft + "/pending";
         public const string TakePending = Draft + "/take";
         public const string Invoices = Prefix + "/invoices";
+        /// <summary>Today's counts and totals (cash / credit), R20.</summary>
+        public const string InvoicesToday = Invoices + "/today";
         public const string Invoice = Invoices + "/{id}";
         public const string InvoicePrint = Invoice + "/print";
     }
