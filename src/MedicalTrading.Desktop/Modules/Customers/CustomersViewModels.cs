@@ -335,7 +335,9 @@ public sealed partial class CustomerStatementViewModel : ViewModelBase, ICustome
     [ObservableProperty] public partial long? CustomerId { get; set; }
     [ObservableProperty] public partial string? CustomerTitle { get; set; }
     [ObservableProperty] public partial string? CustomerDetail { get; set; }
-    [ObservableProperty] public partial string? BalanceText { get; set; }
+    /// <summary>R23: the balance in SDG first, then in USD on its own line (at each open invoice's own rate, never today's).</summary>
+    [ObservableProperty] public partial string? BalanceSdgText { get; set; }
+    [ObservableProperty] public partial string? BalanceUsdText { get; set; }
     [ObservableProperty] public partial string? OverdueWarning { get; set; }
     [ObservableProperty] public partial DateTime? FromDate { get; set; }
     [ObservableProperty] public partial DateTime? ToDate { get; set; }
@@ -467,7 +469,8 @@ public sealed partial class CustomerStatementViewModel : ViewModelBase, ICustome
         CustomerTitle = $"{s.Code}  {s.Name}";
         CustomerDetail = s.Mobile;
         if (string.IsNullOrWhiteSpace(SearchText)) SetSearchText(s.Name);
-        BalanceText = CustTexts.Balance(_loc, s.BalanceSdg, s.BalanceUsd); // USD at each invoice's own rate (plan 12 §3)
+        BalanceSdgText = CustTexts.Sdg(_loc, s.BalanceSdg);
+        BalanceUsdText = CustTexts.Usd(_loc, s.BalanceUsd); // USD at each invoice's own rate (plan 12 §3)
         OverdueWarning = s.Overdue is { } o
             ? string.Format(CultureInfo.CurrentCulture, _loc["Cust.OverdueWarning"], Numbers.Money(o.AmountSdg), o.Days,
                 InvTexts.Date(o.OldestUnpaidDate), s.DebtAlertDays)
@@ -482,12 +485,19 @@ public sealed partial class CustomerStatementViewModel : ViewModelBase, ICustome
     }
 }
 
+/// <summary>
+/// A customer's balance as two figures, SDG first, then USD (R23). The USD figure is the sum of each open invoice's USD at that invoice's
+/// own rate (plan 12 §3); it is never today's rate.
+/// </summary>
 internal static class CustTexts
 {
-    public static string Balance(LocalizationService loc, decimal sdg, decimal? usd) =>
-        usd is { } u
-            ? string.Format(CultureInfo.CurrentCulture, loc["Cust.BalanceBoth"], Numbers.Money(sdg), Numbers.Money(u))
-            : string.Format(CultureInfo.CurrentCulture, loc["Cust.BalanceSdgOnly"], Numbers.Money(sdg));
+    public static string Sdg(LocalizationService loc, decimal sdg) =>
+        string.Format(CultureInfo.CurrentCulture, loc["Cust.BalanceInSdg"], Numbers.Money(sdg));
+
+    public static string Usd(LocalizationService loc, decimal? usd) =>
+        string.Format(CultureInfo.CurrentCulture, loc["Cust.BalanceInUsd"], usd is { } u ? "$ " + Numbers.Money(u) : "-");
+
+    public static string Balance(LocalizationService loc, decimal sdg, decimal? usd) => Sdg(loc, sdg) + "  ·  " + Usd(loc, usd);
 }
 
 /// <summary>Customer list import from Excel (plan 09 C7): name, mobile, address. Balances are not imported (Q4).</summary>

@@ -63,7 +63,8 @@
                     <Run Text="  " />
                     <Run Text="{Binding CustomerDetail, Mode=OneWay}" Foreground="{StaticResource Brush.Muted}" />
                 </TextBlock>
-                <TextBlock Text="{Binding BalanceText}" FontWeight="SemiBold" Foreground="{StaticResource Brush.Brand}" Margin="0,2,0,0" />
+                <TextBlock Text="{Binding BalanceSdgText}" FontWeight="SemiBold" FontSize="15" Foreground="{StaticResource Brush.Brand}" Margin="0,4,0,0" />
+                <TextBlock Text="{Binding BalanceUsdText}" FontWeight="SemiBold" FontSize="15" Foreground="{StaticResource Brush.Brand}" Margin="0,2,0,0" />
 
                 <!-- Overdue warning (plan 09 §8) -->
                 <Border Background="#FDECEA" BorderBrush="{StaticResource Brush.Error}" BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="0,10,0,0"

@@ -452,8 +452,8 @@
     <sys:String x:Key="Cust.Deleted">Customer deleted.</sys:String>
     <sys:String x:Key="Cust.BalancesOk">All {0} customer balances match their ledgers.</sys:String>
     <sys:String x:Key="Cust.BalancesWrong">Some balances do not match their ledgers:</sys:String>
-    <sys:String x:Key="Cust.BalanceBoth">Balance {0} SDG ({1} USD at today's rate)</sys:String>
-    <sys:String x:Key="Cust.BalanceSdgOnly">Balance {0} SDG</sys:String>
+    <sys:String x:Key="Cust.BalanceInSdg">Balance in SDG: {0}</sys:String>
+    <sys:String x:Key="Cust.BalanceInUsd">Balance in USD: {0}</sys:String>
     <sys:String x:Key="Cust.Statement">Customer statement</sys:String>
     <sys:String x:Key="Cust.StatementSummary">Opening {0} · debit {1} · credit {2} · {3}</sys:String>
     <sys:String x:Key="Cust.EmptyStatement">No transactions yet: invoices, payments and cheques will appear here once sales start.</sys:String>

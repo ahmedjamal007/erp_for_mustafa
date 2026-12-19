@@ -452,8 +452,8 @@
     <sys:String x:Key="Cust.Deleted">تم حذف العميل.</sys:String>
     <sys:String x:Key="Cust.BalancesOk">أرصدة جميع العملاء ({0}) مطابقة لحساباتهم.</sys:String>
     <sys:String x:Key="Cust.BalancesWrong">بعض الأرصدة غير مطابقة لحساباتها:</sys:String>
-    <sys:String x:Key="Cust.BalanceBoth">الرصيد {0} جنيه ({1} دولار بسعر اليوم)</sys:String>
-    <sys:String x:Key="Cust.BalanceSdgOnly">الرصيد {0} جنيه</sys:String>
+    <sys:String x:Key="Cust.BalanceInSdg">الرصيد بالجنيه: {0}</sys:String>
+    <sys:String x:Key="Cust.BalanceInUsd">الرصيد بالدولار: {0}</sys:String>
     <sys:String x:Key="Cust.Statement">كشف حساب عميل</sys:String>
     <sys:String x:Key="Cust.StatementSummary">افتتاحي {0} · مدين {1} · دائن {2} · {3}</sys:String>
     <sys:String x:Key="Cust.EmptyStatement">لا توجد معاملات بعد: ستظهر الفواتير والمدفوعات والشيكات هنا بعد بدء المبيعات.</sys:String>
