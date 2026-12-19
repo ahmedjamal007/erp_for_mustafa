@@ -11,6 +11,8 @@ public enum NotificationType
     BackupProblem = 20,
     ExchangeRateNotSet = 21,
     SupplierInvoicesDue = 30,
+    PendingInvoicesBeforeClosing = 40,
+    PendingInvoicesFromYesterday = 41,
 }
 
 public enum NotificationSeverity

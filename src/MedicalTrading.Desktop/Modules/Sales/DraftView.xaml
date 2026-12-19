@@ -227,6 +227,14 @@
             <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                 <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" TextWrapping="Wrap"
                            Visibility="{Binding ErrorMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+                <!-- Plan 13: keep the invoice for later in "Pending invoices"; nothing is posted until it is confirmed. -->
+                <Button Command="{Binding SavePendingCommand}" Padding="10,6" FontSize="14" Margin="0,6,0,0"
+                        ToolTip="{Binding SavePendingToolTip}" ToolTipService.ShowOnDisabled="True">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE74E;" Style="{StaticResource Text.Icon}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="{DynamicResource Pos.SavePending}" />
+                    </StackPanel>
+                </Button>
                 <Button Command="{Binding ConfirmCommand}" Padding="10,10" FontSize="16" FontWeight="SemiBold" Margin="0,6,0,0"
                         Background="{StaticResource Brush.Brand}" Foreground="{StaticResource Brush.BrandForeground}"
                         ToolTip="{Binding ConfirmToolTip}" ToolTipService.ShowOnDisabled="True">

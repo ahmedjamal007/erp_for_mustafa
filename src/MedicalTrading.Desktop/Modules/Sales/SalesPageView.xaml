@@ -9,6 +9,7 @@
     <UserControl.Resources>
         <DataTemplate DataType="{x:Type sales:PosViewModel}"><sales:PosView /></DataTemplate>
         <DataTemplate DataType="{x:Type sales:SalesInvoicesViewModel}"><sales:SalesInvoicesView /></DataTemplate>
+        <DataTemplate DataType="{x:Type sales:PendingInvoicesViewModel}"><sales:PendingInvoicesView /></DataTemplate>
     </UserControl.Resources>
     <DockPanel Margin="20,12">
         <TabControl ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}">

@@ -28,6 +28,8 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
     private readonly NavigationItem? _settingsItem;
     private readonly NavigationItem? _inventoryItem;
     private readonly NavigationItem? _administrationItem;
+    private readonly NavigationItem? _salesItem;
+    private readonly IServiceProvider _services;
     private readonly NotificationsHubClient _hub;
 
     public MainViewModel(SystemApi systemApi, CompanyApi companyApi, ExchangeRatesApi ratesApi, BackupApi backupApi, AuthSession session,
@@ -42,6 +44,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         _endpoint = endpoint;
         _dialogs = dialogs;
         _loc = loc;
+        _services = services;
         CompanyName = settings.CompanyName;
         Notifications = notifications;
         _hub = hub;
@@ -65,7 +68,7 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         List<NavigationItem?> items =
         [
             new(loc["Nav.Home"], "", null, () => new HomePageViewModel($"{loc["Home.Welcome"]}, {UserFullName}", loc["Home.Body"])),
-            Modules.Sales.SalesPageViewModel.IsAvailableTo(session)
+            _salesItem = Modules.Sales.SalesPageViewModel.IsAvailableTo(session)
                 ? new(loc["Nav.Sales"], "", null, () => salesPage ??= services.GetRequiredService<Modules.Sales.SalesPageViewModel>()) : null,
             _inventoryItem,
             Modules.Customers.CustomersPageViewModel.IsAvailableTo(session)
@@ -158,6 +161,8 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
                 Notifications.IsOpen = true;
                 return;
             }
+            if (await CheckPendingInvoicesAsync())
+                return;
             if (await CheckBackupAsync())
                 return;
             var current = await _ratesApi.GetCurrentAsync();
@@ -173,6 +178,32 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
         {
             // The status bar shows the connection state; the next server check retries.
         }
+    }
+
+    /// <summary>
+    /// Plan 13: when the system is opened, POS users hear about invoices saved as pending before today and may review them at once.
+    /// </summary>
+    /// <returns>True when the user chose to open Pending invoices.</returns>
+    private async Task<bool> CheckPendingInvoicesAsync()
+    {
+        if (!_session.Has(Permissions.Sales.Pos) || _salesItem is null)
+            return false;
+        var pending = await _services.GetRequiredService<SalesApi>().GetPendingAsync();
+        var today = DateTime.Today;
+        var old = pending.Where(p => p.SavedAtUtc.ToLocalTime().Date < today).ToList();
+        if (old.Count == 0)
+            return false;
+        var key = old.Any(p => p.SavedAtUtc.ToLocalTime().Date < today.AddDays(-1)) ? "Pos.Pending.SignInOlder" : "Pos.Pending.SignIn";
+        if (!_dialogs.Confirm(string.Format(System.Globalization.CultureInfo.CurrentCulture, _loc[key], old.Count)))
+            return false;
+        ShowPendingInvoices();
+        return true;
+    }
+
+    private void ShowPendingInvoices()
+    {
+        SelectedItem = _salesItem;
+        (CurrentPage as Modules.Sales.SalesPageViewModel)?.ShowPending();
     }
 
     /// <returns>True when the user chose to open the Backup tab.</returns>
@@ -216,6 +247,10 @@ public sealed partial class MainViewModel : ViewModelBase, IDisposable
             case Contracts.Notifications.NotificationTypeDto.BackupProblem when _settingsItem is not null:
                 SelectedItem = _settingsItem;
                 (CurrentPage as SettingsPageViewModel)?.ShowBackup();
+                break;
+            case Contracts.Notifications.NotificationTypeDto.PendingInvoicesBeforeClosing
+                or Contracts.Notifications.NotificationTypeDto.PendingInvoicesFromYesterday when _salesItem is not null:
+                ShowPendingInvoices();
                 break;
             case Contracts.Notifications.NotificationTypeDto.ExchangeRateNotSet when _settingsItem is not null:
                 SelectedItem = _settingsItem;

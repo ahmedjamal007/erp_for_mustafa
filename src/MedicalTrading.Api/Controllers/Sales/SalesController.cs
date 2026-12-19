@@ -45,6 +45,19 @@ public sealed class SalesController(ISalesService sales, ICustomerService custom
         return NoContent();
     }
 
+    [HttpGet(ApiRoutes.Sales.PendingDrafts)]
+    public Task<IReadOnlyList<PendingInvoiceDto>> Pending(CancellationToken ct) => sales.GetPendingAsync(ct);
+
+    [HttpPost(ApiRoutes.Sales.SavePending)]
+    public async Task<IActionResult> SavePending(long id, SavePendingRequest request, CancellationToken ct)
+    {
+        await sales.SavePendingAsync(id, request, ct);
+        return NoContent();
+    }
+
+    [HttpPost(ApiRoutes.Sales.TakePending)]
+    public Task<DraftDto> TakePending(long id, CancellationToken ct) => sales.TakePendingAsync(id, ct);
+
     [HttpPost(ApiRoutes.Sales.ConfirmDraft)]
     public Task<SalesInvoiceDto> Confirm(long id, ConfirmDraftRequest request, CancellationToken ct) => sales.ConfirmAsync(id, request, ct);
 }

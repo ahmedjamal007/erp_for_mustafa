@@ -34,6 +34,14 @@ public class PosDraft : Entity
     /// <summary>Set when confirmed: a repeated Confirm returns this invoice (exactly once).</summary>
     public long? ConfirmedInvoiceId { get; set; }
 
+    /// <summary>
+    /// Set by "Save invoice" (plan 13): the draft leaves its owner's tabs and waits in "Pending invoices", where any POS user may take it
+    /// back, confirm or delete it. Still a draft: no stock, money, debt or report effect.
+    /// </summary>
+    public DateTime? PendingAtUtc { get; set; }
+    public long? PendingByUserId { get; set; }
+    public bool IsPending => PendingAtUtc is not null;
+
     public DateTime CreatedAtUtc { get; set; }
     public DateTime UpdatedAtUtc { get; set; }
 

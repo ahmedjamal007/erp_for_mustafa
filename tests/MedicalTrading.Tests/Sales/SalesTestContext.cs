@@ -73,7 +73,7 @@ internal sealed class SalesTestContext : IDisposable
         var treasuryLedger = new TreasuryLedger(Db, locks, user, Clock);
         Customers = new CustomerService(Db, locks, Permissions, Clock, _cache, new FakeLiveEvents());
         Treasury = new TreasuryService(Db, locks, treasuryLedger, Clock);
-        Sales = new SalesService(Db, locks, user, Permissions, Customers, customerLedger, treasuryLedger, Clock);
+        Sales = new SalesService(Db, locks, user, Permissions, Customers, customerLedger, treasuryLedger, Inv.Notifications, Clock);
     }
 
     public async Task SeedAsync()

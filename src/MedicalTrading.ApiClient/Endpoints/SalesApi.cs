@@ -37,6 +37,15 @@ public sealed class SalesApi(ApiConnection api)
 
     public Task DeleteDraftAsync(long id, CancellationToken ct = default) => api.DeleteAsync(ApiRoutes.WithId(ApiRoutes.Sales.Draft, id), ct);
 
+    public Task<IReadOnlyList<PendingInvoiceDto>> GetPendingAsync(CancellationToken ct = default) =>
+        api.GetAsync<IReadOnlyList<PendingInvoiceDto>>(ApiRoutes.Sales.PendingDrafts, ct);
+
+    public Task SavePendingAsync(long id, SavePendingRequest request, CancellationToken ct = default) =>
+        api.PostAsync(ApiRoutes.WithId(ApiRoutes.Sales.SavePending, id), request, ct);
+
+    public Task<DraftDto> TakePendingAsync(long id, CancellationToken ct = default) =>
+        api.PostAsync<object, DraftDto>(ApiRoutes.WithId(ApiRoutes.Sales.TakePending, id), new { }, ct);
+
     public Task<SalesInvoiceDto> ConfirmAsync(long id, ConfirmDraftRequest request, CancellationToken ct = default) =>
         api.PostAsync<ConfirmDraftRequest, SalesInvoiceDto>(ApiRoutes.WithId(ApiRoutes.Sales.ConfirmDraft, id), request, ct);
 

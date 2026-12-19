@@ -3,6 +3,7 @@ using MedicalTrading.Application.Abstractions;
 using MedicalTrading.Application.Common.Exceptions;
 using MedicalTrading.Application.Customers;
 using MedicalTrading.Application.Inventory;
+using MedicalTrading.Application.Notifications;
 using MedicalTrading.Application.Treasury;
 using MedicalTrading.Contracts.Common;
 using MedicalTrading.Contracts.Customers;
@@ -30,7 +31,17 @@ public interface ISalesService
     Task<DraftDto> CreateDraftAsync(CancellationToken cancellationToken = default);
     Task<DraftDto> GetDraftAsync(long id, CancellationToken cancellationToken = default);
     Task<DraftDto> SaveDraftAsync(long id, SaveDraftRequest request, CancellationToken cancellationToken = default);
+    /// <summary>Deletes a draft: your own, or any pending invoice (plan 13).</summary>
     Task DeleteDraftAsync(long id, CancellationToken cancellationToken = default);
+
+    /// <summary>"Save invoice" (plan 13): the draft leaves your tabs and waits in Pending invoices. Needs a customer and an item.</summary>
+    Task SavePendingAsync(long id, SavePendingRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Every pending invoice, oldest first. All POS users see all of them (plan 13 Q1).</summary>
+    Task<IReadOnlyList<PendingInvoiceDto>> GetPendingAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Takes a pending invoice into your own tabs (to edit or confirm it); it is no longer pending.</summary>
+    Task<DraftDto> TakePendingAsync(long id, CancellationToken cancellationToken = default);
 
     /// <summary>Plan 10 §5: one transaction, exactly once (a repeated call returns the same invoice).</summary>
     Task<SalesInvoiceDto> ConfirmAsync(long id, ConfirmDraftRequest request, CancellationToken cancellationToken = default);
@@ -53,6 +64,7 @@ internal sealed class SalesService(
     ICustomerService customers,
     ICustomerLedger customerLedger,
     ITreasuryLedger treasuryLedger,
+    INotificationSink notifications,
     TimeProvider clock) : ISalesService
 {
     public const int MaxLines = 300;
@@ -116,7 +128,7 @@ internal sealed class SalesService(
     {
         var userId = RequireUser();
         var isAdmin = await permissions.IsAdministratorAsync(cancellationToken);
-        var drafts = db.PosDrafts.AsNoTracking().Where(d => d.ConfirmedInvoiceId == null);
+        var drafts = db.PosDrafts.AsNoTracking().Where(d => d.ConfirmedInvoiceId == null && d.PendingAtUtc == null);
         if (!(all && isAdmin)) drafts = drafts.Where(d => d.OwnerUserId == userId);
         var rows = await (from d in drafts
                           join c in db.Customers on d.CustomerId equals (long?)c.Id into cs
@@ -152,6 +164,7 @@ internal sealed class SalesService(
         var draft = await LoadDraftAsync(id, ctx, tracking: true, cancellationToken);
         if (draft.ConfirmedInvoiceId is not null)
             throw new BusinessRuleException("This invoice is already confirmed and cannot be changed.");
+        if (draft.IsPending) throw new BusinessRuleException(PendingMessage);
         if (draft.Version != request.Version)
             throw new ConflictException("This draft was changed in another window. Reload it.");
 
@@ -187,7 +200,90 @@ internal sealed class SalesService(
         var ctx = await ContextAsync(cancellationToken);
         var draft = await LoadDraftAsync(id, ctx, tracking: true, cancellationToken);
         if (draft.ConfirmedInvoiceId is not null) throw new BusinessRuleException("A confirmed invoice cannot be deleted.");
+        var wasPending = draft.IsPending;
         db.PosDrafts.Remove(draft);
+        await db.SaveChangesAsync(cancellationToken);
+        if (wasPending) await PendingChangedAsync(ctx, cancellationToken);
+    }
+
+    // ================================================================ pending invoices (plan 13)
+
+    private const string PendingMessage = "This invoice is pending. Open it from Pending invoices first.";
+
+    public async Task SavePendingAsync(long id, SavePendingRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var ctx = await ContextAsync(cancellationToken);
+        await using var transaction = await locks.BeginAsync(cancellationToken);
+        await locks.LockDraftAsync(id, cancellationToken);
+        var draft = await LoadDraftAsync(id, ctx, tracking: true, cancellationToken);
+        if (draft.ConfirmedInvoiceId is not null) throw new BusinessRuleException("This invoice is already confirmed.");
+        if (draft.IsPending) return; // a repeated click
+        if (draft.Version != request.Version)
+            throw new ConflictException("This draft was changed in another window. Reload it.");
+        // Q3: a customer and at least one item; the rest (payment details, stock, rate) is checked at Confirm.
+        var errors = new Dictionary<string, string[]>();
+        if (draft.CustomerId is null) errors["Customer"] = ["Choose the customer before saving the invoice."];
+        if (!draft.Lines.Any(l => l.Quantity + l.BonusQuantity > 0)) errors["Lines"] = ["Add at least one item before saving the invoice."];
+        if (errors.Count > 0) throw new ValidationException(errors);
+
+        draft.PendingAtUtc = clock.GetUtcNow().UtcDateTime;
+        draft.PendingByUserId = ctx.UserId;
+        draft.UpdatedAtUtc = draft.PendingAtUtc.Value;
+        draft.Version++;
+        await db.SaveChangesAsync(cancellationToken);
+        if (transaction is not null) await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<PendingInvoiceDto>> GetPendingAsync(CancellationToken cancellationToken = default)
+    {
+        RequireUser();
+        var drafts = await db.PosDrafts.AsNoTracking().Include(d => d.Lines)
+            .Where(d => d.PendingAtUtc != null && d.ConfirmedInvoiceId == null).OrderBy(d => d.PendingAtUtc).ToListAsync(cancellationToken);
+        var productIds = drafts.SelectMany(d => d.Lines).Select(l => l.ProductId).Distinct().ToList();
+        var prices = await db.Products.AsNoTracking().Where(p => productIds.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id, p => p.RetailPriceSdg, cancellationToken);
+        var customerIds = drafts.Where(d => d.CustomerId != null).Select(d => d.CustomerId!.Value).Distinct().ToList();
+        var names = await db.Customers.AsNoTracking().Where(c => customerIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+        var userIds = drafts.Select(d => d.PendingByUserId ?? d.OwnerUserId).Distinct().ToList();
+        var users = await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.FullName, cancellationToken);
+        return [.. drafts.Select(d =>
+        {
+            // Today's prices (Q4): a line without a typed price follows the product.
+            var lines = d.Lines.Select(l => (l.Quantity, l.PriceOverridden ? l.UnitPriceSdg : prices.GetValueOrDefault(l.ProductId)));
+            var subtotal = lines.Sum(l => SalesMath.LineTotal(l.Quantity, l.Item2));
+            var net = subtotal - SalesMath.Discount(subtotal, (DiscountTypeDto)d.DiscountType, d.DiscountValue);
+            return new PendingInvoiceDto(d.Id, d.CustomerId is { } c ? names.GetValueOrDefault(c) : null, d.Lines.Count, net,
+                users.GetValueOrDefault(d.PendingByUserId ?? d.OwnerUserId), d.PendingAtUtc!.Value);
+        })];
+    }
+
+    public async Task<DraftDto> TakePendingAsync(long id, CancellationToken cancellationToken = default)
+    {
+        var ctx = await ContextAsync(cancellationToken);
+        await using (var transaction = await locks.BeginAsync(cancellationToken))
+        {
+            // Locked, so two users taking the same invoice at once cannot both get it.
+            await locks.LockDraftAsync(id, cancellationToken);
+            var draft = await LoadDraftAsync(id, ctx, tracking: true, cancellationToken);
+            if (draft.ConfirmedInvoiceId is not null) throw new BusinessRuleException("This invoice is already confirmed.");
+            if (!draft.IsPending) throw new ConflictException("Another user has already opened this invoice.");
+            draft.PendingAtUtc = null;
+            draft.PendingByUserId = null;
+            draft.OwnerUserId = ctx.UserId;
+            draft.UpdatedAtUtc = clock.GetUtcNow().UtcDateTime;
+            draft.Version++;
+            await db.SaveChangesAsync(cancellationToken);
+            if (transaction is not null) await transaction.CommitAsync(cancellationToken);
+        }
+        await PendingChangedAsync(ctx, cancellationToken);
+        return await GetDraftAsync(id, cancellationToken);
+    }
+
+    /// <summary>A pending invoice left the list: close the reminders that are no longer true (plan 13).</summary>
+    private async Task PendingChangedAsync(UserContext ctx, CancellationToken cancellationToken)
+    {
+        await PendingInvoiceAlerts.CloseDoneAsync(db, notifications, new InventoryClock(db, clock).DayStartUtc(ctx.Today), cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
     }
 
@@ -205,6 +301,7 @@ internal sealed class SalesService(
             var draft = await LoadDraftAsync(id, ctx, tracking: true, cancellationToken);
             if (draft.ConfirmedInvoiceId is { } done)
                 return await GetInvoiceAsync(done, cancellationToken);
+            if (draft.IsPending) throw new BusinessRuleException(PendingMessage);
             if (draft.Version != request.Version)
                 throw new ConflictException("This draft was changed after you looked at it. Check it and confirm again.");
 
@@ -618,7 +715,8 @@ internal sealed class SalesService(
     {
         var draft = await Query(db.PosDrafts, tracking).Include(d => d.Lines).Include(d => d.Payments)
             .FirstOrDefaultAsync(d => d.Id == id, cancellationToken) ?? throw new NotFoundException("Draft", id);
-        if (draft.OwnerUserId != ctx.UserId && !ctx.IsAdmin) throw new ForbiddenException("This draft belongs to another user.");
+        // A pending invoice belongs to every POS user (plan 13 Q1): they may see, take or delete it.
+        if (draft.OwnerUserId != ctx.UserId && !ctx.IsAdmin && !draft.IsPending) throw new ForbiddenException("This draft belongs to another user.");
         return draft;
     }
 

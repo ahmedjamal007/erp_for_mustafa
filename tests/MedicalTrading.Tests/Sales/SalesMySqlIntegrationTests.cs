@@ -60,7 +60,7 @@ public sealed class SalesMySqlIntegrationTests
         {
             var locks = new DbLocks(Db);
             return new SalesService(Db, locks, _user, Permissions, Customers(), new CustomerLedger(Db, locks, _user, Clock),
-                new TreasuryLedger(Db, locks, _user, Clock), Clock);
+                new TreasuryLedger(Db, locks, _user, Clock), new NotificationService(Db, _user, new FakeAccess(), Clock), Clock);
         }
 
         public CatalogService Catalog()

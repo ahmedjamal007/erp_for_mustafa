@@ -28,19 +28,46 @@ public interface ISalesTab
     Task LoadAsync();
 }
 
-/// <summary>Sales (plan 10 §6): the POS (one tab per open draft) and the list of sales invoices.</summary>
+/// <summary>Sales (plan 10 §6): the POS (one tab per open draft), pending invoices (plan 13) and the list of sales invoices.</summary>
 public sealed partial class SalesPageViewModel : ObservableObject
 {
     private readonly HashSet<ISalesTab> _loaded = [];
+    private readonly PosViewModel _pos;
+    private readonly PendingInvoicesViewModel _pending;
 
-    public SalesPageViewModel(AuthSession session, PosViewModel pos, SalesInvoicesViewModel invoices)
+    public SalesPageViewModel(AuthSession session, PosViewModel pos, PendingInvoicesViewModel pending, SalesInvoicesViewModel invoices)
     {
+        _pos = pos;
+        _pending = pending;
         List<ISalesTab> tabs = [];
-        if (session.Has(Permissions.Sales.Pos)) tabs.Add(pos);
+        if (session.Has(Permissions.Sales.Pos))
+        {
+            tabs.Add(pos);
+            tabs.Add(pending);
+        }
         tabs.Add(invoices);
         Tabs = tabs;
         SelectedTab = tabs[0];
         pos.InvoiceConfirmed += (_, _) => invoices.MarkStale();
+        pos.PendingChanged += (_, _) => { if (_loaded.Contains(pending)) _ = pending.LoadAsync(); };
+        pending.OpenRequested += async (_, e) => await OpenInPosAsync(e.Draft, e.Confirm);
+    }
+
+    /// <summary>The Pending invoices tab, reloaded (from a notification or the sign-in reminder).</summary>
+    public void ShowPending()
+    {
+        if (!Tabs.Contains(_pending)) return;
+        if (SelectedTab == _pending) _ = _pending.LoadAsync();
+        else SelectedTab = _pending;
+        if (_loaded.Add(_pending)) _ = _pending.LoadAsync();
+    }
+
+    /// <summary>A pending invoice was taken: it becomes one of this user's POS tabs.</summary>
+    private async Task OpenInPosAsync(DraftDto draft, bool confirm)
+    {
+        if (_loaded.Add(_pos)) await _pos.LoadAsync(); // loads the taken invoice with the other tabs
+        SelectedTab = _pos;
+        _pos.Show(draft, confirm);
     }
 
     public static bool IsAvailableTo(AuthSession session) =>
@@ -82,6 +109,18 @@ public sealed partial class PosViewModel : ViewModelBase, ISalesTab
     }
 
     public event EventHandler<SalesInvoiceDto>? InvoiceConfirmed;
+
+    /// <summary>An invoice was saved as pending (the Pending tab reloads).</summary>
+    public event EventHandler? PendingChanged;
+
+    /// <summary>Shows this draft (taken from Pending invoices) as a tab; presses Confirm when asked.</summary>
+    public void Show(DraftDto dto, bool confirm)
+    {
+        if (_options is null) return;
+        var draft = Drafts.FirstOrDefault(d => d.Id == dto.Id) ?? Add(dto);
+        SelectedDraft = draft;
+        if (confirm && draft.ConfirmCommand.CanExecute(null)) draft.ConfirmCommand.Execute(null);
+    }
 
     public string Title => loc["Pos.Tab"];
 
@@ -132,6 +171,11 @@ public sealed partial class PosViewModel : ViewModelBase, ISalesTab
             Remove(draft);
             InvoiceConfirmed?.Invoke(this, invoice);
             await printer.ShowInvoiceAsync(invoice.Id, justConfirmed: true);
+        };
+        draft.SavedAsPending += (_, _) =>
+        {
+            Remove(draft);
+            PendingChanged?.Invoke(this, EventArgs.Empty);
         };
         Drafts.Add(draft);
         return draft;
@@ -331,6 +375,9 @@ public sealed partial class DraftViewModel : ViewModelBase, IDisposable
     }
 
     public event EventHandler<SalesInvoiceDto>? Confirmed;
+
+    /// <summary>"Save invoice" (plan 13): the invoice now waits in Pending invoices; its tab closes.</summary>
+    public event EventHandler? SavedAsPending;
 
     public long Id { get; }
 
@@ -622,6 +669,9 @@ public sealed partial class DraftViewModel : ViewModelBase, IDisposable
     /// <summary>The Confirm button's tooltip: the shortcut, or why it is disabled.</summary>
     public string ConfirmToolTip => PaymentsComplete ? "F9" : _loc["Pay.ChooseMethodCurrency"];
 
+    /// <summary>The "Save invoice" button's tooltip: what it does, or why it is disabled.</summary>
+    public string SavePendingToolTip => PaymentsComplete ? _loc["Pos.SavePendingHint"] : _loc["Pay.ChooseMethodCurrency"];
+
     [RelayCommand]
     private void RemovePayment(PosPaymentViewModel? payment)
     {
@@ -650,7 +700,9 @@ public sealed partial class DraftViewModel : ViewModelBase, IDisposable
     {
         OnPropertyChanged(nameof(PaymentsComplete));
         OnPropertyChanged(nameof(ConfirmToolTip));
+        OnPropertyChanged(nameof(SavePendingToolTip));
         ConfirmCommand.NotifyCanExecuteChanged();
+        SavePendingCommand.NotifyCanExecuteChanged();
         if (_loading) return;
         Recalculate();
         _dirty = true;
@@ -907,6 +959,29 @@ public sealed partial class DraftViewModel : ViewModelBase, IDisposable
     }
 
     // ================================================================ confirm
+
+    /// <summary>
+    /// "Save invoice" (plan 13): saves the latest state and moves the invoice to Pending invoices. It needs a customer and an item (Q3);
+    /// payments typed so far are kept and posted only at Confirm (Q2). No stock, debt or money effect.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(PaymentsComplete))]
+    private Task SavePendingAsync() => RunAsync(async () =>
+    {
+        _saveDelay?.Cancel();
+        var noCustomer = Customer is null;
+        var noLines = !Lines.Any(l => l.Quantity + l.Bonus > 0);
+        if (noCustomer || noLines)
+        {
+            CustomerMissing = noCustomer;
+            LinesMissing = noLines;
+            ErrorMessage = _loc["Pos.Pending.Needs"];
+            return;
+        }
+        _dirty = true; // always send the latest state first
+        if (!await SaveAsync()) return;
+        await _api.SavePendingAsync(Id, new SavePendingRequest(_version));
+        SavedAsPending?.Invoke(this, EventArgs.Empty);
+    }, _loc);
 
     [RelayCommand(CanExecute = nameof(PaymentsComplete))]
     private Task ConfirmAsync() => RunAsync(async () =>

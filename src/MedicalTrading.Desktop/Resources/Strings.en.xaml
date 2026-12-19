@@ -847,4 +847,32 @@ Remaining on the customer: {3}</sys:String>
     <sys:String x:Key="Cust.ConfirmPayment">Take {0} SDG from {1}?</sys:String>
     <sys:String x:Key="Cust.ChequeLater">Cheques come off the debt when they clear.</sys:String>
     <sys:String x:Key="Cust.PaymentSaved">Receipt {0} for {1} SDG saved.</sys:String>
+    <!-- Plan 13: pending invoices -->
+    <sys:String x:Key="Pos.SavePending">Save invoice</sys:String>
+    <sys:String x:Key="Pos.SavePendingHint">Keep this invoice in "Pending invoices" and confirm it later. Nothing is posted until then.</sys:String>
+    <sys:String x:Key="Pos.Pending.Needs">Choose the customer and add at least one item before saving the invoice.</sys:String>
+    <sys:String x:Key="Pos.Pending.Tab">Pending invoices</sys:String>
+    <sys:String x:Key="Pos.Pending.Edit">Edit</sys:String>
+    <sys:String x:Key="Pos.Pending.EditHint">Open it in the POS to change the items (it leaves this list until you save it again).</sys:String>
+    <sys:String x:Key="Pos.Pending.Confirm">Confirm</sys:String>
+    <sys:String x:Key="Pos.Pending.ConfirmHint">Open it in the POS and confirm it at today's exchange rate.</sys:String>
+    <sys:String x:Key="Pos.Pending.Delete">Delete</sys:String>
+    <sys:String x:Key="Pos.Pending.Refresh">Refresh</sys:String>
+    <sys:String x:Key="Pos.Pending.ConfirmDelete">Delete the pending invoice of {0} ({1} SDG)?</sys:String>
+    <sys:String x:Key="Pos.Pending.Empty">No pending invoices.</sys:String>
+    <sys:String x:Key="Pos.Pending.Summary">{0} pending invoice(s), total {1} SDG at today's prices.</sys:String>
+    <sys:String x:Key="Pos.Pending.Col.Items">Items</sys:String>
+    <sys:String x:Key="Pos.Pending.Col.SavedBy">Saved by</sys:String>
+    <sys:String x:Key="Pos.Pending.Col.SavedAt">Saved at</sys:String>
+    <sys:String x:Key="Pos.Pending.Col.Age">Waiting</sys:String>
+    <sys:String x:Key="Pos.Pending.Today">Today</sys:String>
+    <sys:String x:Key="Pos.Pending.Yesterday">Yesterday</sys:String>
+    <sys:String x:Key="Pos.Pending.Days">{0} days</sys:String>
+    <sys:String x:Key="Pos.Pending.SignIn">{0} invoices from yesterday have not been confirmed yet. Review them now?</sys:String>
+    <sys:String x:Key="Pos.Pending.SignInOlder">{0} invoices from before today have not been confirmed yet. Review them now?</sys:String>
+    <sys:String x:Key="Notif.PendingClosing.Title">Pending invoices</sys:String>
+    <sys:String x:Key="Notif.PendingClosing.Body">You have {0} pending invoices. Click to review them before closing.</sys:String>
+    <sys:String x:Key="Notif.PendingYesterday.Title">Invoices not confirmed</sys:String>
+    <sys:String x:Key="Notif.PendingYesterday.Body">{0} invoices from yesterday have not been confirmed yet.</sys:String>
+    <sys:String x:Key="Notif.PendingYesterday.BodyOlder">{0} invoices from before today have not been confirmed yet.</sys:String>
 </ResourceDictionary>

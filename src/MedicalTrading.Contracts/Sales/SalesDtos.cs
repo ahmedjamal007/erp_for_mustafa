@@ -87,6 +87,12 @@ public record DraftSummaryDto(long Id, string? CustomerName, int LineCount, deci
 
 public record ConfirmDraftRequest(int Version);
 
+/// <summary>"Save invoice" (plan 13): the draft, as saved at this version, becomes a pending invoice.</summary>
+public record SavePendingRequest(int Version);
+
+/// <summary>A pending invoice (plan 13). <paramref name="NetSdg"/> is at today's prices (lines without a typed price follow the product).</summary>
+public record PendingInvoiceDto(long Id, string? CustomerName, int LineCount, decimal NetSdg, string? SavedBy, DateTime SavedAtUtc);
+
 // ------------------------------------------------------------------ invoices
 
 public record InvoiceLineDto(int LineNo, long ProductId, string ProductCode, string ProductNameAr, string? ProductNameEn, string BatchNo,

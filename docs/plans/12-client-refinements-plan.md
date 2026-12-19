@@ -1,7 +1,7 @@
 # Plan: Client refinements, round 1 (POS, Inventory, Customers, Suppliers)
 
 Status: **approved** (2026-12-17, "go", with the proposals below as the answers) · **steps 12a, 12b and 12c built, awaiting the client's test**.
-Q3 answered 2026-12-17: gifts may have buying price 0. Q4–Q7 answered 2026-12-19 (§3a). Q12d-1 answered 2026-12-19 (§3b). Q8 open before 12e. Requirement: R18 in [REQUIREMENTS-LOG.md](../REQUIREMENTS-LOG.md).
+Q3 answered 2026-12-17: gifts may have buying price 0. Q4–Q7 answered 2026-12-19 (§3a). Q12d-1 answered 2026-12-19 (§3b). Q8 answered 2026-12-19 (§4). Requirement: R18 in [REQUIREMENTS-LOG.md](../REQUIREMENTS-LOG.md).
 These are changes to modules that are already built (plans 06, 09, 10, 11). Following the one-module-at-a-time rule, they are built
 in five steps (re-split 2026-12-19: USD cash needs a USD cash box, so payments became their own step). The client tests each step
 before the next one starts:
@@ -167,6 +167,7 @@ rate in two rows). The lines grid takes the full width, with the less-used colum
 Items · Total SDG · Total USD · Exchange rate. It updates on every change to a line, quantity, price or discount.
 
 **Q8.** "Total items": the **number of lines** (products), or the **number of pieces** (and should bonus pieces count)?
+**Answer (2026-12-19):** show **both**: the number of lines and the total pieces, with the **bonus pieces shown separately** (e.g. *"5 items · 120 pieces + 10 bonus"*).
 
 ### 4.3 Payment currency
 Proposal: each paid-at-once row has a **currency** (SDG / USD). The screen shows the invoice total in both currencies, and **Pay all**

@@ -37,6 +37,7 @@ public static class DependencyInjection
         services.AddScoped<INotificationSink>(sp => sp.GetRequiredService<NotificationService>());
         services.AddScoped<INotificationService>(sp => sp.GetRequiredService<NotificationService>());
         services.AddScoped<IDailyAlerts, DailyAlerts>();
+        services.AddScoped<Sales.IPendingInvoiceAlerts, Sales.PendingInvoiceAlerts>();
 
         // Customers (plan 09). CustomerLedger is the one place where customer balances change.
         services.AddScoped<ICustomerService, CustomerService>();

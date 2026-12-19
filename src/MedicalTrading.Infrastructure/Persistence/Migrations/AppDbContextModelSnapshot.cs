@@ -1588,6 +1588,14 @@ namespace MedicalTrading.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("owner_user_id");
 
+                    b.Property<DateTime?>("PendingAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("pending_at_utc");
+
+                    b.Property<long?>("PendingByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("pending_by_user_id");
+
                     b.Property<DateTime>("UpdatedAtUtc")
                         .HasColumnType("datetime(6)")
                         .HasColumnName("updated_at_utc");
@@ -1606,6 +1614,12 @@ namespace MedicalTrading.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CustomerId")
                         .HasDatabaseName("ix_pos_drafts_customer_id");
+
+                    b.HasIndex("PendingAtUtc")
+                        .HasDatabaseName("ix_pos_drafts_pending_at_utc");
+
+                    b.HasIndex("PendingByUserId")
+                        .HasDatabaseName("ix_pos_drafts_pending_by_user_id");
 
                     b.HasIndex("OwnerUserId", "ConfirmedInvoiceId")
                         .HasDatabaseName("ix_pos_drafts_owner_user_id_confirmed_invoice_id");
@@ -3732,6 +3746,12 @@ namespace MedicalTrading.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_pos_drafts_users_owner_user_id");
+
+                    b.HasOne("MedicalTrading.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("PendingByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_pos_drafts_users_pending_by_user_id");
                 });
 
             modelBuilder.Entity("MedicalTrading.Domain.Sales.PosDraftLine", b =>

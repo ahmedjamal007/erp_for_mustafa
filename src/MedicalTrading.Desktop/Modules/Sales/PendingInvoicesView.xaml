@@ -1,0 +1,49 @@
+<UserControl x:Class="MedicalTrading.Desktop.Modules.Sales.PendingInvoicesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:sales="clr-namespace:MedicalTrading.Desktop.Modules.Sales"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=sales:PendingInvoicesViewModel}">
+    <!-- Plan 13: invoices saved with "Save invoice"; no stock, debt or money effect until confirmed. -->
+    <DockPanel>
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Button Command="{Binding EditCommand}" Margin="0,0,8,0" Padding="12,4" ToolTip="{DynamicResource Pos.Pending.EditHint}">
+                <TextBlock Text="{DynamicResource Pos.Pending.Edit}" />
+            </Button>
+            <Button Command="{Binding ConfirmCommand}" Margin="0,0,8,0" Padding="12,4" Style="{DynamicResource AccentButtonStyle}"
+                    ToolTip="{DynamicResource Pos.Pending.ConfirmHint}">
+                <TextBlock Text="{DynamicResource Pos.Pending.Confirm}" />
+            </Button>
+            <Button Command="{Binding DeleteCommand}" Margin="0,0,8,0" Padding="12,4" Foreground="{StaticResource Brush.Error}">
+                <TextBlock Text="{DynamicResource Pos.Pending.Delete}" />
+            </Button>
+            <Button Content="{DynamicResource Pos.Pending.Refresh}" Command="{Binding RefreshCommand}" Padding="12,4" />
+        </WrapPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Summary}" Style="{StaticResource Text.Muted}" Margin="0,6,0,0" />
+        <TextBlock DockPanel.Dock="Top" Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" TextWrapping="Wrap"
+                   Visibility="{Binding ErrorMessage, Converter={StaticResource NotEmptyToVisibility}}" />
+        <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" AutoGenerateColumns="False" IsReadOnly="True"
+                  HeadersVisibility="Column" SelectionMode="Single" MouseDoubleClick="OnDoubleClick">
+            <DataGrid.RowStyle>
+                <Style TargetType="DataGridRow">
+                    <Style.Triggers>
+                        <!-- Saved before today: still waiting from yesterday (or earlier). -->
+                        <DataTrigger Binding="{Binding IsOld}" Value="True">
+                            <Setter Property="Foreground" Value="{StaticResource Brush.Error}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DataGrid.RowStyle>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="{DynamicResource Pos.Customer}" Binding="{Binding Invoice.CustomerName}" Width="*" />
+                <DataGridTextColumn Header="{DynamicResource Pos.Pending.Col.Items}" Binding="{Binding Invoice.LineCount}" Width="80" />
+                <DataGridTextColumn Header="{DynamicResource Pos.Net}" Binding="{Binding Invoice.NetSdg, StringFormat={}{0:#,##0.##}}" Width="120" />
+                <DataGridTextColumn Header="{DynamicResource Pos.Pending.Col.SavedBy}" Binding="{Binding Invoice.SavedBy}" Width="140" />
+                <DataGridTextColumn Header="{DynamicResource Pos.Pending.Col.SavedAt}" Binding="{Binding SavedAt}" Width="140" />
+                <DataGridTextColumn Header="{DynamicResource Pos.Pending.Col.Age}" Binding="{Binding Age}" Width="90" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

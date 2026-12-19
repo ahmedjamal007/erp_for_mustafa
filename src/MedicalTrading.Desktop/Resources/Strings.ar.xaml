@@ -847,4 +847,32 @@
     <sys:String x:Key="Cust.ConfirmPayment">تأكيد استلام {0} ج.س من العميل {1}؟</sys:String>
     <sys:String x:Key="Cust.ChequeLater">الشيكات تُخصم من المديونية عند صرفها.</sys:String>
     <sys:String x:Key="Cust.PaymentSaved">تم حفظ سند القبض {0} بمبلغ {1} ج.س.</sys:String>
+    <!-- Plan 13: pending invoices -->
+    <sys:String x:Key="Pos.SavePending">حفظ الفاتورة</sys:String>
+    <sys:String x:Key="Pos.SavePendingHint">احفظ هذه الفاتورة في "الفواتير المعلقة" وأكّدها لاحقاً. لا يُسجَّل شيء حتى التأكيد.</sys:String>
+    <sys:String x:Key="Pos.Pending.Needs">اختر العميل وأضف صنفاً واحداً على الأقل قبل حفظ الفاتورة.</sys:String>
+    <sys:String x:Key="Pos.Pending.Tab">الفواتير المعلقة</sys:String>
+    <sys:String x:Key="Pos.Pending.Edit">تعديل</sys:String>
+    <sys:String x:Key="Pos.Pending.EditHint">افتحها في نقطة البيع لتعديل الأصناف (تخرج من هذه القائمة حتى تحفظها مرة أخرى).</sys:String>
+    <sys:String x:Key="Pos.Pending.Confirm">تأكيد</sys:String>
+    <sys:String x:Key="Pos.Pending.ConfirmHint">افتحها في نقطة البيع وأكّدها بسعر صرف اليوم.</sys:String>
+    <sys:String x:Key="Pos.Pending.Delete">حذف</sys:String>
+    <sys:String x:Key="Pos.Pending.Refresh">تحديث</sys:String>
+    <sys:String x:Key="Pos.Pending.ConfirmDelete">حذف الفاتورة المعلقة للعميل {0} ({1} ج.س)؟</sys:String>
+    <sys:String x:Key="Pos.Pending.Empty">لا توجد فواتير معلقة.</sys:String>
+    <sys:String x:Key="Pos.Pending.Summary">{0} فاتورة معلقة، الإجمالي {1} ج.س بأسعار اليوم.</sys:String>
+    <sys:String x:Key="Pos.Pending.Col.Items">الأصناف</sys:String>
+    <sys:String x:Key="Pos.Pending.Col.SavedBy">حفظها</sys:String>
+    <sys:String x:Key="Pos.Pending.Col.SavedAt">وقت الحفظ</sys:String>
+    <sys:String x:Key="Pos.Pending.Col.Age">مدة الانتظار</sys:String>
+    <sys:String x:Key="Pos.Pending.Today">اليوم</sys:String>
+    <sys:String x:Key="Pos.Pending.Yesterday">أمس</sys:String>
+    <sys:String x:Key="Pos.Pending.Days">{0} أيام</sys:String>
+    <sys:String x:Key="Pos.Pending.SignIn">{0} فاتورة من أمس لم تُؤكَّد بعد. هل تريد مراجعتها الآن؟</sys:String>
+    <sys:String x:Key="Pos.Pending.SignInOlder">{0} فاتورة من قبل اليوم لم تُؤكَّد بعد. هل تريد مراجعتها الآن؟</sys:String>
+    <sys:String x:Key="Notif.PendingClosing.Title">الفواتير المعلقة</sys:String>
+    <sys:String x:Key="Notif.PendingClosing.Body">لديك {0} فاتورة معلقة. اضغط لمراجعتها قبل الإغلاق.</sys:String>
+    <sys:String x:Key="Notif.PendingYesterday.Title">فواتير لم تُؤكَّد</sys:String>
+    <sys:String x:Key="Notif.PendingYesterday.Body">{0} فاتورة من أمس لم تُؤكَّد بعد.</sys:String>
+    <sys:String x:Key="Notif.PendingYesterday.BodyOlder">{0} فاتورة من قبل اليوم لم تُؤكَّد بعد.</sys:String>
 </ResourceDictionary>

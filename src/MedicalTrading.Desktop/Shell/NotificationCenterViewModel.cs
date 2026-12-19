@@ -37,6 +37,9 @@ public static class NotificationTexts
             NotificationTypeDto.ExchangeRateNotSet => (loc["Notif.Rate.Title"], F("Notif.Rate.Body", V("date"))),
             NotificationTypeDto.SupplierInvoicesDue => (loc["Notif.SupplierDue.Title"],
                 F("Notif.SupplierDue.Body", V("overdue"), V("soon"), V("suppliers"), V("days"))),
+            NotificationTypeDto.PendingInvoicesBeforeClosing => (loc["Notif.PendingClosing.Title"], F("Notif.PendingClosing.Body", V("count"))),
+            NotificationTypeDto.PendingInvoicesFromYesterday => (loc["Notif.PendingYesterday.Title"],
+                F(V("older") == "1" ? "Notif.PendingYesterday.BodyOlder" : "Notif.PendingYesterday.Body", V("count"))),
             _ => (n.Type.ToString(), ""),
         };
 

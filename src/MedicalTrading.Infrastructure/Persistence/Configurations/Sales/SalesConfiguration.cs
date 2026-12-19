@@ -16,6 +16,9 @@ internal sealed class PosDraftConfiguration : IEntityTypeConfiguration<PosDraft>
         builder.Property(d => d.Version).IsConcurrencyToken();
         builder.HasIndex(d => new { d.OwnerUserId, d.ConfirmedInvoiceId });
         builder.HasIndex(d => d.ConfirmedInvoiceId).IsUnique();
+        builder.HasIndex(d => d.PendingAtUtc);
+        builder.Ignore(d => d.IsPending);
+        builder.HasOne<User>().WithMany().HasForeignKey(d => d.PendingByUserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(d => d.Lines).WithOne().HasForeignKey(l => l.PosDraftId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(d => d.Payments).WithOne().HasForeignKey(p => p.PosDraftId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<User>().WithMany().HasForeignKey(d => d.OwnerUserId).OnDelete(DeleteBehavior.Restrict);

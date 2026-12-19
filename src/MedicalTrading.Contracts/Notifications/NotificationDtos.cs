@@ -9,6 +9,8 @@ public enum NotificationTypeDto
     BackupProblem = 20,
     ExchangeRateNotSet = 21,
     SupplierInvoicesDue = 30,
+    PendingInvoicesBeforeClosing = 40,
+    PendingInvoicesFromYesterday = 41,
 }
 
 public enum NotificationSeverityDto { Info = 1, Warning = 2, Critical = 3 }

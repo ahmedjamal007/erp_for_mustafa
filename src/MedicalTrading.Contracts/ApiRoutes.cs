@@ -78,6 +78,10 @@ public static class ApiRoutes
         public const string Drafts = Prefix + "/drafts";
         public const string Draft = Drafts + "/{id}";
         public const string ConfirmDraft = Draft + "/confirm";
+        /// <summary>Plan 13: pending invoices (list), save a draft as pending, take a pending one back into your tabs.</summary>
+        public const string PendingDrafts = Drafts + "/pending";
+        public const string SavePending = Draft + "/pending";
+        public const string TakePending = Draft + "/take";
         public const string Invoices = Prefix + "/invoices";
         public const string Invoice = Invoices + "/{id}";
         public const string InvoicePrint = Invoice + "/print";

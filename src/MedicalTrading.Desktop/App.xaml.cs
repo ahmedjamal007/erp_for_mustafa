@@ -105,7 +105,8 @@ public partial class App
             .AddTransient<Modules.Suppliers.SupplierStatementViewModel>().AddTransient<Modules.Suppliers.SupplierImportViewModel>()
             .AddTransient<Modules.Suppliers.SuppliersPageViewModel>();
         builder.Services.AddTransient<Modules.Sales.InvoicePrinter>().AddTransient<Modules.Sales.PosViewModel>()
-            .AddTransient<Modules.Sales.SalesInvoicesViewModel>().AddTransient<Modules.Sales.SalesPageViewModel>();
+            .AddTransient<Modules.Sales.SalesInvoicesViewModel>().AddTransient<Modules.Sales.PendingInvoicesViewModel>()
+            .AddTransient<Modules.Sales.SalesPageViewModel>();
         builder.Services.AddTransient<Modules.Treasury.CashBoxViewModel>().AddTransient<Modules.Treasury.BankAccountsViewModel>()
             .AddTransient<Modules.Treasury.BanksViewModel>().AddTransient<Modules.Treasury.ChequesViewModel>()
             .AddTransient<Modules.Treasury.OutgoingChequesViewModel>()
