@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:sales="clr-namespace:MedicalTrading.Desktop.Modules.Sales"
+             xmlns:core="clr-namespace:MedicalTrading.Desktop.Core"
              xmlns:cust="clr-namespace:MedicalTrading.Desktop.Modules.Customers"
              mc:Ignorable="d" x:Name="Root" PreviewKeyDown="OnKeyDown"
              d:DataContext="{d:DesignInstance Type=sales:DraftViewModel}">
@@ -187,7 +188,7 @@
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate DataType="{x:Type sales:PosLineViewModel}">
                                 <TextBox Text="{Binding QuantityText, UpdateSourceTrigger=PropertyChanged}" Margin="2" FlowDirection="LeftToRight" TextAlignment="Center"
-                                         AutomationProperties.AutomationId="LineQuantity" />
+                                         AutomationProperties.AutomationId="LineQuantity" core:TextBoxOptions.HideClearButton="True" />
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
@@ -195,7 +196,7 @@
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate DataType="{x:Type sales:PosLineViewModel}">
                                 <TextBox Text="{Binding BonusText, UpdateSourceTrigger=PropertyChanged}" Margin="2" FlowDirection="LeftToRight" TextAlignment="Center"
-                                         IsEnabled="{Binding DataContext.CanGiveBonus, ElementName=Root}" />
+                                         IsEnabled="{Binding DataContext.CanGiveBonus, ElementName=Root}" core:TextBoxOptions.HideClearButton="True" />
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
@@ -203,7 +204,7 @@
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate DataType="{x:Type sales:PosLineViewModel}">
                                 <TextBox Text="{Binding PriceText, UpdateSourceTrigger=LostFocus}" Margin="2" FlowDirection="LeftToRight" TextAlignment="Right"
-                                         IsReadOnly="{Binding DataContext.PriceLocked, ElementName=Root}" />
+                                         IsReadOnly="{Binding DataContext.PriceLocked, ElementName=Root}" core:TextBoxOptions.HideClearButton="True" />
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
