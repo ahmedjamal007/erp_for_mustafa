@@ -249,17 +249,37 @@ public sealed class SupplierTests : IDisposable
     }
 
     [Fact]
-    public async Task Payment_dates_may_be_in_the_past_but_not_in_the_future_and_usd_cash_is_refused()
+    public async Task Payment_dates_may_be_in_the_past_but_not_in_the_future()
     {
         await _t.SeedAsync();
         var supplier = await _t.SupplierAsync();
         await Assert.ThrowsAsync<ValidationException>(() => _t.PayAsync(supplier, [Cash(10m)], date: Today.AddDays(1)));
-        await Assert.ThrowsAsync<ValidationException>(() =>
-            _t.PayAsync(supplier, [new SupplierPaymentPartInput(PaymentMethodDto.Cash, CurrencyDto.Usd, 1m, null, null, null, null, null)]));
         await Assert.ThrowsAsync<ValidationException>(() => _t.PayAsync(supplier, [Transfer(1m, _t.Pos.UsdAccountId)])); // SDG from a USD account
 
         var past = await _t.PayAsync(supplier, [Cash(10m)], date: Today.AddDays(-3));
         Assert.Equal(OldRate, past.ExchangeRate);
+    }
+
+    [Fact]
+    public async Task Usd_cash_leaves_the_usd_cash_box_and_is_refused_when_the_box_has_too_little()
+    {
+        await _t.SeedAsync();
+        var supplier = await _t.SupplierAsync();
+        static SupplierPaymentPartInput UsdCash(decimal amount) => new(PaymentMethodDto.Cash, CurrencyDto.Usd, amount, null, null, null, null, null);
+
+        // Plan 12 §3b: the USD box starts empty, so USD cash is refused and nothing moves.
+        await Assert.ThrowsAsync<ValidationException>(() => _t.PayAsync(supplier, [UsdCash(1m)]));
+        (await _t.Db.CashBoxes.SingleAsync(b => b.Id == CashBox.UsdId, Ct)).Balance = 10m;
+        await _t.Db.SaveChangesAsync(Ct);
+        await Assert.ThrowsAsync<ValidationException>(() => _t.PayAsync(supplier, [UsdCash(11m)]));
+
+        var payment = await _t.PayAsync(supplier, [UsdCash(2m)]);
+
+        Assert.Equal(2m * 500m, payment.ValueSdg); // today's rate
+        Assert.Equal((8m, 100_000m), (await _t.CashBoxAsync(CashBox.UsdId), await _t.CashBoxAsync()));
+        Assert.Equal(-1000m, await _t.BalanceAsync(supplier));
+        var movement = await _t.Db.TreasuryMovements.SingleAsync(m => m.AccountKind == TreasuryAccountKind.CashBox, Ct);
+        Assert.Equal((CashBox.UsdId, Currency.Usd, -2m, 8m), (movement.AccountId, movement.Currency, movement.Amount, movement.BalanceAfter));
     }
 
     [Fact]
@@ -413,6 +433,23 @@ public sealed class SupplierTests : IDisposable
 
         var receipt = await _t.CustomerPayments.PrintAsync(payment.Id, preview: false, Ct);
         Assert.Contains("خاضع لصرف الشيك", receipt.Lines[1].Details);
+    }
+
+    [Fact]
+    public async Task Dollars_paid_on_a_debt_go_into_the_usd_cash_box_and_lower_the_debt_at_todays_rate()
+    {
+        await _t.SeedAsync();
+        var customer = await CustomerOwingAsync(1000m); // 2 USD at 500
+
+        var payment = await _t.CustomerPayments.CreateAsync(new CreateCustomerPaymentRequest(customer, null,
+            [new CustomerPaymentPartInput(PaymentMethodDto.Cash, CurrencyDto.Usd, 1m, null, null, null, null, null, null)], Guid.NewGuid()), Ct);
+
+        // Plan 12 §3b: 1 USD at today's rate (500) = 500 SDG off the debt; the dollar is in the USD box, the SDG box is untouched.
+        Assert.Equal((500m, 500m, 500m), (payment.AmountSdg, payment.CreditedSdg, payment.BalanceAfterSdg));
+        Assert.Equal((CurrencyDto.Usd, 1m, 500m), (payment.Parts[0].Currency, payment.Parts[0].Amount, payment.Parts[0].AmountSdg));
+        Assert.Equal((1m, 100_000m), (await _t.CashBoxAsync(CashBox.UsdId), await _t.CashBoxAsync()));
+        var debt = await _t.CustomerPayments.GetDebtAsync(customer, Ct);
+        Assert.Equal((500m, 1m), (debt.BalanceSdg, debt.BalanceUsd));
     }
 
     [Fact]

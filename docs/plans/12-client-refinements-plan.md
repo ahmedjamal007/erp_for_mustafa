@@ -1,7 +1,7 @@
 # Plan: Client refinements, round 1 (POS, Inventory, Customers, Suppliers)
 
 Status: **approved** (2026-12-17, "go", with the proposals below as the answers) · **steps 12a, 12b and 12c built, awaiting the client's test**.
-Q3 answered 2026-12-17: gifts may have buying price 0. Q4–Q7 answered 2026-12-19 (§3a). Q12d-1 open (§3b); Q8 open before 12e. Requirement: R18 in [REQUIREMENTS-LOG.md](../REQUIREMENTS-LOG.md).
+Q3 answered 2026-12-17: gifts may have buying price 0. Q4–Q7 answered 2026-12-19 (§3a). Q12d-1 answered 2026-12-19 (§3b). Q8 open before 12e. Requirement: R18 in [REQUIREMENTS-LOG.md](../REQUIREMENTS-LOG.md).
 These are changes to modules that are already built (plans 06, 09, 10, 11). Following the one-module-at-a-time rule, they are built
 in five steps (re-split 2026-12-19: USD cash needs a USD cash box, so payments became their own step). The client tests each step
 before the next one starts:
@@ -130,6 +130,31 @@ customer could look not overdue while an old invoice was unpaid). Now it settles
 
 **Q12d-1.** **Change in the POS**: when a customer pays in USD cash and the total is less, is the change given in **SDG** from the SDG
 box (as today), or in **USD** from the USD box? Proposal: **SDG**, as today.
+
+**Q12d-1** answered 2026-12-19: change is given in **SDG** from the SDG box (as today).
+
+**Built (12d, 2026-12-19):**
+- **Data**: `cash_boxes` gets `currency`; `balance_sdg` is renamed `balance` (in the box's currency). Migration `AddUsdCashBox` (the existing
+  row becomes the SDG box). Start-up creates box 2 **"خزينة الدولار"** (USD). Neither box has an opening-balance entry, the same as the SDG box
+  has always had; both start from their movements. The treasury ledger refuses a movement whose currency differs from the box's.
+- **POS**: dollars paid in cash go into the USD box. SDG cash minus the change goes into the SDG box. The change is always SDG, so a USD-only
+  payment with change makes an SDG **out** movement (the change) on the same invoice. The customer's account is unchanged (SDG at the invoice's rate).
+- **Debt payment**: cash in USD is accepted, goes into the USD box, and lowers the debt by amount × today's rate. The receipt already lists each
+  part in its own currency with the SDG / USD totals and the rate.
+- **Supplier payment / paid at once**: cash in USD comes out of the USD box; refused (early, and again under the lock) when the box has too little.
+  The supplier payment screen shows both cash balances.
+- **Treasury → Cash box**: a box picker (SDG / USD) with both balances; the movements of the chosen box.
+- **All four payment screens**: the buttons choose the method (+ Cash, + Transfer, + Cheque; the POS lost "+ Cash SDG / + Cash USD"); each new row
+  then waits for the currency (the amount box is locked and a red "Choose the currency" shows). Accounts list only that currency.
+  Nothing is cash by itself: **Pay all** fills the last row whose currency was chosen (USD rounded down to the cent), or says *"Choose the payment
+  method and currency first."* when there is none. In the POS, choosing the currency suggests the amount still due (as the add buttons did before).
+  **Confirm / Save is disabled** while a row has no currency; its tooltip then says *"Choose the payment method and currency first."* (Arabic and English).
+  The POS saves only rows with a currency, so the server's payment numbers count those rows.
+- Tests: `Dollars_go_into_the_usd_cash_box_and_the_change_comes_out_of_the_sdg_box`, `Usd_cash_leaves_the_usd_cash_box_and_is_refused_when_the_box_has_too_little`,
+  `Dollars_paid_on_a_debt_go_into_the_usd_cash_box_and_lower_the_debt_at_todays_rate`; balance-equals-movements check per box. The test that
+  said USD cash is refused was replaced.
+- **Not checked by tests**: the desktop screens (there are no desktop tests). The POS does not stop the SDG box going below zero when the change
+  is larger than what the box holds (the same as before 12d).
 
 ## 4. Suppliers and purchases (12e)
 

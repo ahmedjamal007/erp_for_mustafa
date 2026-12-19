@@ -29,12 +29,13 @@ internal sealed class TreasuryLedger(IApplicationDbContext db, IDbLocks locks, I
         decimal balance;
         if (posting.AccountKind == TreasuryAccountKind.CashBox)
         {
-            if (posting.Currency != Currency.Sdg) throw new BusinessRuleException("The cash box holds SDG only.");
             await locks.LockCashBoxesAsync([posting.AccountId], cancellationToken);
             var box = await db.CashBoxes.FirstOrDefaultAsync(b => b.Id == posting.AccountId, cancellationToken)
                 ?? throw new NotFoundException("Cash box", posting.AccountId);
-            box.BalanceSdg += posting.Amount;
-            balance = box.BalanceSdg;
+            if (box.Currency != posting.Currency)
+                throw new BusinessRuleException($"The cash box {box.Name} holds {box.Currency} only, not {posting.Currency}.");
+            box.Balance += posting.Amount;
+            balance = box.Balance;
         }
         else
         {

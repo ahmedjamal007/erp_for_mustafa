@@ -116,7 +116,7 @@ public sealed class SalesMySqlIntegrationTests
             var u1 = new User { UserName = "c1", NormalizedUserName = "C1", FullName = "Cashier 1" };
             var u2 = new User { UserName = "c2", NormalizedUserName = "C2", FullName = "Cashier 2" };
             setup.Db.Users.AddRange(u1, u2);
-            setup.Db.CashBoxes.Add(new CashBox { Id = CashBox.MainId, Name = "Main" });
+            setup.Db.CashBoxes.AddRange(new CashBox { Id = CashBox.MainId, Name = "Main" }, new CashBox { Id = CashBox.UsdId, Name = "USD", Currency = Currency.Usd });
             setup.Db.Customers.Add(new Customer { Code = "C000000", Name = "Cash", IsCashCustomer = true });
             setup.Db.ExchangeRates.Add(new ExchangeRate { SdgPerUsd = 500m, EffectiveFromUtc = DateTime.UtcNow.AddDays(-1) });
             await setup.Db.SaveChangesAsync(Ct);
@@ -216,9 +216,10 @@ public sealed class SalesMySqlIntegrationTests
             var c = await check.Db.Customers.SingleAsync(x => x.Id == customer, Ct);
             Assert.Equal(c.BalanceSdg, await check.Db.CustomerLedgerEntries.Where(e => e.CustomerId == customer).SumAsync(e => e.DebitSdg - e.CreditSdg, Ct));
             Assert.Equal(200m, c.BalanceSdg); // only the pending cheque is still owed
-            var box = await check.Db.CashBoxes.SingleAsync(Ct);
-            Assert.Equal(400m + 100m + 100m + 8 * 60m, box.BalanceSdg);
-            Assert.Equal(box.BalanceSdg, await check.Db.TreasuryMovements.Where(m => m.AccountKind == TreasuryAccountKind.CashBox).SumAsync(m => m.Amount, Ct));
+            var box = await check.Db.CashBoxes.SingleAsync(b => b.Id == CashBox.MainId, Ct);
+            Assert.Equal(400m + 100m + 100m + 8 * 60m, box.Balance);
+            Assert.Equal(box.Balance, await check.Db.TreasuryMovements
+                .Where(m => m.AccountKind == TreasuryAccountKind.CashBox && m.AccountId == CashBox.MainId).SumAsync(m => m.Amount, Ct));
             var account = await check.Db.BankAccounts.SingleAsync(Ct);
             Assert.Equal((320m, account.Balance), (8 * 40m, await check.Db.TreasuryMovements
                 .Where(m => m.AccountKind == TreasuryAccountKind.BankAccount).SumAsync(m => m.Amount, Ct)));

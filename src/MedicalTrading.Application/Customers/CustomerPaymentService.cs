@@ -159,9 +159,10 @@ internal sealed class CustomerPaymentService(
             await db.SaveChangesAsync(cancellationToken);
 
             var description = $"{payment.PaymentNo} - {customer.Name}";
-            var cash = payment.Parts.Where(p => p.Method == PaymentMethod.Cash).Sum(p => p.Amount);
-            await treasury.PostAsync(new TreasuryPosting(TreasuryAccountKind.CashBox, CashBox.MainId, TreasuryMovementType.CustomerPaymentCash, payment.Id,
-                payment.PaymentNo, Currency.Sdg, cash, description), cancellationToken);
+            // Each currency goes into its own cash box (plan 12 §3b); the debt goes down by the SDG value at today's rate.
+            foreach (var cash in payment.Parts.Where(p => p.Method == PaymentMethod.Cash).GroupBy(p => p.Currency))
+                await treasury.PostAsync(new TreasuryPosting(TreasuryAccountKind.CashBox, CashBox.For(cash.Key), TreasuryMovementType.CustomerPaymentCash,
+                    payment.Id, payment.PaymentNo, cash.Key, cash.Sum(p => p.Amount), description), cancellationToken);
             foreach (var group in payment.Parts.Where(p => p.Method == PaymentMethod.BankTransfer).GroupBy(p => p.BankAccountId!.Value))
                 await treasury.PostAsync(new TreasuryPosting(TreasuryAccountKind.BankAccount, group.Key, TreasuryMovementType.CustomerPaymentTransfer,
                     payment.Id, payment.PaymentNo, group.First().Currency, group.Sum(p => p.Amount), description), cancellationToken);
@@ -210,8 +211,7 @@ internal sealed class CustomerPaymentService(
             switch (p.Method)
             {
                 case PaymentMethodDto.Cash:
-                    if (p.Currency != CurrencyDto.Sdg) errors.Add("Parts", $"{at}: cash is received in SDG only (the cash box holds SDG).");
-                    break;
+                    break; // SDG into the SDG cash box, USD into the USD cash box (plan 12 §3b)
                 case PaymentMethodDto.BankTransfer:
                     if (p.BankAccountId is not { } a || !accounts.TryGetValue(a, out var account) || !account.IsActive)
                         errors.Add("Parts", $"{at}: choose an active bank account for the transfer.");

@@ -11,10 +11,11 @@ public sealed class TreasuryApi(ApiConnection api)
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-    public Task<CashBoxDto> GetCashBoxAsync(CancellationToken ct = default) => api.GetAsync<CashBoxDto>(ApiRoutes.Treasury.CashBox, ct);
+    public Task<IReadOnlyList<CashBoxDto>> GetCashBoxesAsync(CancellationToken ct = default) =>
+        api.GetAsync<IReadOnlyList<CashBoxDto>>(ApiRoutes.Treasury.CashBoxes, ct);
 
-    public Task<PagedResult<TreasuryMovementDto>> GetCashBoxMovementsAsync(TreasuryMovementQuery query, CancellationToken ct = default) =>
-        api.GetAsync<PagedResult<TreasuryMovementDto>>(ApiRoutes.Treasury.CashBoxMovements + Query(query, query.From, query.To), ct);
+    public Task<PagedResult<TreasuryMovementDto>> GetCashBoxMovementsAsync(long id, TreasuryMovementQuery query, CancellationToken ct = default) =>
+        api.GetAsync<PagedResult<TreasuryMovementDto>>(ApiRoutes.WithId(ApiRoutes.Treasury.CashBoxMovements, id) + Query(query, query.From, query.To), ct);
 
     public Task<IReadOnlyList<BankAccountDto>> GetBankAccountsAsync(bool includeInactive, CancellationToken ct = default) =>
         api.GetAsync<IReadOnlyList<BankAccountDto>>(ApiRoutes.Treasury.BankAccounts + "?includeInactive=" + (includeInactive ? "true" : "false"), ct);

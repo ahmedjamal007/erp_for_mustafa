@@ -55,7 +55,11 @@ public sealed partial class SupplierPayViewModel : ViewModelBase, ISuppliersTab
         };
         SupplierSearch.Chosen += (_, s) => _ = ShowSupplierAsync(s.Id);
         Payments = new PaymentRowsViewModel(PaymentSide.WePay, loc);
-        Payments.TotalChanged += (_, _) => UpdateSummary();
+        Payments.TotalChanged += (_, _) =>
+        {
+            UpdateSummary();
+            SaveCommand.NotifyCanExecuteChanged();
+        };
     }
 
     /// <summary>A payment was saved (the payments list reloads).</summary>
@@ -87,7 +91,8 @@ public sealed partial class SupplierPayViewModel : ViewModelBase, ISuppliersTab
     private async Task LoadOptionsAsync()
     {
         Payments.Options = await _api.GetPaymentOptionsAsync();
-        CashText = string.Format(CultureInfo.CurrentCulture, _loc["Pay.CashBox"], Numbers.Money(Payments.Options.CashBoxSdg))
+        CashText = string.Format(CultureInfo.CurrentCulture, _loc["Pay.CashBox"], Numbers.Money(Payments.Options.CashBoxSdg),
+                       Numbers.Money(Payments.Options.CashBoxUsd))
                    + (Payments.Rate is { } rate ? "  ·  " + string.Format(CultureInfo.CurrentCulture, _loc["Pay.TodayRate"], Numbers.Rate(rate)) : "");
     }
 
@@ -119,14 +124,21 @@ public sealed partial class SupplierPayViewModel : ViewModelBase, ISuppliersTab
 
     private void OnInvoiceChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => UpdateSummary();
 
-    /// <summary>Ticks every unpaid invoice and puts their total (in SDG at today's rate) as one cash row.</summary>
+    /// <summary>
+    /// Ticks every unpaid invoice and puts their total (in SDG at today's rate) into the payment row whose method and currency were chosen
+    /// (plan 12 §3b: no row is made as cash by itself).
+    /// </summary>
     [RelayCommand]
     private void PayAll()
     {
+        ErrorMessage = null;
         foreach (var r in Invoices) r.IsChecked = true;
         var total = Invoices.Sum(r => r.AmountSdg(Payments.Rate));
-        if (total > 0) Payments.SetCash(total);
+        if (total > 0 && !Payments.FillDue(total)) ErrorMessage = _loc["Pay.ChooseMethodCurrency"];
     }
+
+    /// <summary>Every payment row has its method and currency (plan 12 §3b).</summary>
+    private bool CanSave() => Payments.IsComplete;
 
     [RelayCommand]
     private void ClearAll()
@@ -145,7 +157,7 @@ public sealed partial class SupplierPayViewModel : ViewModelBase, ISuppliersTab
         Summary = text;
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSave))]
     private Task SaveAsync()
     {
         StatusMessage = ErrorMessage = null;

@@ -9,8 +9,9 @@ namespace MedicalTrading.Application.Treasury;
 
 public interface ITreasuryService
 {
-    Task<CashBoxDto> GetCashBoxAsync(CancellationToken cancellationToken = default);
-    Task<PagedResult<TreasuryMovementDto>> GetCashBoxMovementsAsync(TreasuryMovementQuery query, CancellationToken cancellationToken = default);
+    /// <summary>The SDG and the USD cash box (plan 12 §3b).</summary>
+    Task<IReadOnlyList<CashBoxDto>> GetCashBoxesAsync(CancellationToken cancellationToken = default);
+    Task<PagedResult<TreasuryMovementDto>> GetCashBoxMovementsAsync(long id, TreasuryMovementQuery query, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<BankAccountDto>> GetBankAccountsAsync(bool includeInactive, CancellationToken cancellationToken = default);
     Task<BankAccountDto> SaveBankAccountAsync(long? id, SaveBankAccountRequest request, CancellationToken cancellationToken = default);
@@ -24,15 +25,15 @@ public interface ITreasuryService
 
 internal sealed class TreasuryService(IApplicationDbContext db, IDbLocks locks, ITreasuryLedger ledger, TimeProvider clock) : ITreasuryService
 {
-    public async Task<CashBoxDto> GetCashBoxAsync(CancellationToken cancellationToken = default)
-    {
-        var box = await db.CashBoxes.AsNoTracking().FirstOrDefaultAsync(b => b.Id == CashBox.MainId, cancellationToken)
-            ?? throw new NotFoundException("Cash box", CashBox.MainId);
-        return new CashBoxDto(box.Id, box.Name, box.BalanceSdg);
-    }
+    public async Task<IReadOnlyList<CashBoxDto>> GetCashBoxesAsync(CancellationToken cancellationToken = default) =>
+        [.. (await db.CashBoxes.AsNoTracking().OrderBy(b => b.Id).ToListAsync(cancellationToken))
+            .Select(b => new CashBoxDto(b.Id, b.Name, (CurrencyDto)b.Currency, b.Balance))];
 
-    public Task<PagedResult<TreasuryMovementDto>> GetCashBoxMovementsAsync(TreasuryMovementQuery query, CancellationToken cancellationToken = default) =>
-        MovementsAsync(TreasuryAccountKind.CashBox, CashBox.MainId, query, cancellationToken);
+    public async Task<PagedResult<TreasuryMovementDto>> GetCashBoxMovementsAsync(long id, TreasuryMovementQuery query, CancellationToken cancellationToken = default)
+    {
+        if (!await db.CashBoxes.AnyAsync(b => b.Id == id, cancellationToken)) throw new NotFoundException("Cash box", id);
+        return await MovementsAsync(TreasuryAccountKind.CashBox, id, query, cancellationToken);
+    }
 
     // ------------------------------------------------------------ bank accounts
 

@@ -39,11 +39,16 @@ public sealed class DatabaseInitializer(
         await EnsureCashBoxAndCashCustomerAsync(cancellationToken);
     }
 
-    /// <summary>Plan 10: the main cash box and the built-in walk-in customer «عميل نقدي».</summary>
+    /// <summary>Plan 10: the main (SDG) cash box, plan 12 §3b: the USD cash box, and the built-in walk-in customer «عميل نقدي».</summary>
     private async Task EnsureCashBoxAndCashCustomerAsync(CancellationToken cancellationToken)
     {
         if (!await db.CashBoxes.AnyAsync(b => b.Id == MedicalTrading.Domain.Treasury.CashBox.MainId, cancellationToken))
             db.CashBoxes.Add(new MedicalTrading.Domain.Treasury.CashBox { Id = MedicalTrading.Domain.Treasury.CashBox.MainId, Name = "الخزينة الرئيسية" });
+        if (!await db.CashBoxes.AnyAsync(b => b.Id == MedicalTrading.Domain.Treasury.CashBox.UsdId, cancellationToken))
+            db.CashBoxes.Add(new MedicalTrading.Domain.Treasury.CashBox
+            {
+                Id = MedicalTrading.Domain.Treasury.CashBox.UsdId, Name = "خزينة الدولار", Currency = MedicalTrading.Domain.Treasury.Currency.Usd,
+            });
         if (!await db.Customers.AnyAsync(c => c.IsCashCustomer, cancellationToken))
             db.Customers.Add(new MedicalTrading.Domain.Customers.Customer { Code = "C000000", Name = "عميل نقدي", IsCashCustomer = true });
         await db.SaveChangesAsync(cancellationToken);

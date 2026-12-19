@@ -244,6 +244,7 @@ public sealed partial class PurchaseInvoiceEditorViewModel : ViewModelBase
         };
         ProductSearch.Chosen += (_, p) => AddLine((PurchaseProductDto)p.Item!);
         Payments = new PaymentRowsViewModel(PaymentSide.WePay, loc);
+        Payments.TotalChanged += (_, _) => SaveCommand.NotifyCanExecuteChanged();
         Lines.CollectionChanged += (_, _) => Recalculate();
     }
 
@@ -310,6 +311,7 @@ public sealed partial class PurchaseInvoiceEditorViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsEditable));
         OnPropertyChanged(nameof(CanCancel));
         OnPropertyChanged(nameof(ShowPayments));
+        SaveCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanAttach));
         OnPropertyChanged(nameof(HasLockedReason));
     }
@@ -357,14 +359,19 @@ public sealed partial class PurchaseInvoiceEditorViewModel : ViewModelBase
         if ((row ?? SelectedLine) is { } r && IsEditable) Lines.Remove(r);
     }
 
+    /// <summary>Puts the invoice total into the payment row whose method and currency were chosen (plan 12 §3b).</summary>
     [RelayCommand]
     private void PayAll()
     {
         if (Payments.Options is null) return;
+        ErrorMessage = null;
         var (_, _, total) = Totals();
         var sdg = Currency == CurrencyDto.Sdg ? total : Payments.Rate is { } rate ? decimal.Round(total * rate, 2) : 0;
-        if (sdg > 0) Payments.SetCash(sdg);
+        if (sdg > 0 && !Payments.FillDue(sdg)) ErrorMessage = _loc["Pay.ChooseMethodCurrency"];
     }
+
+    /// <summary>Every paid-at-once row has its method and currency (plan 12 §3b).</summary>
+    private bool CanSave() => !ShowPayments || Payments.IsComplete;
 
     private (decimal Subtotal, decimal Discount, decimal Total) Totals()
     {
@@ -401,7 +408,7 @@ public sealed partial class PurchaseInvoiceEditorViewModel : ViewModelBase
             date.AddDays(_paymentTermsDays).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSave))]
     private Task SaveAsync()
     {
         StatusMessage = ErrorMessage = null;

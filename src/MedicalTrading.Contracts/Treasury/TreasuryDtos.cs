@@ -12,7 +12,8 @@ public enum TreasuryMovementTypeDto
 
 public enum ChequeStatusDto { Pending = 1, Cleared = 2, Bounced = 3 }
 
-public record CashBoxDto(long Id, string Name, decimal BalanceSdg);
+/// <summary>A cash box: SDG (id 1) or USD (id 2, plan 12 §3b). <paramref name="Balance"/> is in <paramref name="Currency"/>.</summary>
+public record CashBoxDto(long Id, string Name, CurrencyDto Currency, decimal Balance);
 
 /// <param name="Amount">Positive = in, negative = out, in the account's currency.</param>
 public record TreasuryMovementDto(long Id, DateTime OccurredAtUtc, TreasuryMovementTypeDto Type, string DocumentNumber, string? Description,

@@ -40,6 +40,7 @@ public sealed partial class CustomerDebtPaymentViewModel : ViewModelBase, ICusto
         };
         CustomerSearch.Chosen += (_, c) => _ = ShowCustomerAsync(c.Id);
         Payments = new PaymentRowsViewModel(PaymentSide.CustomerPays, loc);
+        Payments.TotalChanged += (_, _) => SaveCommand.NotifyCanExecuteChanged();
     }
 
     public string Title => _loc["Cust.Tab.Payment"];
@@ -101,14 +102,21 @@ public sealed partial class CustomerDebtPaymentViewModel : ViewModelBase, ICusto
         foreach (var p in recent.Items) Recent.Add(p);
     }
 
-    /// <summary>One cash row with everything the customer can pay now (balance − pending cheques).</summary>
+    /// <summary>
+    /// Puts everything the customer can pay now (balance − pending cheques) into the payment row whose method and currency were chosen
+    /// (plan 12 §3b: no row is made as cash by itself).
+    /// </summary>
     [RelayCommand]
     private void PayAll()
     {
-        if (_max > 0) Payments.SetCash(_max);
+        ErrorMessage = null;
+        if (_max > 0 && !Payments.FillDue(_max)) ErrorMessage = _loc["Pay.ChooseMethodCurrency"];
     }
 
-    [RelayCommand]
+    /// <summary>Every payment row has its method and currency (plan 12 §3b).</summary>
+    private bool CanSave() => Payments.IsComplete;
+
+    [RelayCommand(CanExecute = nameof(CanSave))]
     private Task SaveAsync()
     {
         StatusMessage = ErrorMessage = null;

@@ -95,7 +95,7 @@
                     <core:PaymentRowsView DataContext="{Binding Payments}" />
                     <TextBlock Text="{DynamicResource Inv.Notes}" Style="{StaticResource Text.FieldLabel}" />
                     <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" />
-                    <Button Command="{Binding SaveCommand}" Style="{DynamicResource AccentButtonStyle}" Padding="20,8" Margin="0,12,0,0">
+                    <Button Command="{Binding SaveCommand}" ToolTip="{Binding Payments.IncompleteHint}" ToolTipService.ShowOnDisabled="True" Style="{DynamicResource AccentButtonStyle}" Padding="20,8" Margin="0,12,0,0">
                         <TextBlock Text="{DynamicResource Cust.SavePayment}" FontSize="15" FontWeight="SemiBold" />
                     </Button>
                     <ProgressBar IsIndeterminate="True" Height="3" Margin="0,6,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />

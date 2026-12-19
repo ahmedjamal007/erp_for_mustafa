@@ -86,7 +86,8 @@ internal sealed class SalesTestContext : IDisposable
         Db.Roles.Add(cashier);
         await Db.SaveChangesAsync(Ct);
         Db.UserRoles.AddRange(new UserRole { UserId = 2, RoleId = cashier.Id }, new UserRole { UserId = 3, RoleId = cashier.Id });
-        Db.CashBoxes.Add(new CashBox { Id = CashBox.MainId, Name = "الخزينة الرئيسية" });
+        Db.CashBoxes.AddRange(new CashBox { Id = CashBox.MainId, Name = "الخزينة الرئيسية" },
+            new CashBox { Id = CashBox.UsdId, Name = "خزينة الدولار", Currency = Domain.Treasury.Currency.Usd });
         var cash = new Customer { Code = "C000000", Name = "عميل نقدي", IsCashCustomer = true };
         Db.Customers.Add(cash);
         Db.ExchangeRates.Add(new ExchangeRate { SdgPerUsd = Rate, EffectiveFromUtc = Clock.UtcNow.AddDays(-1) });

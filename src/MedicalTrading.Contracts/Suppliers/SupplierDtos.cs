@@ -164,4 +164,6 @@ public record VoucherPrintDto(VoucherKindDto Kind, string Number, DateTime DateU
     decimal BalanceAfterSdg, string? UserName, string? Notes, IReadOnlyList<string> Settles, PrintHeaderDto Header, bool IsCopy);
 
 /// <summary>What the payment rows offer: our active bank accounts, the banks (customers' cheques), today's rate and the cash box.</summary>
-public record PaymentOptionsDto(IReadOnlyList<PosBankAccountDto> BankAccounts, IReadOnlyList<PosBankDto> Banks, decimal? Rate, decimal CashBoxSdg);
+/// <param name="CashBoxUsd">What the USD cash box holds (plan 12 §3b).</param>
+public record PaymentOptionsDto(IReadOnlyList<PosBankAccountDto> BankAccounts, IReadOnlyList<PosBankDto> Banks, decimal? Rate, decimal CashBoxSdg,
+    decimal CashBoxUsd);

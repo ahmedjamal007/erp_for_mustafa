@@ -562,8 +562,6 @@
     <sys:String x:Key="Pos.Remaining">المتبقي</sys:String>
     <sys:String x:Key="Pos.Change">الباقي للعميل (فكة)</sys:String>
     <sys:String x:Key="Pos.Payments">المدفوعات</sys:String>
-    <sys:String x:Key="Pos.AddCashSdg">+ نقداً جنيه</sys:String>
-    <sys:String x:Key="Pos.AddCashUsd">+ نقداً دولار</sys:String>
     <sys:String x:Key="Pos.AddTransfer">+ تحويل بنكي</sys:String>
     <sys:String x:Key="Pos.AddCheque">+ شيك</sys:String>
     <sys:String x:Key="Pos.Method.Cash">نقداً</sys:String>
@@ -640,7 +638,8 @@
     <sys:String x:Key="Tre.Tab.Accounts">الحسابات البنكية</sys:String>
     <sys:String x:Key="Tre.Tab.Banks">البنوك</sys:String>
     <sys:String x:Key="Tre.Tab.Cheques">الشيكات الواردة</sys:String>
-    <sys:String x:Key="Tre.CashBalance">رصيد {0}: {1} جنيه</sys:String>
+    <sys:String x:Key="Tre.CashBalance">رصيد {0}: {1} {2}</sys:String>
+    <sys:String x:Key="Tre.ChooseCashBox">اختر الخزينة (جنيه أو دولار)</sys:String>
     <sys:String x:Key="Tre.SearchHint">رقم المستند أو الوصف</sys:String>
     <sys:String x:Key="Tre.Col.In">وارد</sys:String>
     <sys:String x:Key="Tre.Col.Out">منصرف</sys:String>
@@ -710,7 +709,9 @@
     <sys:String x:Key="Pay.AddCheque">+ شيك</sys:String>
     <sys:String x:Key="Pay.Total">المجموع: {0} ج.س</sys:String>
     <sys:String x:Key="Pay.AtRate">بسعر {0}</sys:String>
-    <sys:String x:Key="Pay.CashBox">رصيد الخزينة: {0} ج.س</sys:String>
+    <sys:String x:Key="Pay.CashBox">رصيد الخزينة: {0} ج.س  ·  {1} دولار</sys:String>
+    <sys:String x:Key="Pay.ChooseCurrency">اختر العملة</sys:String>
+    <sys:String x:Key="Pay.ChooseMethodCurrency">اختر طريقة الدفع والعملة أولاً.</sys:String>
     <sys:String x:Key="Pay.TodayRate">سعر اليوم: {0}</sys:String>
     <sys:String x:Key="Pay.FromAccount">من الحساب</sys:String>
     <sys:String x:Key="Pay.Date">تاريخ السداد</sys:String>

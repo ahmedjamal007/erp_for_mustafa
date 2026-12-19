@@ -275,11 +275,15 @@ internal sealed class SalesService(
             await db.SaveChangesAsync(cancellationToken);
             new StockLedger(db, user, clock).Post(movements, StockDocumentType, invoice.Id, invoiceNo);
 
-            // Money: cash (minus the change) into the cash box; transfers into their accounts; cheques recorded as Pending.
+            // Money: dollars into the USD cash box; SDG cash minus the change (always given in SDG, client 2026-12-19) into the SDG box;
+            // transfers into their accounts; cheques recorded as Pending (plan 12 §3b).
             var description = $"{invoiceNo} - {customer.Name}";
             var cashIn = totals.CashSdg - totals.ChangeSdg;
+            var usdCash = invoice.Payments.Where(p => p.Method == PaymentMethod.Cash && p.Currency == Currency.Usd).ToList();
+            await treasuryLedger.PostAsync(new TreasuryPosting(TreasuryAccountKind.CashBox, CashBox.UsdId, TreasuryMovementType.SaleCash, invoice.Id,
+                invoiceNo, Currency.Usd, usdCash.Sum(p => p.Amount), description), cancellationToken);
             await treasuryLedger.PostAsync(new TreasuryPosting(TreasuryAccountKind.CashBox, CashBox.MainId, TreasuryMovementType.SaleCash, invoice.Id,
-                invoiceNo, Currency.Sdg, cashIn, description), cancellationToken);
+                invoiceNo, Currency.Sdg, cashIn - usdCash.Sum(p => p.AmountSdg), description), cancellationToken);
             decimal transfersSdg = 0;
             foreach (var group in invoice.Payments.Where(p => p.Method == PaymentMethod.BankTransfer).GroupBy(p => p.BankAccountId!.Value))
             {

@@ -87,8 +87,8 @@ public static class ApiRoutes
     public static class Treasury
     {
         public const string Prefix = Base + "/treasury";
-        public const string CashBox = Prefix + "/cash-box";
-        public const string CashBoxMovements = CashBox + "/movements";
+        public const string CashBoxes = Prefix + "/cash-boxes";
+        public const string CashBoxMovements = CashBoxes + "/{id}/movements";
         public const string BankAccounts = Prefix + "/bank-accounts";
         public const string BankAccount = BankAccounts + "/{id}";
         public const string BankAccountMovements = BankAccount + "/movements";

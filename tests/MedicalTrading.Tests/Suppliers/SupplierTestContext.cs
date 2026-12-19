@@ -67,7 +67,7 @@ internal sealed class SupplierTestContext : IDisposable
     {
         await Pos.SeedAsync();
         Db.ExchangeRates.Add(new ExchangeRate { SdgPerUsd = OldRate, EffectiveFromUtc = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc) });
-        (await Db.CashBoxes.FirstAsync(b => b.Id == CashBox.MainId, Ct)).BalanceSdg = 100_000m;
+        (await Db.CashBoxes.FirstAsync(b => b.Id == CashBox.MainId, Ct)).Balance = 100_000m;
         await Db.SaveChangesAsync(Ct);
     }
 
@@ -109,7 +109,7 @@ internal sealed class SupplierTestContext : IDisposable
 
     public async Task<int> StockAsync(long productId) => await Db.StockBatches.Where(b => b.ProductId == productId).SumAsync(b => b.QuantityOnHand, Ct);
 
-    public async Task<decimal> CashBoxAsync() => (await Db.CashBoxes.AsNoTracking().FirstAsync(b => b.Id == CashBox.MainId, Ct)).BalanceSdg;
+    public async Task<decimal> CashBoxAsync(long id = CashBox.MainId) => (await Db.CashBoxes.AsNoTracking().FirstAsync(b => b.Id == id, Ct)).Balance;
 
     public async Task<decimal> AccountAsync(long id) => (await Db.BankAccounts.AsNoTracking().FirstAsync(a => a.Id == id, Ct)).Balance;
 

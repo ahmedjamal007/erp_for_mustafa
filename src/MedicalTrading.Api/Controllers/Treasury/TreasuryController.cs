@@ -12,13 +12,13 @@ namespace MedicalTrading.Api.Controllers.Treasury;
 public sealed class TreasuryController(ITreasuryService treasury) : ApiControllerBase
 {
     [HasPermission(Permissions.Treasury.View)]
-    [HttpGet(ApiRoutes.Treasury.CashBox)]
-    public Task<CashBoxDto> CashBox(CancellationToken ct) => treasury.GetCashBoxAsync(ct);
+    [HttpGet(ApiRoutes.Treasury.CashBoxes)]
+    public Task<IReadOnlyList<CashBoxDto>> CashBoxes(CancellationToken ct) => treasury.GetCashBoxesAsync(ct);
 
     [HasPermission(Permissions.Treasury.View)]
     [HttpGet(ApiRoutes.Treasury.CashBoxMovements)]
-    public Task<PagedResult<TreasuryMovementDto>> CashBoxMovements([FromQuery] TreasuryMovementQuery query, CancellationToken ct) =>
-        treasury.GetCashBoxMovementsAsync(query, ct);
+    public Task<PagedResult<TreasuryMovementDto>> CashBoxMovements(long id, [FromQuery] TreasuryMovementQuery query, CancellationToken ct) =>
+        treasury.GetCashBoxMovementsAsync(id, query, ct);
 
     [HasPermission(Permissions.Treasury.View)]
     [HttpGet(ApiRoutes.Treasury.BankAccounts)]

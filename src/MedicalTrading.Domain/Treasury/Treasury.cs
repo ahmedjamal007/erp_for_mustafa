@@ -8,16 +8,27 @@ public enum Currency
     Usd = 2,
 }
 
-/// <summary>The shop's cash box (plan 10 §2): one row, created at start-up. Its balance changes only with a movement.</summary>
+/// <summary>
+/// A cash box (plan 10 §2): the SDG box and, since plan 12 §3b, the USD box. Both rows are created at start-up; a balance changes only
+/// with a movement, in the box's own currency.
+/// </summary>
 public class CashBox : AuditableEntity
 {
+    /// <summary>The SDG cash box (الخزينة الرئيسية).</summary>
     public const long MainId = 1;
+    /// <summary>The USD cash box (خزينة الدولار).</summary>
+    public const long UsdId = 2;
     public const int NameMaxLength = 100;
 
     public required string Name { get; set; }
+    public Currency Currency { get; set; } = Currency.Sdg;
 
+    /// <summary>In <see cref="Currency"/>.</summary>
     [NotAudited]
-    public decimal BalanceSdg { get; set; }
+    public decimal Balance { get; set; }
+
+    /// <summary>The box that holds this currency.</summary>
+    public static long For(Currency currency) => currency == Currency.Usd ? UsdId : MainId;
 }
 
 /// <summary>A company bank account (R2). Balance in the account's own currency, changed only with a movement.</summary>

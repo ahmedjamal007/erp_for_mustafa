@@ -562,8 +562,6 @@
     <sys:String x:Key="Pos.Remaining">Remaining</sys:String>
     <sys:String x:Key="Pos.Change">Change to give back</sys:String>
     <sys:String x:Key="Pos.Payments">Payments</sys:String>
-    <sys:String x:Key="Pos.AddCashSdg">+ Cash SDG</sys:String>
-    <sys:String x:Key="Pos.AddCashUsd">+ Cash USD</sys:String>
     <sys:String x:Key="Pos.AddTransfer">+ Bank transfer</sys:String>
     <sys:String x:Key="Pos.AddCheque">+ Cheque</sys:String>
     <sys:String x:Key="Pos.Method.Cash">Cash</sys:String>
@@ -640,7 +638,8 @@ Remaining on the customer: {3}</sys:String>
     <sys:String x:Key="Tre.Tab.Accounts">Bank accounts</sys:String>
     <sys:String x:Key="Tre.Tab.Banks">Banks</sys:String>
     <sys:String x:Key="Tre.Tab.Cheques">Incoming cheques</sys:String>
-    <sys:String x:Key="Tre.CashBalance">{0} balance: {1} SDG</sys:String>
+    <sys:String x:Key="Tre.CashBalance">{0} balance: {1} {2}</sys:String>
+    <sys:String x:Key="Tre.ChooseCashBox">Choose the cash box (SDG or USD)</sys:String>
     <sys:String x:Key="Tre.SearchHint">Document no. or description</sys:String>
     <sys:String x:Key="Tre.Col.In">In</sys:String>
     <sys:String x:Key="Tre.Col.Out">Out</sys:String>
@@ -710,7 +709,9 @@ Remaining on the customer: {3}</sys:String>
     <sys:String x:Key="Pay.AddCheque">+ Cheque</sys:String>
     <sys:String x:Key="Pay.Total">Total: {0} SDG</sys:String>
     <sys:String x:Key="Pay.AtRate">at rate {0}</sys:String>
-    <sys:String x:Key="Pay.CashBox">Cash box: {0} SDG</sys:String>
+    <sys:String x:Key="Pay.CashBox">Cash box: {0} SDG  ·  {1} USD</sys:String>
+    <sys:String x:Key="Pay.ChooseCurrency">Choose the currency</sys:String>
+    <sys:String x:Key="Pay.ChooseMethodCurrency">Choose the payment method and currency first.</sys:String>
     <sys:String x:Key="Pay.TodayRate">Today's rate: {0}</sys:String>
     <sys:String x:Key="Pay.FromAccount">From account</sys:String>
     <sys:String x:Key="Pay.Date">Payment date</sys:String>

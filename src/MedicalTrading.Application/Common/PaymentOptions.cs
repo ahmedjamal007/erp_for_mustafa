@@ -15,9 +15,8 @@ internal static class PaymentOptions
         var accounts = await db.BankAccounts.AsNoTracking().Where(a => a.IsActive).OrderByDescending(a => a.Id).ToListAsync(cancellationToken);
         var banks = await db.Banks.AsNoTracking().Where(b => b.IsActive).OrderBy(b => b.NameAr)
             .Select(b => new PosBankDto(b.Id, b.NameAr)).ToListAsync(cancellationToken);
-        var cash = await db.CashBoxes.AsNoTracking().Where(b => b.Id == CashBox.MainId).Select(b => (decimal?)b.BalanceSdg)
-            .FirstOrDefaultAsync(cancellationToken) ?? 0;
+        var cash = await db.CashBoxes.AsNoTracking().ToDictionaryAsync(b => b.Id, b => b.Balance, cancellationToken);
         return new PaymentOptionsDto([.. accounts.Select(a => new PosBankAccountDto(a.Id, a.Display, (CurrencyDto)a.Currency))], banks,
-            await rates.RateOnAsync(rates.Today, cancellationToken), cash);
+            await rates.RateOnAsync(rates.Today, cancellationToken), cash.GetValueOrDefault(CashBox.MainId), cash.GetValueOrDefault(CashBox.UsdId));
     }
 }

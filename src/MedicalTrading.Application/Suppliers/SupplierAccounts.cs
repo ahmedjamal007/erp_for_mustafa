@@ -57,10 +57,7 @@ internal sealed class SupplierAccounts(
             switch ((PaymentMethod)p.Method)
             {
                 case PaymentMethod.Cash:
-                    // P5: the cash box holds SDG only.
-                    if ((Currency)p.Currency != Currency.Sdg)
-                        errors.Add("Parts", $"{at}: cash is paid in SDG only (the cash box holds SDG). Pay USD by transfer or cheque.");
-                    break;
+                    break; // SDG from the SDG cash box, USD from the USD cash box (plan 12 §3b)
                 case PaymentMethod.BankTransfer:
                 case PaymentMethod.Cheque:
                     if (p.BankAccountId is not { } a || !accounts.TryGetValue(a, out var account) || !account.IsActive)
@@ -84,10 +81,13 @@ internal sealed class SupplierAccounts(
             }
         }
         // Checked again under the lock when the money leaves; this early check stops the document before anything is posted.
-        var cash = parts.Where(p => p.Method == PaymentMethodDto.Cash).Sum(p => p.Amount);
-        if (cash > 0 && await db.CashBoxes.AsNoTracking().Where(b => b.Id == CashBox.MainId).Select(b => (decimal?)b.BalanceSdg)
-                .FirstOrDefaultAsync(cancellationToken) is { } box && cash > box)
-            errors.Add("Parts", $"The cash box has only {box:N2} SDG; it cannot pay {cash:N2} SDG.");
+        foreach (var group in parts.Where(p => p.Method == PaymentMethodDto.Cash && Enum.IsDefined(p.Currency)).GroupBy(p => (Currency)p.Currency))
+        {
+            var cash = group.Sum(p => p.Amount);
+            if (cash > 0 && await db.CashBoxes.AsNoTracking().Where(b => b.Id == CashBox.For(group.Key)).Select(b => (decimal?)b.Balance)
+                    .FirstOrDefaultAsync(cancellationToken) is { } box && cash > box)
+                errors.Add("Parts", $"The {group.Key} cash box has only {box:N2} {group.Key}; it cannot pay {cash:N2} {group.Key}.");
+        }
         return accounts;
     }
 
@@ -185,14 +185,17 @@ internal sealed class SupplierAccounts(
     private async Task PostMoneyAsync(Supplier supplier, SupplierPayment payment, CancellationToken cancellationToken)
     {
         var description = $"{payment.PaymentNo} - {supplier.Name}";
-        var cash = payment.Parts.Where(p => p.Method == PaymentMethod.Cash).Sum(p => p.Amount);
-        if (cash > 0)
+        // Each currency leaves its own cash box (plan 12 §3b); a box may not go below zero (plan 11, decision 2).
+        foreach (var group in payment.Parts.Where(p => p.Method == PaymentMethod.Cash).GroupBy(p => p.Currency))
         {
-            await treasury.PostAsync(new TreasuryPosting(TreasuryAccountKind.CashBox, CashBox.MainId, TreasuryMovementType.SupplierCash, payment.Id,
-                payment.PaymentNo, Currency.Sdg, -cash, description), cancellationToken);
-            var box = db.CashBoxes.Local.First(b => b.Id == CashBox.MainId);
-            if (box.BalanceSdg < 0)
-                throw new BusinessRuleException($"The cash box has only {box.BalanceSdg + cash:N2} SDG; it cannot pay {cash:N2} SDG.");
+            var cash = group.Sum(p => p.Amount);
+            if (cash <= 0) continue;
+            var boxId = CashBox.For(group.Key);
+            await treasury.PostAsync(new TreasuryPosting(TreasuryAccountKind.CashBox, boxId, TreasuryMovementType.SupplierCash, payment.Id,
+                payment.PaymentNo, group.Key, -cash, description), cancellationToken);
+            var box = db.CashBoxes.Local.First(b => b.Id == boxId);
+            if (box.Balance < 0)
+                throw new BusinessRuleException($"The {group.Key} cash box has only {box.Balance + cash:N2} {group.Key}; it cannot pay {cash:N2} {group.Key}.");
         }
         foreach (var group in payment.Parts.Where(p => p.Method == PaymentMethod.BankTransfer).GroupBy(p => p.BankAccountId!.Value))
             await treasury.PostAsync(new TreasuryPosting(TreasuryAccountKind.BankAccount, group.Key, TreasuryMovementType.SupplierTransfer, payment.Id,

@@ -48,7 +48,7 @@ public sealed class SalesTests : IDisposable
         var entries = await _t.Db.CustomerLedgerEntries.Where(e => e.CustomerId == customer).OrderBy(e => e.Id).ToListAsync(Ct);
         Assert.Equal([(CustomerEntryType.Invoice, 270m, 0m), (CustomerEntryType.InvoicePayment, 0m, 250m)],
             entries.Select(e => (e.EntryType, e.DebitSdg, e.CreditSdg)));
-        Assert.Equal(200m, (await _t.Treasury.GetCashBoxAsync(Ct)).BalanceSdg);
+        Assert.Equal(200m, (await _t.Treasury.GetCashBoxesAsync(Ct)).Single(b => b.Id == CashBox.MainId).Balance);
         Assert.Equal(1050m, (await _t.Treasury.GetBankAccountsAsync(false, Ct)).Single(a => a.Id == _t.SdgAccountId).Balance);
 
         // The draft is closed and no longer listed.
@@ -56,16 +56,20 @@ public sealed class SalesTests : IDisposable
     }
 
     [Fact]
-    public async Task Cash_above_the_total_gives_change_and_only_the_net_enters_the_cash_box()
+    public async Task Dollars_go_into_the_usd_cash_box_and_the_change_comes_out_of_the_sdg_box()
     {
         await _t.SeedAsync();
         var customer = await _t.CustomerAsync();
         var (product, _) = await _t.StockedProductAsync(price: 150m);
+        await _t.ConfirmAsync(await _t.DraftAsync(customer, [Line(product, 4)], [Cash(600)])); // the SDG box has 600
 
         var invoice = await _t.ConfirmAsync(await _t.DraftAsync(customer, [Line(product, 2)], [Cash(1, CurrencyDto.Usd)]));
 
-        Assert.Equal((300m, 200m, 0m), (invoice.NetSdg, invoice.ChangeSdg, invoice.RemainingSdg)); // 1 USD = 500 SDG
-        Assert.Equal(300m, (await _t.Treasury.GetCashBoxAsync(Ct)).BalanceSdg);
+        // Plan 12 §3b: 1 USD (= 500 SDG) for 300 SDG → the dollar goes into the USD box, the 200 SDG change leaves the SDG box.
+        Assert.Equal((300m, 200m, 0m), (invoice.NetSdg, invoice.ChangeSdg, invoice.RemainingSdg));
+        var boxes = await _t.Treasury.GetCashBoxesAsync(Ct);
+        Assert.Equal((400m, 1m), (boxes.Single(b => b.Id == CashBox.MainId).Balance, boxes.Single(b => b.Id == CashBox.UsdId).Balance));
+        Assert.Equal(CurrencyDto.Usd, (await _t.Treasury.GetCashBoxMovementsAsync(CashBox.UsdId, new(), Ct)).Items.Single().Currency);
         Assert.Equal(0m, (await _t.Db.Customers.FindAsync([customer], Ct))!.BalanceSdg);
     }
 
@@ -312,9 +316,12 @@ public sealed class SalesTests : IDisposable
 
         foreach (var c in await _t.Db.Customers.ToListAsync(Ct))
             Assert.Equal(c.BalanceSdg, await _t.Db.CustomerLedgerEntries.Where(e => e.CustomerId == c.Id).SumAsync(e => e.DebitSdg - e.CreditSdg, Ct));
-        var box = await _t.Db.CashBoxes.SingleAsync(Ct);
-        Assert.Equal(box.BalanceSdg, await _t.Db.TreasuryMovements.Where(m => m.AccountKind == TreasuryAccountKind.CashBox).SumAsync(m => m.Amount, Ct));
-        Assert.Equal(100m + 425m + 300m + 150m, box.BalanceSdg); // B: 700 paid on 525 → 175 change; 1 USD on 300 → 200 change
+        foreach (var box in await _t.Db.CashBoxes.ToListAsync(Ct))
+            Assert.Equal(box.Balance, await _t.Db.TreasuryMovements
+                .Where(m => m.AccountKind == TreasuryAccountKind.CashBox && m.AccountId == box.Id).SumAsync(m => m.Amount, Ct));
+        // B: 700 paid on 525 → 175 change; 1 USD on 300 → the dollar into the USD box, 200 change out of the SDG box.
+        Assert.Equal(100m + 425m - 200m + 150m, (await _t.Db.CashBoxes.SingleAsync(b => b.Id == CashBox.MainId, Ct)).Balance);
+        Assert.Equal(1m, (await _t.Db.CashBoxes.SingleAsync(b => b.Id == CashBox.UsdId, Ct)).Balance);
         foreach (var account in await _t.Db.BankAccounts.ToListAsync(Ct))
             Assert.Equal(account.Balance, await _t.Db.TreasuryMovements
                 .Where(m => m.AccountKind == TreasuryAccountKind.BankAccount && m.AccountId == account.Id).SumAsync(m => m.Amount, Ct));

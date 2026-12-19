@@ -242,12 +242,13 @@ public sealed partial class PosLineViewModel : ObservableObject
 /// <summary>One payment being edited (cash, bank transfer or cheque).</summary>
 public sealed partial class PosPaymentViewModel : ObservableObject
 {
-    public PosPaymentViewModel(PaymentMethodDto method, CurrencyDto currency, IReadOnlyList<PosBankAccountDto> accounts, IReadOnlyList<PosBankDto> banks)
+    /// <param name="currency">Null for a new row: the cashier chooses it after the method (plan 12 §3b).</param>
+    public PosPaymentViewModel(PaymentMethodDto method, CurrencyDto? currency, IReadOnlyList<PosBankAccountDto> accounts, IReadOnlyList<PosBankDto> banks)
     {
         Method = method;
-        Currency = currency;
         AllAccounts = accounts;
         Banks = banks;
+        Currency = currency;
     }
 
     public PaymentMethodDto Method { get; }
@@ -257,12 +258,13 @@ public sealed partial class PosPaymentViewModel : ObservableObject
     public bool IsBank => !IsCash;
 
     public IReadOnlyList<PosBankAccountDto> AllAccounts { get; }
-    /// <summary>A transfer goes only to an account of the same currency (S1); a cheque may be deposited anywhere.</summary>
-    public IReadOnlyList<PosBankAccountDto> Accounts => IsTransfer ? [.. AllAccounts.Where(a => a.Currency == Currency)] : AllAccounts;
+    /// <summary>Only accounts in the chosen currency (S1, plan 12 §3b); none before it is chosen.</summary>
+    public IReadOnlyList<PosBankAccountDto> Accounts => Currency is { } c ? [.. AllAccounts.Where(a => a.Currency == c)] : [];
     public IReadOnlyList<PosBankDto> Banks { get; }
     public IReadOnlyList<CurrencyDto> Currencies { get; } = [CurrencyDto.Sdg, CurrencyDto.Usd];
 
-    [ObservableProperty] public partial CurrencyDto Currency { get; set; }
+    /// <summary>Empty until the cashier chooses it.</summary>
+    [ObservableProperty] public partial CurrencyDto? Currency { get; set; }
     [ObservableProperty] public partial string? AmountText { get; set; }
     [ObservableProperty] public partial PosBankAccountDto? Account { get; set; }
     [ObservableProperty] public partial PosBankDto? Bank { get; set; }
@@ -273,15 +275,20 @@ public sealed partial class PosPaymentViewModel : ObservableObject
     /// <summary>Something is missing or wrong in this payment (shown only after Confirm was pressed).</summary>
     [ObservableProperty] public partial bool HasError { get; set; }
 
-    partial void OnCurrencyChanged(CurrencyDto value)
+    public bool HasCurrency => Currency is not null;
+
+    partial void OnCurrencyChanged(CurrencyDto? value)
     {
         OnPropertyChanged(nameof(Accounts));
-        if (IsTransfer && Account is { } a && a.Currency != value) Account = Accounts.FirstOrDefault();
+        OnPropertyChanged(nameof(HasCurrency));
+        if (Account is { } a && a.Currency != value) Account = null;
+        if (IsTransfer && Account is null) Account = Accounts.FirstOrDefault();
     }
 
-    public decimal Amount => Numbers.TryParseDecimal(AmountText, out var a) && a > 0 ? SalesMath.Round(a) : 0;
+    public decimal Amount => HasCurrency && Numbers.TryParseDecimal(AmountText, out var a) && a > 0 ? SalesMath.Round(a) : 0;
 
-    public DraftPaymentInput ToInput() => new(Method, Currency, Amount, IsCash ? null : Account?.Id, IsCheque ? Bank?.Id : null,
+    /// <summary>Only for a row whose currency was chosen (the others are not sent yet).</summary>
+    public DraftPaymentInput ToInput() => new(Method, Currency ?? CurrencyDto.Sdg, Amount, IsCash ? null : Account?.Id, IsCheque ? Bank?.Id : null,
         IsCheque ? ChequeNo : null, IsCash ? null : TransactionNo, IsCheque ? InvTexts.ToDate(ChequeDate) : null, Notes);
 }
 
@@ -561,41 +568,59 @@ public sealed partial class DraftViewModel : ViewModelBase, IDisposable
 
     // ================================================================ payments
 
+    /// <summary>
+    /// Adds a payment of this method ("Cash", "Transfer" or "Cheque"). The currency is left for the cashier to choose (plan 12 §3b);
+    /// once chosen, the amount still due is suggested in that currency.
+    /// </summary>
     [RelayCommand]
     private void AddPayment(string? kind)
     {
-        var (method, currency) = kind switch
+        var method = kind switch
         {
-            "CashUsd" => (PaymentMethodDto.Cash, CurrencyDto.Usd),
-            "Transfer" => (PaymentMethodDto.BankTransfer, CurrencyDto.Sdg),
-            "Cheque" => (PaymentMethodDto.Cheque, CurrencyDto.Sdg),
-            _ => (PaymentMethodDto.Cash, CurrencyDto.Sdg),
+            "Transfer" => PaymentMethodDto.BankTransfer,
+            "Cheque" => PaymentMethodDto.Cheque,
+            _ => PaymentMethodDto.Cash,
         };
-        var payment = NewPayment(method, currency);
-        // Suggest the amount still due, in the payment's currency.
-        if (RemainingSdg > 0)
-            payment.AmountText = currency == CurrencyDto.Usd
-                ? (_options.Rate is > 0 ? SalesMath.ToUsd(RemainingSdg, _options.Rate).ToString("0.##", CultureInfo.InvariantCulture) : null)
-                : RemainingSdg.ToString("0.##", CultureInfo.InvariantCulture);
-        if (method == PaymentMethodDto.BankTransfer && payment.Accounts.Count > 0) payment.Account = payment.Accounts[0];
-        if (method == PaymentMethodDto.Cheque)
-        {
-            payment.Account = payment.AllAccounts.FirstOrDefault(a => a.Id == _options.DefaultDepositAccountId);
-            payment.ChequeDate = DateTime.Today;
-        }
+        var payment = NewPayment(method, null);
+        if (method == PaymentMethodDto.Cheque) payment.ChequeDate = DateTime.Today;
         Payments.Add(payment);
         Changed();
     }
 
-    private PosPaymentViewModel NewPayment(PaymentMethodDto method, CurrencyDto currency)
+    private PosPaymentViewModel NewPayment(PaymentMethodDto method, CurrencyDto? currency)
     {
         var payment = new PosPaymentViewModel(method, currency, _options.BankAccounts, _options.Banks);
         payment.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is not (nameof(PosPaymentViewModel.Accounts))) Changed();
+            if (e.PropertyName == nameof(PosPaymentViewModel.Currency) && !_loading) CurrencyChosen(payment);
+            if (e.PropertyName is not (nameof(PosPaymentViewModel.Accounts) or nameof(PosPaymentViewModel.HasCurrency))) Changed();
         };
         return payment;
     }
+
+    /// <summary>The cashier chose the currency: suggest what is still due in it, and the usual deposit account for a cheque.</summary>
+    private void CurrencyChosen(PosPaymentViewModel payment)
+    {
+        if (payment.Currency is not { } currency) return;
+        if (payment.IsCheque && payment.Account is null)
+            payment.Account = payment.Accounts.FirstOrDefault(a => a.Id == _options.DefaultDepositAccountId);
+        if (!string.IsNullOrWhiteSpace(payment.AmountText)) return;
+        var others = SalesMath.Compute(Lines.Select(l => (l.Quantity, l.Price)), DiscountType, DiscountValue,
+            ReadyPayments.Where(p => p != payment).Select(p => (p.Method, p.Currency!.Value, p.Amount)), _options.Rate);
+        if (others.RemainingSdg <= 0) return;
+        payment.AmountText = currency == CurrencyDto.Usd
+            ? (_options.Rate is > 0 ? SalesMath.ToUsd(others.RemainingSdg, _options.Rate).ToString("0.##", CultureInfo.InvariantCulture) : null)
+            : others.RemainingSdg.ToString("0.##", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>The payments whose currency was chosen: only these count and are saved.</summary>
+    private IEnumerable<PosPaymentViewModel> ReadyPayments => Payments.Where(p => p.HasCurrency);
+
+    /// <summary>Every payment has its method and currency (plan 12 §3b); until then Confirm stays disabled.</summary>
+    public bool PaymentsComplete => Payments.All(p => p.HasCurrency);
+
+    /// <summary>The Confirm button's tooltip: the shortcut, or why it is disabled.</summary>
+    public string ConfirmToolTip => PaymentsComplete ? "F9" : _loc["Pay.ChooseMethodCurrency"];
 
     [RelayCommand]
     private void RemovePayment(PosPaymentViewModel? payment)
@@ -623,6 +648,9 @@ public sealed partial class DraftViewModel : ViewModelBase, IDisposable
     /// <summary>Something changed: totals at once (same arithmetic as the server), save shortly after.</summary>
     private void Changed()
     {
+        OnPropertyChanged(nameof(PaymentsComplete));
+        OnPropertyChanged(nameof(ConfirmToolTip));
+        ConfirmCommand.NotifyCanExecuteChanged();
         if (_loading) return;
         Recalculate();
         _dirty = true;
@@ -636,7 +664,7 @@ public sealed partial class DraftViewModel : ViewModelBase, IDisposable
     {
         foreach (var l in Lines) l.TotalText = Numbers.Money(SalesMath.LineTotal(l.Quantity, l.Price));
         var t = SalesMath.Compute(Lines.Select(l => (l.Quantity, l.Price)), DiscountType, DiscountValue,
-            Payments.Select(p => (p.Method, p.Currency, p.Amount)), _options.Rate);
+            ReadyPayments.Select(p => (p.Method, p.Currency!.Value, p.Amount)), _options.Rate);
         SubtotalText = Numbers.Money(t.SubtotalSdg);
         DiscountAmountText = t.DiscountSdg > 0 ? "- " + Numbers.Money(t.DiscountSdg) : "0";
         NetText = Numbers.Money(t.NetSdg);
@@ -681,8 +709,9 @@ public sealed partial class DraftViewModel : ViewModelBase, IDisposable
         HasBlocking = Warnings.Any(w => w.Blocking);
         CustomerMissing = customerMissing;
         LinesMissing = linesMissing;
-        // The server numbers the payments in the order they are sent: all rows, 1 = first.
-        for (var i = 0; i < Payments.Count; i++) Payments[i].HasError = badPayments.Contains(i + 1);
+        // The server numbers the payments in the order they are sent (only those with a currency), 1 = first.
+        var sent = 0;
+        foreach (var p in Payments) p.HasError = p.HasCurrency && badPayments.Contains(++sent);
     }
 
     private string Text(DraftWarningDto w)
@@ -713,7 +742,7 @@ public sealed partial class DraftViewModel : ViewModelBase, IDisposable
             _dirty = false;
             SaveState = _loc["Pos.Saving"];
             var request = new SaveDraftRequest(Customer?.Id, DiscountType, DiscountValue, Notes,
-                [.. Lines.Where(l => l.Quantity + l.Bonus > 0).Select(l => l.ToInput())], [.. Payments.Select(p => p.ToInput())], _version);
+                [.. Lines.Where(l => l.Quantity + l.Bonus > 0).Select(l => l.ToInput())], [.. ReadyPayments.Select(p => p.ToInput())], _version);
             var saved = await _api.SaveDraftAsync(Id, request);
             _version = saved.Version;
             ApplyServer(saved);
@@ -879,7 +908,7 @@ public sealed partial class DraftViewModel : ViewModelBase, IDisposable
 
     // ================================================================ confirm
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PaymentsComplete))]
     private Task ConfirmAsync() => RunAsync(async () =>
     {
         _saveDelay?.Cancel();

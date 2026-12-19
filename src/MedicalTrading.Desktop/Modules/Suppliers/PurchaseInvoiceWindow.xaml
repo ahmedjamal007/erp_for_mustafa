@@ -173,7 +173,7 @@
                 <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource Brush.Online}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0"
                            Visibility="{Binding StatusMessage, Converter={StaticResource NotEmptyToVisibility}}" />
                 <ProgressBar IsIndeterminate="True" Height="3" Margin="0,4,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
-                <Button Command="{Binding SaveCommand}" Style="{DynamicResource AccentButtonStyle}" Padding="16,8" Margin="0,8,0,0"
+                <Button Command="{Binding SaveCommand}" ToolTip="{Binding Payments.IncompleteHint}" ToolTipService.ShowOnDisabled="True" Style="{DynamicResource AccentButtonStyle}" Padding="16,8" Margin="0,8,0,0"
                         Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Text="{DynamicResource Pur.Save}" FontSize="15" FontWeight="SemiBold" />
                 </Button>

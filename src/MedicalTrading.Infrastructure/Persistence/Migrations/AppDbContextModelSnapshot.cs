@@ -3278,10 +3278,10 @@ namespace MedicalTrading.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("id");
 
-                    b.Property<decimal>("BalanceSdg")
+                    b.Property<decimal>("Balance")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)")
-                        .HasColumnName("balance_sdg");
+                        .HasColumnName("balance");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime(6)")
@@ -3290,6 +3290,10 @@ namespace MedicalTrading.Infrastructure.Persistence.Migrations
                     b.Property<long?>("CreatedByUserId")
                         .HasColumnType("bigint")
                         .HasColumnName("created_by_user_id");
+
+                    b.Property<int>("Currency")
+                        .HasColumnType("int")
+                        .HasColumnName("currency");
 
                     b.Property<string>("Name")
                         .IsRequired()

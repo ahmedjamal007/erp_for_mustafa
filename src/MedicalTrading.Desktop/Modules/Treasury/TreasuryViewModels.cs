@@ -61,25 +61,49 @@ internal static class TreasuryTexts
     public static string Currency(CurrencyDto currency) => currency == CurrencyDto.Usd ? "USD" : "SDG";
 }
 
-/// <summary>The main cash box: balance and movements.</summary>
+/// <summary>A cash box in the box picker: "الخزينة الرئيسية — 1,250 SDG".</summary>
+public sealed record CashBoxChoice(long Id, string Text);
+
+/// <summary>The SDG and the USD cash box (plan 12 §3b): both balances, and the movements of the chosen box.</summary>
 public sealed partial class CashBoxViewModel(TreasuryApi api, LocalizationService loc) : ViewModelBase, ITreasuryTab
 {
     public string Title => loc["Tre.Tab.CashBox"];
     public ObservableCollection<MovementRow> Movements { get; } = [];
+    public ObservableCollection<CashBoxChoice> Boxes { get; } = [];
 
+    [ObservableProperty] public partial CashBoxChoice? SelectedBox { get; set; }
     [ObservableProperty] public partial string? BalanceText { get; set; }
     [ObservableProperty] public partial string? Search { get; set; }
     [ObservableProperty] public partial DateTime? FromDate { get; set; }
     [ObservableProperty] public partial DateTime? ToDate { get; set; }
 
+    private bool _choosing;
+
     public Task LoadAsync() => RefreshAsync();
+
+    partial void OnSelectedBoxChanged(CashBoxChoice? value)
+    {
+        if (!_choosing && value is not null) _ = RefreshAsync();
+    }
 
     [RelayCommand]
     private Task RefreshAsync() => RunAsync(async () =>
     {
-        var box = await api.GetCashBoxAsync();
-        BalanceText = string.Format(CultureInfo.CurrentCulture, loc["Tre.CashBalance"], box.Name, Numbers.Money(box.BalanceSdg));
-        var page = await api.GetCashBoxMovementsAsync(new TreasuryMovementQuery
+        var boxes = await api.GetCashBoxesAsync();
+        var chosen = SelectedBox?.Id ?? (boxes.Count > 0 ? boxes[0].Id : null);
+        _choosing = true;
+        try
+        {
+            Boxes.Clear();
+            foreach (var b in boxes)
+                Boxes.Add(new CashBoxChoice(b.Id, $"{b.Name}  —  {Numbers.Money(b.Balance)} {TreasuryTexts.Currency(b.Currency)}"));
+            SelectedBox = Boxes.FirstOrDefault(b => b.Id == chosen);
+        }
+        finally { _choosing = false; }
+        BalanceText = string.Join("     ", boxes.Select(b =>
+            string.Format(CultureInfo.CurrentCulture, loc["Tre.CashBalance"], b.Name, Numbers.Money(b.Balance), TreasuryTexts.Currency(b.Currency))));
+        if (SelectedBox is null) { Movements.Clear(); return; }
+        var page = await api.GetCashBoxMovementsAsync(SelectedBox.Id, new TreasuryMovementQuery
         {
             Search = Search, From = InvTexts.ToDate(FromDate), To = InvTexts.ToDate(ToDate), PageSize = 500,
         });

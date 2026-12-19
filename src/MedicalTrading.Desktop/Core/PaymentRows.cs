@@ -14,7 +14,10 @@ namespace MedicalTrading.Desktop.Core;
 /// <summary>Who gives the money: we pay a supplier (our cheques), or a customer pays us (the customer's cheques).</summary>
 public enum PaymentSide { WePay, CustomerPays }
 
-/// <summary>One payment row: cash (SDG), a bank transfer, or a cheque (plan 11 §5, §5b).</summary>
+/// <summary>
+/// One payment row: cash, a bank transfer, or a cheque (plan 11 §5, §5b). The method comes from the button that added the row; the
+/// currency is then chosen by the user, nothing is assumed (plan 12 §3b). Cash in USD goes to / comes from the USD cash box.
+/// </summary>
 public sealed partial class PaymentRowViewModel : ObservableObject
 {
     public PaymentRowViewModel(PaymentSide side, PaymentMethodDto method, PaymentOptionsDto options)
@@ -23,7 +26,6 @@ public sealed partial class PaymentRowViewModel : ObservableObject
         Method = method;
         AllAccounts = options.BankAccounts;
         Banks = options.Banks;
-        Account = method == PaymentMethodDto.Cash || IsCustomerCheque ? null : AllAccounts.FirstOrDefault(a => a.Currency == CurrencyDto.Sdg) ?? (AllAccounts.Count > 0 ? AllAccounts[0] : null);
         if (IsCheque) ChequeDate = DateTime.Today;
     }
 
@@ -35,37 +37,40 @@ public sealed partial class PaymentRowViewModel : ObservableObject
     public bool IsBank => !IsCash;
     public bool IsCustomerCheque => IsCheque && Side == PaymentSide.CustomerPays;
     public bool IsOurCheque => IsCheque && Side == PaymentSide.WePay;
-    /// <summary>The currency is chosen only for a customer's cheque; otherwise cash is SDG and a bank row takes the account's currency.</summary>
-    public bool CanChooseCurrency => IsCustomerCheque;
     public bool NeedsTransactionNo => IsCustomerCheque || (IsTransfer && Side == PaymentSide.CustomerPays);
 
     public IReadOnlyList<PosBankAccountDto> AllAccounts { get; }
-    /// <summary>A customer's cheque may only be deposited into an account of its currency (P13).</summary>
-    public IReadOnlyList<PosBankAccountDto> Accounts => IsCustomerCheque ? [.. AllAccounts.Where(a => a.Currency == ChequeCurrency)] : AllAccounts;
+    /// <summary>Only accounts in the chosen currency (none before it is chosen).</summary>
+    public IReadOnlyList<PosBankAccountDto> Accounts => ChosenCurrency is { } c ? [.. AllAccounts.Where(a => a.Currency == c)] : [];
     public IReadOnlyList<PosBankDto> Banks { get; }
     public IReadOnlyList<CurrencyDto> Currencies { get; } = [CurrencyDto.Sdg, CurrencyDto.Usd];
 
     [ObservableProperty] public partial string? AmountText { get; set; }
     [ObservableProperty] public partial PosBankAccountDto? Account { get; set; }
-    [ObservableProperty] public partial CurrencyDto ChequeCurrency { get; set; } = CurrencyDto.Sdg;
+    /// <summary>Empty until the user chooses it.</summary>
+    [ObservableProperty] public partial CurrencyDto? ChosenCurrency { get; set; }
     [ObservableProperty] public partial PosBankDto? Bank { get; set; }
     [ObservableProperty] public partial string? ChequeNo { get; set; }
     [ObservableProperty] public partial string? TransactionNo { get; set; }
     [ObservableProperty] public partial DateTime? ChequeDate { get; set; }
     [ObservableProperty] public partial string? Notes { get; set; }
 
-    partial void OnChequeCurrencyChanged(CurrencyDto value)
+    public bool HasCurrency => ChosenCurrency is not null;
+
+    partial void OnChosenCurrencyChanged(CurrencyDto? value)
     {
         OnPropertyChanged(nameof(Accounts));
         OnPropertyChanged(nameof(Currency));
+        OnPropertyChanged(nameof(HasCurrency));
         if (Account is { } a && a.Currency != value) Account = null;
+        // Our transfers and cheques, and a customer's transfer, need an account: suggest the first one of that currency. Where a
+        // customer's cheque will be deposited may stay open.
+        if (Account is null && IsBank && !IsCustomerCheque) Account = Accounts.FirstOrDefault();
     }
 
-    partial void OnAccountChanged(PosBankAccountDto? value) => OnPropertyChanged(nameof(Currency));
+    public CurrencyDto Currency => ChosenCurrency ?? CurrencyDto.Sdg;
 
-    public CurrencyDto Currency => IsCash ? CurrencyDto.Sdg : IsCustomerCheque ? ChequeCurrency : Account?.Currency ?? CurrencyDto.Sdg;
-
-    public decimal Amount => Numbers.TryParseDecimal(AmountText, out var a) && a > 0 ? decimal.Round(a, 2) : 0;
+    public decimal Amount => HasCurrency && Numbers.TryParseDecimal(AmountText, out var a) && a > 0 ? decimal.Round(a, 2) : 0;
 
     public decimal AmountSdg(decimal? rate) => Currency == CurrencyDto.Sdg ? Amount : rate is > 0 ? decimal.Round(Amount * rate.Value, 2) : 0;
 
@@ -125,12 +130,25 @@ public sealed partial class PaymentRowsViewModel : ObservableObject
         Rows.Remove(row);
     }
 
-    /// <summary>One cash row with this amount (the "pay all" buttons).</summary>
-    public void SetCash(decimal amount)
+    /// <summary>Every row has its method and currency (plan 12 §3b); until then the document cannot be saved.</summary>
+    public bool IsComplete => Rows.All(r => r.HasCurrency);
+
+    /// <summary>The tooltip of the disabled save button, or null.</summary>
+    public string? IncompleteHint => IsComplete ? null : _loc["Pay.ChooseMethodCurrency"];
+
+    /// <summary>
+    /// The "pay all" buttons: the last row with a method and a currency gets what is still due (<paramref name="dueSdg"/> minus the other
+    /// rows), in its currency. A USD amount is rounded down to the cent so it never pays more than is due. False when no row is ready.
+    /// </summary>
+    public bool FillDue(decimal dueSdg)
     {
-        Clear();
-        Add("Cash");
-        Rows[0].AmountText = amount.ToString("0.##", CultureInfo.InvariantCulture);
+        if (Rows.LastOrDefault(r => r.HasCurrency) is not { } row) return false;
+        var rest = dueSdg - Rows.Where(r => r != row).Sum(r => r.AmountSdg(Rate));
+        if (rest <= 0) row.AmountText = null;
+        else if (row.Currency == CurrencyDto.Sdg) row.AmountText = rest.ToString("0.##", CultureInfo.InvariantCulture);
+        else if (Rate is > 0)
+            row.AmountText = decimal.Round(rest / Rate.Value, 2, MidpointRounding.ToZero).ToString("0.##", CultureInfo.InvariantCulture);
+        return true;
     }
 
     public void Clear()
@@ -143,6 +161,8 @@ public sealed partial class PaymentRowsViewModel : ObservableObject
 
     private void Changed()
     {
+        OnPropertyChanged(nameof(IsComplete));
+        OnPropertyChanged(nameof(IncompleteHint));
         TotalText = Rows.Count == 0 ? null
             : string.Format(CultureInfo.CurrentCulture, _loc["Pay.Total"], Numbers.Money(TotalSdg))
               + (Rows.Any(r => r.Currency == CurrencyDto.Usd) && Rate is { } rate

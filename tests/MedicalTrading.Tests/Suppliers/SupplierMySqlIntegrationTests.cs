@@ -98,7 +98,8 @@ public sealed class SupplierMySqlIntegrationTests
             Assert.Equal(["customers.payments.receive"], Of("CASHIER", "customers.payments"));
             Assert.Equal(3, (await setup.Db.SupplierSettings.SingleAsync(Ct)).DueReminderDays);
 
-            setup.Db.CashBoxes.Add(new CashBox { Id = CashBox.MainId, Name = "Main", BalanceSdg = 1_000_000m });
+            setup.Db.CashBoxes.AddRange(new CashBox { Id = CashBox.MainId, Name = "Main", Balance = 1_000_000m },
+                new CashBox { Id = CashBox.UsdId, Name = "USD", Currency = Currency.Usd });
             setup.Db.ExchangeRates.Add(new ExchangeRate { SdgPerUsd = 500m, EffectiveFromUtc = DateTime.UtcNow.AddDays(-30) });
             await setup.Db.SaveChangesAsync(Ct);
             supplierId = (await setup.Suppliers().CreateAsync(new SaveSupplierRequest("IT Supplier", "0912000000", null, null, CurrencyDto.Sdg, 30, null, true, 0), Ct)).Id;
@@ -136,7 +137,7 @@ public sealed class SupplierMySqlIntegrationTests
             var b = await check.Db.PurchaseInvoices.SingleAsync(i => i.Id == invoiceB, Ct);
             Assert.Equal((1000m, 500m), (a.Paid, b.Paid));
             Assert.Equal(1500m, await check.Db.SupplierPaymentAllocations.SumAsync(x => x.Amount, Ct));
-            Assert.Equal(1_000_000m - 1500m, (await check.Db.CashBoxes.SingleAsync(Ct)).BalanceSdg);
+            Assert.Equal(1_000_000m - 1500m, (await check.Db.CashBoxes.SingleAsync(b => b.Id == CashBox.MainId, Ct)).Balance);
             Assert.Equal(200, await check.Db.StockBatches.Where(x => x.ProductId == productId).SumAsync(x => x.QuantityOnHand, Ct));
 
             // A 6 MB scan fits (MEDIUMBLOB).

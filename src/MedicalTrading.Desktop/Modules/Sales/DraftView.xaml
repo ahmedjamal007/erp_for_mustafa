@@ -228,7 +228,8 @@
                 <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource Text.Error}" TextWrapping="Wrap"
                            Visibility="{Binding ErrorMessage, Converter={StaticResource NotEmptyToVisibility}}" />
                 <Button Command="{Binding ConfirmCommand}" Padding="10,10" FontSize="16" FontWeight="SemiBold" Margin="0,6,0,0"
-                        Background="{StaticResource Brush.Brand}" Foreground="{StaticResource Brush.BrandForeground}" ToolTip="F9">
+                        Background="{StaticResource Brush.Brand}" Foreground="{StaticResource Brush.BrandForeground}"
+                        ToolTip="{Binding ConfirmToolTip}" ToolTipService.ShowOnDisabled="True">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE73E;" Style="{StaticResource Text.Icon}" Foreground="{StaticResource Brush.BrandForeground}"
                                    VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -286,8 +287,7 @@
                     <!-- Payments -->
                     <TextBlock Text="{DynamicResource Pos.Payments}" Style="{StaticResource Text.FieldLabel}" FontWeight="SemiBold" Margin="0,12,0,4" />
                     <WrapPanel>
-                        <Button Content="{DynamicResource Pos.AddCashSdg}" Command="{Binding AddPaymentCommand}" CommandParameter="CashSdg" Margin="0,0,6,6" Padding="8,4" />
-                        <Button Content="{DynamicResource Pos.AddCashUsd}" Command="{Binding AddPaymentCommand}" CommandParameter="CashUsd" Margin="0,0,6,6" Padding="8,4" />
+                        <Button Content="{DynamicResource Pay.AddCash}" Command="{Binding AddPaymentCommand}" CommandParameter="Cash" Margin="0,0,6,6" Padding="8,4" />
                         <Button Content="{DynamicResource Pos.AddTransfer}" Command="{Binding AddPaymentCommand}" CommandParameter="Transfer" Margin="0,0,6,6" Padding="8,4" />
                         <Button Content="{DynamicResource Pos.AddCheque}" Command="{Binding AddPaymentCommand}" CommandParameter="Cheque" Margin="0,0,6,6" Padding="8,4" />
                     </WrapPanel>
@@ -314,13 +314,18 @@
                                             </Button>
                                             <TextBlock Text="{Binding Method, Converter={StaticResource EnumText}, ConverterParameter=Pos.Method}" FontWeight="SemiBold"
                                                        VerticalAlignment="Center" Width="90" />
-                                            <ComboBox ItemsSource="{Binding Currencies}" SelectedItem="{Binding Currency}" Width="70" Margin="4,0" IsEnabled="{Binding IsBank}">
+                                            <!-- Plan 12 §3b: the method comes from the button, then the cashier chooses the currency. -->
+                                            <ComboBox ItemsSource="{Binding Currencies}" SelectedItem="{Binding Currency}" Width="80" Margin="4,0"
+                                                      ToolTip="{DynamicResource Pay.ChooseCurrency}">
                                                 <ComboBox.ItemTemplate>
                                                     <DataTemplate><TextBlock Text="{Binding Converter={StaticResource EnumText}, ConverterParameter=Pos.Currency}" /></DataTemplate>
                                                 </ComboBox.ItemTemplate>
                                             </ComboBox>
-                                            <TextBox Text="{Binding AmountText, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" TextAlignment="Right" FontWeight="SemiBold" />
+                                            <TextBox Text="{Binding AmountText, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" TextAlignment="Right" FontWeight="SemiBold"
+                                                     IsEnabled="{Binding HasCurrency}" />
                                         </DockPanel>
+                                        <TextBlock Text="{DynamicResource Pay.ChooseCurrency}" Foreground="{StaticResource Brush.Error}" FontSize="11" Margin="0,2,0,0"
+                                                   Visibility="{Binding HasCurrency, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}" />
                                         <StackPanel Visibility="{Binding IsBank, Converter={StaticResource BoolToVisibility}}" Margin="0,4,0,0">
                                             <StackPanel Visibility="{Binding IsCheque, Converter={StaticResource BoolToVisibility}}">
                                                 <TextBlock Text="{DynamicResource Pos.ChequeBank}" Style="{StaticResource Text.FieldLabel}" />
