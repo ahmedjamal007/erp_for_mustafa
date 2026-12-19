@@ -15,8 +15,9 @@ namespace MedicalTrading.Desktop.Core;
 public enum PaymentSide { WePay, CustomerPays }
 
 /// <summary>
-/// One payment row: cash, a bank transfer, or a cheque (plan 11 §5, §5b). The method comes from the button that added the row; the
-/// currency is then chosen by the user, nothing is assumed (plan 12 §3b). Cash in USD goes to / comes from the USD cash box.
+/// One payment row: cash, a bank transfer, or a cheque (plan 11 §5, §5b). The method comes from the button that added the row. A transfer
+/// or cheque waits for the user to choose the currency (plan 12 §3b); cash starts in the screen's cash currency (SDG, or the purchase
+/// invoice's currency, R22) until the user changes it. Cash in USD goes to / comes from the USD cash box.
 /// </summary>
 public sealed partial class PaymentRowViewModel : ObservableObject
 {
@@ -57,8 +58,28 @@ public sealed partial class PaymentRowViewModel : ObservableObject
 
     public bool HasCurrency => ChosenCurrency is not null;
 
+    private bool _settingDefault;
+
+    /// <summary>True once the user chose this row's currency; a default no longer replaces it (R22).</summary>
+    public bool CurrencyChosenByUser { get; private set; }
+
+    /// <summary>Sets the currency as a default (not a user choice).</summary>
+    public void SetDefaultCurrency(CurrencyDto currency)
+    {
+        _settingDefault = true;
+        try
+        {
+            ChosenCurrency = currency;
+        }
+        finally
+        {
+            _settingDefault = false;
+        }
+    }
+
     partial void OnChosenCurrencyChanged(CurrencyDto? value)
     {
+        if (!_settingDefault) CurrencyChosenByUser = true;
         OnPropertyChanged(nameof(Accounts));
         OnPropertyChanged(nameof(Currency));
         OnPropertyChanged(nameof(HasCurrency));
@@ -99,6 +120,17 @@ public sealed partial class PaymentRowsViewModel : ObservableObject
     [ObservableProperty] public partial PaymentOptionsDto? Options { get; set; }
     [ObservableProperty] public partial string? TotalText { get; set; }
 
+    /// <summary>
+    /// The currency a new cash row starts in (R22): SDG, or on the purchase invoice the invoice's currency. Changing it moves the cash rows
+    /// whose currency the user did not choose.
+    /// </summary>
+    [ObservableProperty] public partial CurrencyDto CashCurrency { get; set; } = CurrencyDto.Sdg;
+
+    partial void OnCashCurrencyChanged(CurrencyDto value)
+    {
+        foreach (var row in Rows.Where(r => r.IsCash && !r.CurrencyChosenByUser)) row.SetDefaultCurrency(value);
+    }
+
     /// <summary>Raised whenever an amount changes (the screen recomputes what is left).</summary>
     public event EventHandler? TotalChanged;
 
@@ -126,6 +158,7 @@ public sealed partial class PaymentRowsViewModel : ObservableObject
             _ => PaymentMethodDto.Cash,
         };
         var row = new PaymentRowViewModel(Side, method, Options);
+        if (row.IsCash) row.SetDefaultCurrency(CashCurrency);
         row.PropertyChanged += OnRowChanged;
         Rows.Add(row);
     }

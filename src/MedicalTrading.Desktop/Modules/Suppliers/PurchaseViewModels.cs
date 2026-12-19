@@ -322,7 +322,11 @@ public sealed partial class PurchaseInvoiceEditorViewModel : ViewModelBase
     partial void OnIsCancelledChanged(bool value) => RefreshState();
     partial void OnServerCanEditChanged(bool value) => RefreshState();
     partial void OnLockedReasonChanged(string? value) => OnPropertyChanged(nameof(HasLockedReason));
-    partial void OnCurrencyChanged(CurrencyDto value) => Recalculate();
+    partial void OnCurrencyChanged(CurrencyDto value)
+    {
+        Payments.CashCurrency = value; // R22: cash paid with the invoice defaults to the invoice's currency
+        Recalculate();
+    }
     partial void OnDiscountTypeChanged(DiscountTypeDto value) => Recalculate();
     partial void OnDiscountTextChanged(string? value) => Recalculate();
     partial void OnInvoiceDateChanged(DateTime? value)

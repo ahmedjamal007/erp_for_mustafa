@@ -616,8 +616,8 @@ public sealed partial class DraftViewModel : ViewModelBase, IDisposable
     // ================================================================ payments
 
     /// <summary>
-    /// Adds a payment of this method ("Cash", "Transfer" or "Cheque"). The currency is left for the cashier to choose (plan 12 §3b);
-    /// once chosen, the amount still due is suggested in that currency.
+    /// Adds a payment of this method ("Cash", "Transfer" or "Cheque"). Cash starts in SDG (R22); for a transfer or cheque the cashier
+    /// chooses the currency (plan 12 §3b). Once the currency is set, the amount still due is suggested in it.
     /// </summary>
     [RelayCommand]
     private void AddPayment(string? kind)
@@ -631,6 +631,7 @@ public sealed partial class DraftViewModel : ViewModelBase, IDisposable
         var payment = NewPayment(method, null);
         if (method == PaymentMethodDto.Cheque) payment.ChequeDate = DateTime.Today;
         Payments.Add(payment);
+        if (method == PaymentMethodDto.Cash) payment.Currency = CurrencyDto.Sdg; // R22 (suggests what is still due)
         Changed();
     }
 
