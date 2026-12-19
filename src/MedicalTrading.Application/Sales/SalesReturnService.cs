@@ -70,8 +70,9 @@ internal sealed class SalesReturnService(
             .Select(c => new { c.Code, c.Name, c.IsCashCustomer }).FirstAsync(cancellationToken);
         var cashier = await db.Users.AsNoTracking().Where(u => u.Id == invoice.CashierUserId).Select(u => u.FullName).FirstOrDefaultAsync(cancellationToken);
         var returned = await ReturnedAsync(invoice.Id, cancellationToken);
-        var returns = await ListQuery(db.SalesReturns.AsNoTracking().Where(r => r.SalesInvoiceId == invoice.Id))
-            .OrderBy(x => x.ReturnedAtUtc).ToListAsync(cancellationToken);
+        // Sorted after loading: MySQL cannot order by a member of the projected record.
+        var returns = (await ListQuery(db.SalesReturns.AsNoTracking().Where(r => r.SalesInvoiceId == invoice.Id)).ToListAsync(cancellationToken))
+            .OrderBy(x => x.ReturnedAtUtc).ThenBy(x => x.Id).ToList();
         var open = await OpenOnInvoiceAsync(invoice, cancellationToken);
         return new ReturnInvoiceDto(invoice.Id, invoice.InvoiceNo, invoice.ConfirmedAtUtc, customer.Code, customer.Name, customer.IsCashCustomer,
             cashier, invoice.ExchangeRate, invoice.SubtotalSdg, invoice.DiscountSdg, invoice.NetSdg, invoice.PaidSdg, open,
